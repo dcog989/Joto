@@ -636,12 +636,10 @@ div:not(.markdown-mode) > .cm-editor.cm-modifier-down .cm-line:has(.cm-url:hover
    by the anonymous block box wrapping the preceding inline widget buffer). */
 .rendered-mode .cm-table-widget {
   display: inline-block;
-  width: 100%;
   vertical-align: top;
 }
 
 .rendered-mode .cm-table-widget table {
-  width: 100%;
   border-collapse: collapse;
   font-size: 0.95em;
 }
