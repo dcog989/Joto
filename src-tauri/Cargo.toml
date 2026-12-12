@@ -44,7 +44,7 @@ tokio = { version = "1", features = ["fs", "io-util", "macros", "sync"] }
 toml = "1.2"
 trash = "5.4"
 uuid = { version = "1", features = ["v4"] }
-zip = { version = "9", default-features = false }
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt"] }

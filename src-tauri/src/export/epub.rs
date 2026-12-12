@@ -123,19 +123,50 @@ pub fn markdown_to_epub(content: &str, title: &str, flavor: MarkdownFlavor) -> R
     );
 
     let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
-    add_file(&mut zip, "mimetype", MIMETYPE.as_bytes())?;
-    add_file(&mut zip, "META-INF/container.xml", CONTAINER.as_bytes())?;
-    add_file(&mut zip, "OEBPS/content.opf", package_opf.as_bytes())?;
-    add_file(&mut zip, "OEBPS/nav.xhtml", nav_xhtml.as_bytes())?;
-    add_file(&mut zip, "OEBPS/content.xhtml", content_xhtml.as_bytes())?;
-    add_file(&mut zip, "OEBPS/style.css", STYLESHEET.as_bytes())?;
+    // OCF requires the mimetype entry to be first and uncompressed.
+    add_file(&mut zip, "mimetype", MIMETYPE.as_bytes(), CompressionMethod::Stored)?;
+    add_file(
+        &mut zip,
+        "META-INF/container.xml",
+        CONTAINER.as_bytes(),
+        CompressionMethod::Deflated,
+    )?;
+    add_file(
+        &mut zip,
+        "OEBPS/content.opf",
+        package_opf.as_bytes(),
+        CompressionMethod::Deflated,
+    )?;
+    add_file(
+        &mut zip,
+        "OEBPS/nav.xhtml",
+        nav_xhtml.as_bytes(),
+        CompressionMethod::Deflated,
+    )?;
+    add_file(
+        &mut zip,
+        "OEBPS/content.xhtml",
+        content_xhtml.as_bytes(),
+        CompressionMethod::Deflated,
+    )?;
+    add_file(
+        &mut zip,
+        "OEBPS/style.css",
+        STYLESHEET.as_bytes(),
+        CompressionMethod::Deflated,
+    )?;
 
     let cursor = zip.finish().map_err(|e| format!("Failed to finalize EPUB: {e}"))?;
     Ok(cursor.into_inner())
 }
 
-fn add_file<W: Write + Seek>(zip: &mut ZipWriter<W>, name: &str, data: &[u8]) -> Result<(), String> {
-    let options = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+fn add_file<W: Write + Seek>(
+    zip: &mut ZipWriter<W>,
+    name: &str,
+    data: &[u8],
+    method: CompressionMethod,
+) -> Result<(), String> {
+    let options = SimpleFileOptions::default().compression_method(method);
     zip.start_file(name, options)
         .map_err(|e| format!("Failed to add {name} to EPUB: {e}"))?;
     zip.write_all(data)
@@ -168,6 +199,17 @@ mod tests {
                 .expect("first entry name")
                 .as_ref(),
             "mimetype"
+        );
+        assert_eq!(
+            archive.by_name("mimetype").expect("mimetype entry").compression(),
+            CompressionMethod::Stored
+        );
+        assert_eq!(
+            archive
+                .by_name("OEBPS/content.xhtml")
+                .expect("content entry")
+                .compression(),
+            CompressionMethod::Deflated
         );
         let mut mimetype = String::new();
         archive
