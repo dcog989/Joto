@@ -3,6 +3,35 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v2.0.0 - 2026-12-12
+#### Features
+- (**db**) store tables as STRICT and run PRAGMA optimize - (355c751) - dcog989
+- (**filetree**) search file contents from the tree root - (c95ef46) - dcog989
+- (**i18n**) migrate to sveltekit-i18n with ICU and lazy locales - (f540102) - dcog989
+- <span style="background-color: #d73a49; color: white; padding: 2px 6px; border-radius: 3px; font-weight: bold; font-size: 0.85em;">BREAKING</span>rebrand to Joto with a fresh identifier and schema v1 - (1782ba2) - dcog989
+#### Bug Fixes
+- (**ci**) bump taiki-e/install-action to v2.91.0 for unzip workaround - (b404363) - dcog989
+- (**ci**) replace piped grep -q with awk in release tag check - (20cadd0) - dcog989
+- (**editor**) stop rendered-mode table headers breaking per character - (8aa547a) - dcog989
+- (**editor**) size rendered-mode and preview tables to their content - (8f08e80) - dcog989
+- (**theme**) give find highlights a light-mode pair with black text - (7532ad2) - dcog989
+#### Performance Improvements
+- (**deps**) trim startup and default build dependencies - (f47c85c) - dcog989
+- (**epub**) deflate export entries and keep mimetype stored - (a319edb) - dcog989
+#### Build system
+- (**deps**) drop unused image dependency - (3f95c3a) - dcog989
+- (**deps**) drop devtools from release builds - (f4b1589) - dcog989
+#### Miscellaneous Chores
+- (**deps**) bump taiki-e/install-action - (363e957) - dependabot[bot]
+- (**deps**) bump the actions group with 2 updates - (60fb65e) - dependabot[bot]
+- (**template**) exclude .copier-answers.yml from yamlfmt - (58f53f4) - dcog989
+- updates - (2739a06) - dcog989
+- updates - (6b2ca53) - dcog989
+#### Style
+- (**textOperations**) format operation union to Biome's line width - (554218c) - dcog989
+
+- - -
+
 ## v1.72.0 - 2026-12-05
 #### Features
 - (**about**) refine about layout, add system info copy - (8cb7be3) - dcog989

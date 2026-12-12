@@ -4439,7 +4439,7 @@ dependencies = [
 
 [[package]]
 name = "joto"
-version = "1.73.0"
+version = "2.0.0"
 dependencies = [
  "anyhow",
  "chardetng",
