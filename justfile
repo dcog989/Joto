@@ -117,8 +117,11 @@ format-staged *files:
 
 #----------------------------------------------------------------------
 # Regenerate the app icons from src-tauri/icons/icon.png.
+# tauri icon writes 256px as 128x128@2x.png and never touches 256x256.png, which bundle.icon and PKGBUILD use.
 icons:
     bunx tauri icon src-tauri/icons/icon.png
+    cp src-tauri/icons/128x128@2x.png src-tauri/icons/256x256.png
+    rm -rf src-tauri/icons/android src-tauri/icons/ios
 
 #----------------------------------------------------------------------
 # Install dependencies from bun.lock and create Cargo.lock.
