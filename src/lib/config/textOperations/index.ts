@@ -12,11 +12,7 @@ export * from "./types";
  * Operation ID type - all valid operation identifiers
  */
 export type OperationId =
-  | SortOperationId
-  | FilterOperationId
-  | CaseOperationId
-  | MarkdownOperationId
-  | TextManipulationOperationId;
+  SortOperationId | FilterOperationId | CaseOperationId | MarkdownOperationId | TextManipulationOperationId;
 
 /**
  * Complete registry of all text operations
