@@ -92,14 +92,14 @@ pub async fn lint_markdown(
     } = config::resolve_paths(file_path.as_deref(), &state);
 
     let content_size = content.len();
-    let harper_is_enabled = harper_enabled.unwrap_or(true);
+    let harper_is_enabled = harper_enabled.unwrap_or(false);
 
     crate::timed_debug!(
         "[Markdown]",
         "lint_markdown",
         {
             run_blocking("lint markdown", move || {
-                let harper_options = crate::markdown::harper::HarperOptions {
+                let harper_options = linter::HarperOptions {
                     enabled: harper_is_enabled,
                     linter_overrides: harper_linters.unwrap_or_default(),
                 };

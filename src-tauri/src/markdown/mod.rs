@@ -2,6 +2,7 @@ pub mod callouts;
 pub mod config;
 pub mod formatter_rumdl;
 pub mod frontmatter;
+#[cfg(feature = "grammar")]
 pub mod harper;
 pub mod linkify;
 pub mod linter;

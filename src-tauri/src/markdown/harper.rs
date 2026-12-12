@@ -9,37 +9,6 @@ use harper_core::{Dialect, Document};
 use super::linter::{LINT_SOURCE_HARPER, LintDiagnostic, SEVERITY_INFO, SEVERITY_WARNING};
 use crate::utils::MutexExt;
 
-/// Per-call configuration of the Harper grammar checker.
-pub struct HarperOptions {
-    /// Whether Harper linting is enabled at all.
-    pub enabled: bool,
-    /// Per-rule overrides (rule name -> enabled). Unknown rule names are ignored.
-    pub linter_overrides: HashMap<String, bool>,
-}
-
-impl Default for HarperOptions {
-    /// Grammar checking defaults to on, matching the app setting and the
-    /// `lint_markdown` command's fallback when the flag is omitted.
-    fn default() -> Self {
-        Self {
-            enabled: true,
-            linter_overrides: HashMap::new(),
-        }
-    }
-}
-
-impl HarperOptions {
-    /// Constructs an options value with grammar checking disabled. Used by
-    /// unit tests so lint output stays hermetic.
-    #[cfg(test)]
-    pub fn disabled() -> Self {
-        Self {
-            enabled: false,
-            linter_overrides: HashMap::new(),
-        }
-    }
-}
-
 /// Harper categorises lints as more important when their priority is lower.
 /// Lints at or below this bound are surfaced as warnings; the rest as info.
 const WARNING_PRIORITY_BOUND: u8 = 32;

@@ -47,6 +47,7 @@ let appInfo = $state<AppInfo>({
   logs_path: "",
   os_platform: "",
   can_self_update: false,
+  grammar_enabled: true,
 });
 
 $effect(() => {

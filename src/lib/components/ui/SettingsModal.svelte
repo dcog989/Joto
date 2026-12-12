@@ -34,12 +34,14 @@ let searchQuery = $state("");
 let isContextMenuEnabled = $state(false);
 let isCheckingContextMenu = $state(false);
 let isWindows = $state(false);
+let grammarEnabled = $state(true);
 
 $effect(() => {
   if (isOpen) {
     callBackend("get_app_info", {}, "Settings:Load").then((info) => {
       if (!info) return;
       isWindows = info.os_platform === "windows";
+      grammarEnabled = info.grammar_enabled;
 
       if (isWindows) {
         isCheckingContextMenu = true;
@@ -91,7 +93,12 @@ async function toggleContextMenu(enable: boolean) {
 }
 
 let settingsDefinitions = $derived(
-  getSettingDefinitions(appContext.settings.availableThemes, appContext.settings.themeVariants, isWindows),
+  getSettingDefinitions(
+    appContext.settings.availableThemes,
+    appContext.settings.themeVariants,
+    isWindows,
+    grammarEnabled,
+  ),
 );
 
 let sortedSettings = $derived(

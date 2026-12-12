@@ -15,14 +15,14 @@ const CODE_SELECTOR = 'pre > code[class*="language-"]';
 const SKIP_LANGUAGES = new Set(["mermaid", "math", "plaintext", "text"]);
 const MAX_CACHE_ENTRIES = 100;
 
-type HighlightModule = typeof import("highlight.js");
+type HighlightModule = typeof import("highlight.js/lib/common");
 
 let hljsPromise: Promise<HighlightModule> | null = null;
 
 const highlightCache = new Map<string, string>();
 
 function loadHljs(): Promise<HighlightModule> {
-  hljsPromise ??= import("highlight.js");
+  hljsPromise ??= import("highlight.js/lib/common");
   return hljsPromise;
 }
 

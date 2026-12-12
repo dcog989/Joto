@@ -19,6 +19,8 @@ pub struct AppInfo {
     pub logs_path: String,
     pub os_platform: String,
     pub can_self_update: bool,
+    /// Whether this build includes the optional grammar checker.
+    pub grammar_enabled: bool,
 }
 
 pub fn collect(app_handle: &tauri::AppHandle) -> AppInfo {
@@ -60,5 +62,6 @@ pub fn collect(app_handle: &tauri::AppHandle) -> AppInfo {
         logs_path,
         os_platform,
         can_self_update,
+        grammar_enabled: cfg!(feature = "grammar"),
     }
 }

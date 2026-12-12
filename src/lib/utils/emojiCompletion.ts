@@ -6,7 +6,7 @@ import {
 } from "@codemirror/autocomplete";
 import type { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { autocompleteEmojis } from "$lib/config/emojiData";
+import { autocompleteEmojis, emojiDataReady, loadEmojiData } from "$lib/config/emojiData";
 
 /** True when the character immediately before `pos` is a word char. */
 function isPrecededByWordChar(state: EditorState, pos: number): boolean {
@@ -50,7 +50,7 @@ function buildResult(from: number, query: string): CompletionResult | null {
   };
 }
 
-export function emojiCompletion(context: CompletionContext): CompletionResult | null {
+export async function emojiCompletion(context: CompletionContext): Promise<CompletionResult | null> {
   const before = context.matchBefore(SHORTCODE_MATCH);
   if (!before) return null;
 
@@ -58,6 +58,7 @@ export function emojiCompletion(context: CompletionContext): CompletionResult | 
   // follow whitespace, punctuation, or the start of the line.
   if (isPrecededByWordChar(context.state, before.from)) return null;
 
+  await loadEmojiData();
   return buildResult(before.from, before.text.slice(1));
 }
 
@@ -79,8 +80,23 @@ export const emojiCompletionTrigger = EditorView.updateListener.of((update) => {
   const colonPos = head - match[0].length;
   if (isPrecededByWordChar(update.state, colonPos)) return;
 
-  // Don't start the picker just to let the generic word source answer.
-  if (autocompleteEmojis(match[1]).length === 0) return;
+  if (emojiDataReady()) {
+    // Don't start the picker just to let the generic word source answer.
+    if (autocompleteEmojis(match[1]).length === 0) return;
+    startCompletion(update.view);
+    return;
+  }
 
-  startCompletion(update.view);
+  // First shortcode of the session: load the dataset, then open completion if
+  // the cursor still sits in the same shortcode.
+  const view = update.view;
+  void loadEmojiData().then(() => {
+    if (!view.dom.isConnected || completionStatus(view.state) === "active") return;
+    const { head, empty } = view.state.selection.main;
+    if (!empty) return;
+    const line = view.state.doc.lineAt(head);
+    const current = EMOJI_TRIGGER.exec(line.text.slice(0, head - line.from));
+    if (!current || autocompleteEmojis(current[1]).length === 0) return;
+    startCompletion(view);
+  });
 });

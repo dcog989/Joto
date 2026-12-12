@@ -4,16 +4,45 @@ use serde::Serialize;
 use std::path::Path;
 
 use super::config::load_rules_for_file;
-use super::harper::{self, HarperOptions};
+#[cfg(feature = "grammar")]
+use super::harper;
 
 const LINT_SOURCE_RUMDL: &str = "rumdl";
 /// Harper diagnostics are tagged with this source so the UI can group them.
+#[cfg(feature = "grammar")]
 pub const LINT_SOURCE_HARPER: &str = "harper";
 
 /// Severity strings shared by every lint source (rumdl, harper, ...).
 pub const SEVERITY_ERROR: &str = "error";
 pub const SEVERITY_WARNING: &str = "warning";
 pub const SEVERITY_INFO: &str = "info";
+
+/// Per-call configuration of the grammar checker.
+pub struct HarperOptions {
+    /// Whether grammar linting is enabled at all.
+    pub enabled: bool,
+    /// Per-rule overrides (rule name -> enabled). Unknown rule names are ignored.
+    pub linter_overrides: std::collections::HashMap<String, bool>,
+}
+
+impl Default for HarperOptions {
+    /// Grammar checking defaults to off, matching the persisted app setting.
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            linter_overrides: std::collections::HashMap::new(),
+        }
+    }
+}
+
+impl HarperOptions {
+    /// Constructs an options value with grammar checking disabled. Used by
+    /// unit tests so lint output stays hermetic.
+    #[cfg(test)]
+    pub fn disabled() -> Self {
+        Self::default()
+    }
+}
 
 #[derive(Debug, Serialize)]
 pub struct LintDiagnostic {
@@ -77,7 +106,10 @@ pub fn lint_content(
     };
 
     if harper_options.enabled {
+        #[cfg(feature = "grammar")]
         diagnostics.extend(harper::lint_grammar(content, &harper_options.linter_overrides));
+        #[cfg(not(feature = "grammar"))]
+        let _ = &harper_options.linter_overrides;
     }
 
     // Sources report in their own order; sort so callers see document order.

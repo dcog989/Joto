@@ -5,7 +5,7 @@ import { _ } from "svelte-i18n";
 import { tooltip } from "$lib/actions/tooltip";
 import Modal from "$lib/components/ui/Modal.svelte";
 import ModalSearchHeader from "$lib/components/ui/ModalSearchHeader.svelte";
-import { searchEmojis } from "$lib/config/emojiData";
+import { emojiDataReady, loadEmojiData, searchEmojis } from "$lib/config/emojiData";
 import { MODAL_CONSTRAINTS } from "$lib/config/modalSizes";
 import { getActiveEditorView } from "$lib/utils/editorCommands";
 
@@ -19,12 +19,20 @@ let {
 
 let query = $state("");
 let inputRef: HTMLInputElement | undefined = $state();
+let dataReady = $state(false);
 
-let results = $derived(searchEmojis(query));
+let results = $derived(dataReady ? searchEmojis(query) : []);
 
 $effect(() => {
   if (isOpen) {
     query = "";
+    if (emojiDataReady()) {
+      dataReady = true;
+    } else {
+      void loadEmojiData().then(() => {
+        dataReady = true;
+      });
+    }
     tick().then(() => {
       inputRef?.focus();
     });
@@ -75,7 +83,7 @@ function insertEmoji(char: string) {
         </button>
       {/each}
     </div>
-  {:else}
+  {:else if dataReady}
     <div class="text-fg-muted px-4 py-8 text-center">
       <SmilePlus size={48} class="mx-auto mb-2 opacity-30" />
       <div>{$_("emojiPicker.noMatch")}</div>

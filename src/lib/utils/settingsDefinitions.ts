@@ -32,6 +32,7 @@ export function getSettingDefinitions(
   availableThemes: string[],
   themeVariants: Record<string, boolean>,
   isWindows: boolean,
+  grammarEnabled: boolean,
 ): SettingDef[] {
   return [
     {
@@ -402,16 +403,20 @@ export function getSettingDefinitions(
       onChange: reloadSpellcheck,
     },
 
-    {
-      key: "harperEnabled",
-      label: "settings.harperEnabled",
-      type: "boolean",
-      category: "settings.category.language",
-      defaultValue: false,
-      tooltip: "settings.harperEnabledTooltip",
-      labelWarning: "settings.harperMemoryWarning",
-      onChange: onHarperChanged,
-    },
+    ...(grammarEnabled
+      ? [
+          {
+            key: "harperEnabled",
+            label: "settings.harperEnabled",
+            type: "boolean",
+            category: "settings.category.language",
+            defaultValue: false,
+            tooltip: "settings.harperEnabledTooltip",
+            labelWarning: "settings.harperMemoryWarning",
+            onChange: onHarperChanged,
+          } satisfies SettingDef,
+        ]
+      : []),
 
     ...(isWindows
       ? [

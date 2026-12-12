@@ -1,6 +1,5 @@
 import { homeDir, join } from "@tauri-apps/api/path";
 import { save } from "@tauri-apps/plugin-dialog";
-import { domToPng, domToSvg, domToWebp } from "modern-screenshot";
 import { type MessageKey, translate } from "$lib/i18n";
 import type { EditorTab } from "$lib/stores/editorTypes";
 import { appContext } from "$lib/stores/state.svelte";
@@ -17,6 +16,16 @@ const DOCUMENT_FILTER_KEYS: Record<"docx" | "epub" | "tex", MessageKey> = {
   epub: "export.epubFilter",
   tex: "export.texFilter",
 };
+
+type ScreenshotModule = typeof import("modern-screenshot");
+
+let screenshotPromise: Promise<ScreenshotModule> | null = null;
+
+/** Loads the capture library only when an image export actually starts. */
+function loadScreenshot(): Promise<ScreenshotModule> {
+  screenshotPromise ??= import("modern-screenshot");
+  return screenshotPromise;
+}
 
 /** Save dialogs start in the user's home directory, falling back to a bare file name. */
 async function exportDefaultPath(fileName: string): Promise<string> {
@@ -243,6 +252,7 @@ export class ExportService {
 
       if (!path) return;
 
+      const { domToPng, domToSvg, domToWebp } = await loadScreenshot();
       showToast("info", translate("export.generatingImage"));
 
       const computedStyle = getComputedStyle(document.documentElement);
