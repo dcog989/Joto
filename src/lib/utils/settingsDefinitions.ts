@@ -80,7 +80,7 @@ export function getSettingDefinitions(
     {
       key: "editorFontFamily",
       label: "settings.fontFamily",
-      type: "text",
+      type: "font",
       category: "settings.category.editor",
       defaultValue: "monospace",
       tooltip: "settings.fontFamilyTooltip",
@@ -347,7 +347,7 @@ export function getSettingDefinitions(
     {
       key: "previewFontFamily",
       label: "settings.previewFontFamily",
-      type: "text",
+      type: "font",
       category: "settings.category.preview",
       defaultValue: "sans-serif",
       tooltip: "settings.previewFontFamilyTooltip",

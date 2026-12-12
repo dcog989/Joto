@@ -89,6 +89,7 @@ fn main() {
             commands::directory::list_directory,
             commands::directory::get_directory_mtime,
             commands::search::search_file_contents,
+            commands::fonts::list_font_families,
             commands::settings::get_app_info,
             commands::settings::system_info::get_system_info,
             commands::logging::log_frontend,

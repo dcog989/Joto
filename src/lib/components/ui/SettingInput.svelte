@@ -2,6 +2,7 @@
 import Check from "lucide-svelte/icons/check";
 import ChevronDown from "lucide-svelte/icons/chevron-down";
 import ChevronUp from "lucide-svelte/icons/chevron-up";
+import Type from "lucide-svelte/icons/type";
 import { tick } from "svelte";
 import { tooltip } from "$lib/actions/tooltip";
 import { openDialog } from "$lib/commands/dialog";
@@ -11,6 +12,7 @@ import { MARKDOWN_EXTENSIONS } from "$lib/utils/fileValidation";
 import type { SettingDef } from "$lib/utils/settingsDefinitions";
 import { elideMiddle } from "$lib/utils/textElide";
 import DictionarySelector from "./DictionarySelector.svelte";
+import FontPicker from "./FontPicker.svelte";
 import Input from "./Input.svelte";
 
 let {
@@ -30,6 +32,7 @@ let {
 } = $props();
 
 let path = $derived(value ? String(value) : "");
+let isFontPickerOpen = $state(false);
 let pathContainer = $state<HTMLDivElement>();
 let pathSpan = $state<HTMLSpanElement>();
 let displayPath = $state($t("settings.noTemplateSelected"));
@@ -145,6 +148,24 @@ $effect(() => {
       value={String(value ?? setting.defaultValue)}
       oninput={(e) => onChange(e.currentTarget.value)}
     />
+  {:else if setting.type === "font"}
+    <div class="flex items-center gap-2">
+      <Input
+        id={setting.key}
+        type="text"
+        value={String(value ?? setting.defaultValue)}
+        oninput={(e) => onChange(e.currentTarget.value)}
+      />
+      <button
+        type="button"
+        class="btn-icon shrink-0 outline-none"
+        aria-label={$t("settings.chooseFont")}
+        onclick={() => (isFontPickerOpen = true)}
+      >
+        <Type size={16} />
+      </button>
+    </div>
+    <FontPicker bind:isOpen={isFontPickerOpen} onSelect={(family) => onChange(`"${family}"`)} />
   {:else if setting.type === "number"}
     <div class="unit-field" class:unit-field--labelled={setting.unit}>
       <Input

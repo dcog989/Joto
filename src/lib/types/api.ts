@@ -215,6 +215,10 @@ export interface BackendCommands {
     args: Record<string, never>;
     return: string;
   };
+  list_font_families: {
+    args: Record<string, never>;
+    return: string[];
+  };
 
   // Dictionary / Spellcheck
   add_words_to_dictionary: {

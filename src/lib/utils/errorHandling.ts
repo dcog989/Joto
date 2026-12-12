@@ -43,7 +43,8 @@ export type ErrorContext =
   | "Data:ExportFileHistory"
   | "Data:ImportFileHistory"
   | "Data:ClearFileHistory"
-  | "Data:DeleteOrphans";
+  | "Data:DeleteOrphans"
+  | "Font:List";
 
 export type ErrorSeverity = "info" | "warning" | "error" | "critical";
 

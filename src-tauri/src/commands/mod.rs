@@ -5,6 +5,7 @@ pub mod dialog;
 pub mod directory;
 pub mod export;
 pub mod files;
+pub mod fonts;
 pub mod logging;
 pub mod markdown;
 pub mod opener;
