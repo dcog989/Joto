@@ -85,11 +85,11 @@
   --dirty-indicator: var(--success);
   --selection-bg: #4c3947;
   /* Find-match highlight, shared by the editor's search decorations and the
-     file-tree content search so a hit looks the same in both places. White on
-     these two backgrounds measures Lc 80.0 and 77.7 (APCA); lightening either
-     one drops the foreground below the 75 mark, so keep the lightness. */
-  --search-match-bg: oklch(0.56 0.2 336);
-  --search-match-selected-bg: oklch(0.54 0.145 149);
+     file-tree content search so a hit looks the same in both places. Dark
+     mode pairs these backgrounds with white text; the light theme overrides
+     both backgrounds and switches to black text. */
+  --search-match-bg: #b56fe4;
+  --search-match-selected-bg: #6da800;
   --search-match-fg: #ffffff;
   --success: oklch(from var(--color-status-success) var(--l-content) c h);
   --warning: oklch(from var(--color-status-warning) var(--l-content) c h);
@@ -216,6 +216,12 @@
      content scale; only the selection tints differ) */
   --active-line-bg: rgba(0, 0, 0, 0.04);
   --selection-bg: oklch(from var(--color-brand-accent) 0.6 0.08 h / 0.2);
+
+  /* Find-match highlight - Light Theme (same hues at L 0.82, where black text
+     keeps APCA Lc 76.9 / 81.2) */
+  --search-match-bg: oklch(0.82 0.12 310);
+  --search-match-selected-bg: oklch(0.82 0.18 130);
+  --search-match-fg: #000000;
 
   /* Editor & Content Colors - Light Theme (codes/quote derive from the
      light content scale; only the tinted backgrounds differ) */
