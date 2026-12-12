@@ -91,6 +91,7 @@ fn main() {
             commands::files::clear_file_history,
             commands::directory::list_directory,
             commands::directory::get_directory_mtime,
+            commands::search::search_file_contents,
             commands::settings::get_app_info,
             commands::settings::system_info::get_system_info,
             commands::logging::log_frontend,

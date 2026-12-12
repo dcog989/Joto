@@ -54,6 +54,28 @@ export interface FileEntry {
   modified: string | null;
 }
 
+/** One content-search hit: the matching line of a file under the tree root. */
+export interface ContentMatch {
+  path: string;
+  line: number;
+  text: string;
+}
+
+export interface ContentSearchResult {
+  matches: ContentMatch[];
+  /** A limit stopped the walk, so more matches may exist. */
+  truncated: boolean;
+}
+
+/** Walk rules the file tree owns; the backend search applies the same ones. */
+export interface ContentSearchScope {
+  maxDepth: number;
+  skipDirs: string[];
+  markdownExtensions: string[];
+  /** Hidden entries are walked only when the file tree shows them. */
+  showHidden: boolean;
+}
+
 export interface TabData {
   content: string | null;
 }
@@ -177,6 +199,10 @@ export interface BackendCommands {
   get_directory_mtime: {
     args: { path: string };
     return: number | null;
+  };
+  search_file_contents: {
+    args: { root: string; query: string; markdownOnly: boolean; scope: ContentSearchScope };
+    return: ContentSearchResult;
   };
 
   // App Info

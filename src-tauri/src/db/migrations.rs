@@ -57,6 +57,10 @@ pub(super) fn setup_schema(conn: &mut Connection) -> Result<()> {
     Ok(())
 }
 
+/// A column as (name, declared type). The type drives the cast the `STRICT`
+/// rebuild applies to every copied value.
+type Column = (&'static str, &'static str);
+
 /// Rewrites tables created before `STRICT` was in the DDL. `STRICT` rejects a
 /// value of the wrong type instead of storing it, so a boolean cannot land as
 /// the text `"true"` and read back as `false`.
@@ -66,44 +70,48 @@ pub(super) fn setup_schema(conn: &mut Connection) -> Result<()> {
 /// failing startup on every launch.
 fn migrate_to_strict(tx: &Transaction) -> Result<()> {
     let tab_columns_ddl = schema::tab_columns_ddl();
-    let tab_columns: Vec<(&str, &str)> = schema::TAB_COLUMNS
+    let tab_columns: Vec<Column> = schema::TAB_COLUMNS
         .iter()
         .map(|c| (c.name, declared_type(c.ddl)))
         .collect();
-    let tables: [(&str, &str, &[(&str, &str)]); 4] = [
-        ("tabs", tab_columns_ddl.as_str(), tab_columns.as_slice()),
-        ("closed_tabs", tab_columns_ddl.as_str(), tab_columns.as_slice()),
-        ("bookmarks", schema::BOOKMARK_COLUMNS_DDL, schema::BOOKMARK_COLUMNS),
-        (
-            "file_history",
-            schema::FILE_HISTORY_COLUMNS_DDL,
-            schema::FILE_HISTORY_COLUMNS,
-        ),
-    ];
 
-    for (table, columns_ddl, columns) in tables {
-        if is_strict(tx, table)? {
-            continue;
-        }
-        // A newer version can add a column this one does not know; the rebuild
-        // defines the table from the list above and would drop it.
-        let known: Vec<&str> = columns.iter().map(|(name, _)| *name).collect();
-        let existing = columns_of(tx, table)?;
-        if existing.iter().any(|name| !known.contains(&name.as_str())) {
-            log::warn!(
-                "Leaving {} non-STRICT, it has a column this version does not know",
-                table
-            );
-            continue;
-        }
-        tx.execute_batch("SAVEPOINT strict_rebuild")?;
-        match rebuild_as_strict(tx, table, columns_ddl, columns) {
-            Ok(()) => tx.execute_batch("RELEASE strict_rebuild")?,
-            Err(e) => {
-                log::warn!("Leaving {} non-STRICT, the rebuild failed: {}", table, e);
-                tx.execute_batch("ROLLBACK TO strict_rebuild; RELEASE strict_rebuild")?;
-            },
-        }
+    for table in ["tabs", "closed_tabs"] {
+        upgrade_to_strict(tx, table, &tab_columns_ddl, &tab_columns)?;
+    }
+    upgrade_to_strict(tx, "bookmarks", schema::BOOKMARK_COLUMNS_DDL, schema::BOOKMARK_COLUMNS)?;
+    upgrade_to_strict(
+        tx,
+        "file_history",
+        schema::FILE_HISTORY_COLUMNS_DDL,
+        schema::FILE_HISTORY_COLUMNS,
+    )?;
+    Ok(())
+}
+
+/// Leaves `table` alone when it is already strict, when a newer version owns a
+/// column this one does not know, or when the rebuild itself fails.
+fn upgrade_to_strict(tx: &Transaction, table: &str, columns_ddl: &str, columns: &[Column]) -> Result<()> {
+    if is_strict(tx, table)? {
+        return Ok(());
+    }
+    // A newer version can add a column this one does not know; the rebuild
+    // defines the table from the list above and would drop it.
+    let known: Vec<&str> = columns.iter().map(|(name, _)| *name).collect();
+    let existing = columns_of(tx, table)?;
+    if existing.iter().any(|name| !known.contains(&name.as_str())) {
+        log::warn!(
+            "Leaving {} non-STRICT, it has a column this version does not know",
+            table
+        );
+        return Ok(());
+    }
+    tx.execute_batch("SAVEPOINT strict_rebuild")?;
+    match rebuild_as_strict(tx, table, columns_ddl, columns) {
+        Ok(()) => tx.execute_batch("RELEASE strict_rebuild")?,
+        Err(e) => {
+            log::warn!("Leaving {} non-STRICT, the rebuild failed: {}", table, e);
+            tx.execute_batch("ROLLBACK TO strict_rebuild; RELEASE strict_rebuild")?;
+        },
     }
     Ok(())
 }
@@ -132,7 +140,7 @@ fn declared_type(ddl: &str) -> &str {
     ddl.split_whitespace().next().unwrap_or("TEXT")
 }
 
-fn rebuild_as_strict(tx: &Transaction, table: &str, columns_ddl: &str, columns: &[(&str, &str)]) -> Result<()> {
+fn rebuild_as_strict(tx: &Transaction, table: &str, columns_ddl: &str, columns: &[Column]) -> Result<()> {
     let staging = format!("{table}_rebuild");
     log::info!("Rebuilding {} as STRICT", table);
     tx.execute_batch(&format!("DROP TABLE IF EXISTS {staging};"))?;
@@ -145,7 +153,7 @@ fn rebuild_as_strict(tx: &Transaction, table: &str, columns_ddl: &str, columns: 
     // migration instead of just slowing it down. A column the table does not
     // have yet keeps its declared default.
     let existing = columns_of(tx, table)?;
-    let copied: Vec<(&str, &str)> = columns
+    let copied: Vec<Column> = columns
         .iter()
         .copied()
         .filter(|(name, _)| existing.iter().any(|column| column.as_str() == *name))

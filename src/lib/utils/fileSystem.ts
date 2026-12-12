@@ -1,3 +1,5 @@
+import { EditorView } from "@codemirror/view";
+import { tick } from "svelte";
 import { translate } from "$lib/i18n";
 import {
   checkAndReloadIfChanged,
@@ -8,8 +10,10 @@ import {
 } from "$lib/services/fileMetadata";
 import { fileWatcher } from "$lib/services/fileWatcher";
 import { loadSession, persistSession, persistSessionDebounced } from "$lib/services/sessionSerialization";
+import { waitForTabContentLoad } from "$lib/services/tabLoadStateMachine";
 import { getBookmarkByPath, updateBookmark } from "$lib/stores/bookmarkStore.svelte";
 import { confirmDialog } from "$lib/stores/dialogStore.svelte";
+import { updateTransientState } from "$lib/stores/editorCache";
 import {
   closeTab,
   createNewFile,
@@ -22,10 +26,11 @@ import { suspendTreeFollow } from "$lib/stores/fileTreeStore.svelte";
 import { clearPaneTab, settlePanesAfterClose } from "$lib/stores/paneStore.svelte";
 import { appContext } from "$lib/stores/state.svelte";
 import { showToast } from "$lib/stores/toastStore.svelte";
-import { runFlushFunctions } from "$lib/utils/editorCommands";
+import { runFlushFunctions, whenEditorInstance } from "$lib/utils/editorCommands";
 import { isValidFileName, resolveRenamedName } from "$lib/utils/fileValidation";
 import { logger } from "$lib/utils/logger";
 import { normalizePath } from "$lib/utils/path";
+import type { AppEditorView } from "../../global";
 import { type CloseManyMode, selectTabsToClose } from "./closeTabs";
 import { navigateToPath, openFile, saveCurrentFile, saveCurrentFileAs } from "./fileDialogs";
 import { renameFileOnDisk } from "./fileIO";
@@ -42,6 +47,37 @@ export {
   saveCurrentFile,
   saveCurrentFileAs,
 };
+
+/**
+ * Opens `path` and puts the cursor on `line`, centred in the viewport. Used by
+ * the content search, where the line is the only reason to open the file.
+ */
+export async function openFileAtLine(path: string, line: number): Promise<void> {
+  await openFile(path);
+  const target = appContext.editor.tabs.find((tab) => tab.path === normalizePath(path));
+  if (!target) return;
+
+  // A deferred scroll restore (tab sync, a pane rebuild) runs after this call
+  // and would undo the reveal, so point the saved position at the same line.
+  updateTransientState(target.id, { topLine: line });
+
+  await waitForTabContentLoad(target.id);
+  const view = (await whenEditorInstance(target.id)) as AppEditorView | undefined;
+  // The pane closed, or it is still showing the document it had before.
+  if (view?._currentTabId !== target.id) return;
+
+  // The loaded text reaches the view in the sync effect that follows the load.
+  await tick();
+  if (!view.dom.isConnected) return;
+
+  const targetLine = Math.max(1, Math.min(line, view.state.doc.lines));
+  const position = view.state.doc.line(targetLine).from;
+  view.dispatch({
+    selection: { anchor: position },
+    effects: EditorView.scrollIntoView(position, { y: "center" }),
+  });
+  view.focus();
+}
 
 export async function closeManyTabs(mode: CloseManyMode, tabId?: string): Promise<void> {
   for (const tab of selectTabsToClose(appContext.editor.tabs, mode, tabId)) {

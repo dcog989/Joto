@@ -11,6 +11,7 @@ import FolderOpen from "lucide-svelte/icons/folder-open";
 import LoaderCircle from "lucide-svelte/icons/loader-circle";
 import { onMount, tick, untrack } from "svelte";
 import { _ } from "svelte-i18n";
+import { contentSearchStore, runContentSearch } from "$lib/stores/contentSearchStore.svelte";
 import {
   canNavigateUp,
   fileTreeStore,
@@ -34,6 +35,7 @@ import { openFile } from "$lib/utils/fileSystem";
 import { IMAGE_EXTENSIONS, isMarkdownFile } from "$lib/utils/fileValidation";
 import { basename, dirname } from "$lib/utils/path";
 import { debounce } from "$lib/utils/timing";
+import FileSearchResults from "./FileSearchResults.svelte";
 import FileTreeContextMenu from "./FileTreeContextMenu.svelte";
 import FileTreeFilter from "./FileTreeFilter.svelte";
 import FileTreeResizeHandle from "./FileTreeResizeHandle.svelte";
@@ -159,19 +161,31 @@ let effectiveFilterQuery = $derived(filterRoot === fileTreeStore.root ? appliedQ
 
 let filterActive = $derived(effectiveFilterQuery.trim() !== "");
 
+// Name filtering and content searching share the query box; the mode decides
+// which backend call it drives and which list replaces the tree.
+let searchInContents = $state(false);
+let contentSearchActive = $derived(searchInContents && filterActive);
+
 // Run the whole-tree search once the debounced query settles; re-run when the
-// root, a cached listing (rename/delete/refresh), the markdown-only toggle, or
-// the hidden-files toggle changes so stale results are dropped and new matches
-// appear.
+// root, a cached listing (rename/delete/refresh), the markdown-only toggle, the
+// hidden-files toggle or the search mode changes so stale results are dropped
+// and new matches appear.
 $effect(() => {
   const query = effectiveFilterQuery;
   const markdownOnly = settingsState.fileTreeShowMarkdownOnly;
+  const inContents = searchInContents;
   settingsState.fileTreeShowHidden;
   treeRevision.value;
-  // `applyFilter` walks the cached listings, so calling it untracked keeps this
-  // effect on the four values above instead of re-running on every listing the
-  // search loads.
-  untrack(() => void applyFilter(query, markdownOnly));
+  // Both searches load listings and read folders, so calling them untracked
+  // keeps this effect on the values above instead of re-running on every
+  // listing the name filter loads.
+  untrack(() => {
+    if (inContents) {
+      void runContentSearch(fileTreeStore.root, query, markdownOnly);
+    } else {
+      void applyFilter(query, markdownOnly);
+    }
+  });
 });
 
 let scrollEl = $state<HTMLDivElement>();
@@ -391,7 +405,11 @@ let contextMenuY = $state(0);
   <FileTreeToolbar />
 
   {#if fileTreeStore.root}
-    <FileTreeFilter bind:value={filterQuery} loading={treeViewStore.filterLoading} />
+    <FileTreeFilter
+      bind:value={filterQuery}
+      bind:contentMode={searchInContents}
+      loading={searchInContents ? contentSearchStore.loading : treeViewStore.filterLoading}
+    />
   {/if}
 
   <div class="relative min-h-0 flex-1">
@@ -399,6 +417,8 @@ let contextMenuY = $state(0);
       <div class="text-fg-muted flex h-full items-center justify-center px-4 text-center text-ui-sm">
         {$_("fileTree.emptyState")}
       </div>
+    {:else if contentSearchActive}
+      <FileSearchResults root={fileTreeStore.root} query={effectiveFilterQuery} />
     {:else}
       <div
         bind:this={scrollEl}
@@ -499,7 +519,7 @@ let contextMenuY = $state(0);
           {/each}
         </div>
       </div>
-      {#if filterActive && !treeViewStore.filterLoading && allRows.length <= 1}
+      {#if filterActive && !contentSearchActive && !treeViewStore.filterLoading && allRows.length <= 1}
         <div class="text-fg-muted flex h-12 items-center justify-center px-4 text-center text-ui-sm">
           {$_("fileTree.noFilterMatch")}
         </div>

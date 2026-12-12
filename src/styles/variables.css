@@ -84,6 +84,13 @@
   --danger-text: var(--danger);
   --dirty-indicator: var(--success);
   --selection-bg: #4c3947;
+  /* Find-match highlight, shared by the editor's search decorations and the
+     file-tree content search so a hit looks the same in both places. White on
+     these two backgrounds measures Lc 80.0 and 77.7 (APCA); lightening either
+     one drops the foreground below the 75 mark, so keep the lightness. */
+  --search-match-bg: oklch(0.56 0.2 336);
+  --search-match-selected-bg: oklch(0.54 0.145 149);
+  --search-match-fg: #ffffff;
   --success: oklch(from var(--color-status-success) var(--l-content) c h);
   --warning: oklch(from var(--color-status-warning) var(--l-content) c h);
 

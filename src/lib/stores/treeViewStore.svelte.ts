@@ -1,6 +1,7 @@
 import type { FileEntry } from "$lib/types/api";
 import { fuzzyMatches } from "$lib/utils/fuzzyMatch";
 import { basename, dirname } from "$lib/utils/path";
+import { MAX_TREE_DEPTH, TREE_SKIP_DIRS } from "$lib/utils/searchScope";
 import {
   fileTreeStore,
   loadChildren,
@@ -131,19 +132,6 @@ export async function applyFilter(query: string, markdownOnly: boolean): Promise
 
 type WalkNode = { entry: FileEntry; depth: number };
 
-// Dependency and tool folders that are never the target of a name filter.
-// Generated-output names (build, dist, target, vendor) are deliberately not
-// skipped: a user folder with one of those names may hold real notes, and a
-// silent miss is worse than a slower walk. Hidden ones are already dropped by
-// the listing unless hidden files are shown.
-const SEARCH_SKIP_DIRS = new Set(["node_modules", ".git", ".next", ".venv", "__pycache__"]);
-
-// A symlinked folder can point at one of its own ancestors, in which case every
-// listing reports a longer alias path (`/a/up/a/up/...`) and the path-based
-// visited set never repeats. Stop descending past this depth: files deeper than
-// this are not found by the filter, but the walk cannot fan out without bound.
-export const MAX_SEARCH_DEPTH = 32;
-
 async function searchTree(root: string, query: string, markdownOnly: boolean, generation: number): Promise<TreeRow[]> {
   const visited = new Set<string>([root]);
   const ordered: WalkNode[] = [];
@@ -155,9 +143,10 @@ async function searchTree(root: string, query: string, markdownOnly: boolean, ge
     if (!node) break;
     ordered.push(node);
     if (!node.entry.is_dir) continue;
-    // Folders at the cap stay as rows, but are not listed, so a symlink loop
-    // cannot keep the walk going.
-    if (node.depth >= MAX_SEARCH_DEPTH) continue;
+    // A symlinked folder can point at one of its own ancestors, so the
+    // path-based visited set never repeats; folders at the cap stay as rows
+    // but are not listed, which ends the loop.
+    if (node.depth >= MAX_TREE_DEPTH) continue;
 
     if (!fileTreeStore.children.has(node.entry.path)) {
       await loadChildren(node.entry.path);
@@ -168,7 +157,7 @@ async function searchTree(root: string, query: string, markdownOnly: boolean, ge
     for (let i = kids.length - 1; i >= 0; i--) {
       const child = kids[i];
       if (visited.has(child.path)) continue;
-      if (child.is_dir && SEARCH_SKIP_DIRS.has(child.name)) continue;
+      if (child.is_dir && TREE_SKIP_DIRS.includes(child.name)) continue;
       visited.add(child.path);
       if (child.is_dir) {
         // List folders only when the walk reaches them. Starting a load for

@@ -11,6 +11,7 @@ export type ErrorContext =
   | "File:Metadata"
   | "File:ListDirectory"
   | "File:StatDirectory"
+  | "File:SearchContents"
   | "File:OpenDialog"
   | "Markdown:Render"
   | "Settings:Load"

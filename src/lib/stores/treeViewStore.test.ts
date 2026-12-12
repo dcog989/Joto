@@ -8,8 +8,9 @@ vi.mock("$lib/commands/directory", () => ({
 }));
 
 import { getDirectoryMtime, listDirectory } from "$lib/commands/directory";
+import { MAX_TREE_DEPTH } from "$lib/utils/searchScope";
 import { fileTreeStore, treeRevision } from "./fileTreeStore.svelte";
-import { applyFilter, computeTreeRows, MAX_SEARCH_DEPTH, treeViewStore } from "./treeViewStore.svelte";
+import { applyFilter, computeTreeRows, treeViewStore } from "./treeViewStore.svelte";
 
 const mockedListDirectory = vi.mocked(listDirectory);
 const mockedGetDirectoryMtime = vi.mocked(getDirectoryMtime);
@@ -207,7 +208,7 @@ describe("treeViewStore", () => {
 
     await applyFilter("note", false);
 
-    expect(mockedListDirectory.mock.calls.length).toBeLessThanOrEqual(MAX_SEARCH_DEPTH + 1);
+    expect(mockedListDirectory.mock.calls.length).toBeLessThanOrEqual(MAX_TREE_DEPTH + 1);
     expect(treeViewStore.filterRows.some((r) => r.entry.path === "/root/note.md")).toBe(true);
   });
 

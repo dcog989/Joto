@@ -1,44 +1,57 @@
 <script lang="ts">
 import LoaderCircle from "lucide-svelte/icons/loader-circle";
 import Search from "lucide-svelte/icons/search";
+import TextSearch from "lucide-svelte/icons/text-search";
 import X from "lucide-svelte/icons/x";
 import { _ } from "svelte-i18n";
 
 let {
   value = $bindable(""),
   loading = false,
+  contentMode = $bindable(false),
 }: {
   value?: string;
   loading?: boolean;
+  contentMode?: boolean;
 } = $props();
 </script>
 
 <div class="ft-filter border-border-secondary shrink-0 border-b">
   <span class="ft-filter-icon">
     {#if loading}
-      <LoaderCircle size={13} class="animate-spin" />
+      <LoaderCircle size={14} class="animate-spin" />
     {:else}
-      <Search size={13} />
+      <Search size={14} />
     {/if}
   </span>
   <input
     type="text"
     class="ft-filter-input"
     bind:value
-    placeholder={$_("fileTree.filterPlaceholder")}
-    aria-label={$_("fileTree.filterPlaceholder")}
+    placeholder={$_(contentMode ? "fileTree.contentFilterPlaceholder" : "fileTree.filterPlaceholder")}
+    aria-label={$_(contentMode ? "fileTree.contentFilterPlaceholder" : "fileTree.filterPlaceholder")}
   >
   {#if value}
     <button
       type="button"
-      class="hover-surface ft-filter-clear"
+      class="btn-icon h-6 w-6 ft-filter-clear"
       aria-label={$_("fileTree.clearFilter")}
       title={$_("fileTree.clearFilter")}
       onclick={() => (value = "")}
     >
-      <X size={12} />
+      <X size={14} />
     </button>
   {/if}
+  <button
+    type="button"
+    class="btn-icon h-6 w-6 ft-filter-mode"
+    aria-pressed={contentMode}
+    aria-label={$_("fileTree.searchContents")}
+    title={$_("fileTree.searchContents")}
+    onclick={() => (contentMode = !contentMode)}
+  >
+    <TextSearch size={14} />
+  </button>
 </div>
 
 <style>
@@ -49,7 +62,7 @@ let {
 .ft-filter-icon {
   position: absolute;
   top: 50%;
-  left: 0.875rem;
+  left: 0.75rem;
   transform: translateY(-50%);
   display: flex;
   color: var(--text-secondary);
@@ -58,8 +71,8 @@ let {
 
 .ft-filter-input {
   width: 100%;
-  padding: 0.25rem 1.75rem 0.25rem 2rem;
-  font-size: 0.75rem;
+  padding: 0.375rem 4rem 0.375rem 2.25rem;
+  font-size: 0.8125rem;
   outline: none;
 }
 
@@ -71,14 +84,14 @@ let {
 .ft-filter-clear {
   position: absolute;
   top: 50%;
-  right: 0.875rem;
+  right: 2rem;
   transform: translateY(-50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.25rem;
-  height: 1.25rem;
-  border-radius: 0.25rem;
-  color: var(--text-secondary);
+}
+
+.ft-filter-mode {
+  position: absolute;
+  top: 50%;
+  right: 0.5rem;
+  transform: translateY(-50%);
 }
 </style>

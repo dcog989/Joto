@@ -8,6 +8,7 @@ pub mod files;
 pub mod logging;
 pub mod markdown;
 pub mod opener;
+pub mod search;
 pub mod session;
 pub mod settings;
 #[cfg(feature = "spellcheck")]

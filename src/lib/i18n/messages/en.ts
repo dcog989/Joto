@@ -221,6 +221,10 @@ export const en = {
     filterPlaceholder: "Filter files",
     clearFilter: "Clear filter",
     noFilterMatch: "No files match the filter",
+    searchContents: "Search in file contents",
+    contentFilterPlaceholder: "Search in files",
+    noContentMatch: "No matches in file contents",
+    contentSearchTruncated: "Showing the first 100 matches",
   },
   tabBar: {
     hideFileTree: "Hide File Tree",
