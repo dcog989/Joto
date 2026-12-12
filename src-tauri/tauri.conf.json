@@ -82,7 +82,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDhCQ0Y1N0E1RjQ2NjZBMDUKUldRRmFtYjBwVmZQaTNDV3JtcHRxZXo5M1ZRckNDcVFqWkdYOUtiazdJYWF5QWRUVDZVV2dKdzYK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEQ2RUE1RUNBQkFCOEFDRkEKUldUNnJMaTZ5bDdxMWxTZzYzanh6VU9GVG43b2plSGdIcUIvRmorQzhjT0dRZERLMkxCNlp4R2UK",
       "endpoints": ["https://github.com/dcog989/Joto/releases/latest/download/latest.json"]
     },
     "opener": {
