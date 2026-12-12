@@ -637,6 +637,13 @@ div:not(.markdown-mode) > .cm-editor.cm-modifier-down .cm-line:has(.cm-url:hover
 .rendered-mode .cm-table-widget {
   display: inline-block;
   vertical-align: top;
+  /* CodeMirror's line wrapping sets `overflow-wrap: anywhere` and
+     `word-break: break-word` on .cm-content. Inherited here, every word's
+     min-content becomes 1ch, so narrow columns break headers character by
+     character ("Owner") and the widest cell claims the space. Restore normal
+     breaking; break-word still handles an unbreakable token at overflow. */
+  word-break: normal;
+  overflow-wrap: break-word;
 }
 
 .rendered-mode .cm-table-widget table {
