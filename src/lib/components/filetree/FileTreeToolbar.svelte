@@ -7,12 +7,14 @@ import FolderTree from "lucide-svelte/icons/folder-tree";
 import Lock from "lucide-svelte/icons/lock";
 import LockOpen from "lucide-svelte/icons/lock-open";
 import RefreshCw from "lucide-svelte/icons/refresh-cw";
+import UnfoldVertical from "lucide-svelte/icons/unfold-vertical";
 import { tooltip } from "$lib/actions/tooltip";
 import { t } from "$lib/i18n";
 import {
-  collapseAll,
   fileTreeStore,
+  hasExpandedBelowRoot,
   refreshTree,
+  toggleExpandAll,
   toggleHiddenFiles,
   toggleMarkdownOnly,
 } from "$lib/stores/fileTreeStore.svelte";
@@ -28,6 +30,9 @@ function handleLockToggle() {
   }
   saveSettings();
 }
+
+/** Collapse when anything is open below the root, otherwise open the first level. */
+let expandToggled = $derived(hasExpandedBelowRoot());
 </script>
 
 <div class="border-border-secondary flex h-8 shrink-0 items-center gap-1 border-b pl-2 pr-1">
@@ -77,11 +82,15 @@ function handleLockToggle() {
     <button
       type="button"
       class="btn-icon h-6 w-6"
-      aria-label={$t("fileTree.collapseAll")}
-      use:tooltip={$t("fileTree.collapseAll")}
-      onclick={collapseAll}
+      aria-label={$t(expandToggled ? "fileTree.collapseAll" : "fileTree.expandLevel")}
+      use:tooltip={$t(expandToggled ? "fileTree.collapseAll" : "fileTree.expandLevel")}
+      onclick={toggleExpandAll}
     >
-      <FoldVertical size={14} />
+      {#if expandToggled}
+        <FoldVertical size={14} />
+      {:else}
+        <UnfoldVertical size={14} />
+      {/if}
     </button>
     <button
       type="button"

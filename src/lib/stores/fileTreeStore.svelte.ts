@@ -229,6 +229,40 @@ export function collapseAll(): void {
 }
 
 /**
+ * Whether a directory below the root is expanded, i.e. whether the toolbar's
+ * expand/collapse toggle currently collapses.
+ */
+export function hasExpandedBelowRoot(): boolean {
+  const root = fileTreeStore.root;
+  for (const [path, expanded] of fileTreeStore.expanded) {
+    if (expanded && path !== root) return true;
+  }
+  return false;
+}
+
+/**
+ * Expand the root's direct child folders, leaving their own children collapsed.
+ * Folders without a cached listing are loaded so the level is actually shown.
+ */
+export function expandOneLevel(): void {
+  for (const entry of fileTreeStore.children.get(fileTreeStore.root) ?? []) {
+    if (!entry.is_dir) continue;
+    fileTreeStore.expanded.set(entry.path, true);
+    if (!fileTreeStore.children.has(entry.path)) {
+      void loadChildren(entry.path);
+    }
+  }
+}
+
+export function toggleExpandAll(): void {
+  if (hasExpandedBelowRoot()) {
+    collapseAll();
+    return;
+  }
+  expandOneLevel();
+}
+
+/**
  * Drop a directory subtree from the cached tree after it was renamed or
  * deleted, and move a root that lived inside it up to its surviving parent.
  * Without this the tree keeps expansion state for paths that no longer exist.

@@ -13,6 +13,7 @@ import {
   canNavigateUp,
   collapseAll,
   fileTreeStore,
+  hasExpandedBelowRoot,
   isDirLoading,
   isExpanded,
   loadChildren,
@@ -23,6 +24,7 @@ import {
   revealPath,
   setRoot,
   toggle,
+  toggleExpandAll,
   toggleHiddenFiles,
   toggleMarkdownOnly,
 } from "./fileTreeStore.svelte";
@@ -198,6 +200,21 @@ describe("fileTreeStore", () => {
 
     expect(isExpanded("/root")).toBe(true);
     expect(isExpanded("/root/sub")).toBe(false);
+  });
+
+  it("expands one level from the root, then the toggle collapses", async () => {
+    mockedListDirectory.mockResolvedValue([entry("sub", true)]);
+    setRoot("/root");
+    await vi.waitFor(() => expect(fileTreeStore.children.has("/root")).toBe(true));
+
+    toggleExpandAll();
+    expect(isExpanded("/root/sub")).toBe(true);
+    expect(hasExpandedBelowRoot()).toBe(true);
+
+    toggleExpandAll();
+    expect(isExpanded("/root")).toBe(true);
+    expect(isExpanded("/root/sub")).toBe(false);
+    expect(hasExpandedBelowRoot()).toBe(false);
   });
 
   it("refreshTree reloads the root and every expanded directory", async () => {

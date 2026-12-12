@@ -202,6 +202,7 @@ export const en = {
     lockTree: "Lock Tree",
     unlockTree: "Unlock Tree",
     collapseAll: "Collapse all",
+    expandLevel: "Expand one level",
     refresh: "Refresh",
     open: "Open",
     newFile: "New File",
