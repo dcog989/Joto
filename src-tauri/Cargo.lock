@@ -4769,7 +4769,6 @@ dependencies = [
  "flexi_logger",
  "gtk",
  "harper-core",
- "image",
  "log",
  "office_oxide",
  "pdf_oxide",
