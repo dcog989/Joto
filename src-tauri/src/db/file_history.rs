@@ -62,7 +62,9 @@ impl FileHistoryStore {
         }
         let now = now_timestamp();
         let mut conn = lock_conn!(self);
-        let tx = conn.transaction()?;
+        // Take the write lock up front: a deferred transaction that already read
+        // cannot be upgraded to a writer, and busy_timeout does not apply to it.
+        let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         tx.execute_batch("DROP TRIGGER IF EXISTS prune_file_history")?;
         let mut written = 0;
         {

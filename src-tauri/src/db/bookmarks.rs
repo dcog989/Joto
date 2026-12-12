@@ -92,7 +92,9 @@ impl BookmarkStore {
             return Ok(0);
         }
         let mut conn = lock_conn!(self);
-        let tx = conn.transaction()?;
+        // Take the write lock up front: a deferred transaction that already read
+        // cannot be upgraded to a writer, and busy_timeout does not apply to it.
+        let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         let mut written = 0;
         {
             let mut stmt = tx.prepare_cached(UPSERT_SQL)?;

@@ -66,15 +66,15 @@ impl Database {
         FileHistoryStore::new(Arc::clone(&self.conn))
     }
 
-    /// Reclaims every page on the freelist, then folds the result into the main
-    /// file.
+    /// Reclaims every page on the freelist, refreshes planner statistics, then
+    /// folds the result into the main file.
     ///
     /// `auto_vacuum=INCREMENTAL` only moves freed pages to the freelist, and the
     /// resulting truncation lives in the WAL until a checkpoint copies it over.
     /// Nothing checkpoints on quit (Tauri exits via `process::exit`), so a
     /// previous run can leave a pending truncation behind even with no free
     /// pages left.
-    pub fn incremental_vacuum(&self) -> Result<()> {
+    pub fn run_maintenance(&self) -> Result<()> {
         let conn = lock_conn!(self);
         let free_pages: i32 = conn.query_row("PRAGMA freelist_count", [], |row| row.get(0))?;
         if free_pages > 0 {
@@ -85,6 +85,15 @@ impl Database {
             let mut rows = stmt.query([])?;
             while rows.next()?.is_some() {}
         }
+
+        // Limits how much of each index `optimize` samples, so the analysis stays
+        // cheap on a session database that is rewritten on every save.
+        conn.execute_batch("PRAGMA analysis_limit = 400;")?;
+        // Also steps once per row it yields, and it may yield a recommendation row.
+        let mut stmt = conn.prepare("PRAGMA optimize")?;
+        let mut rows = stmt.query([])?;
+        while rows.next()?.is_some() {}
+
         conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")?;
         Ok(())
     }
@@ -102,7 +111,7 @@ mod tests {
     }
 
     #[test]
-    fn incremental_vacuum_reclaims_pages_freed_by_deletes() {
+    fn maintenance_reclaims_pages_freed_by_deletes() {
         let dir = make_temp_dir("vacuum");
         let db = Database::new(dir.join("vacuum.db")).unwrap();
         let bookmark = Bookmark {
@@ -118,7 +127,7 @@ mod tests {
         db.bookmarks().delete_bookmark("b1").unwrap();
         assert!(freelist_count(&db) > 0, "deleting a large row should leave free pages");
 
-        db.incremental_vacuum().unwrap();
+        db.run_maintenance().unwrap();
 
         assert_eq!(freelist_count(&db), 0);
         // Without the trailing checkpoint the truncation would sit in the WAL

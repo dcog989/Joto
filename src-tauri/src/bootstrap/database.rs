@@ -68,7 +68,7 @@ pub fn schedule_vacuum(app_handle: &tauri::AppHandle) {
     app_handle.once("frontend-ready", move |_| {
         let db = handle.state::<AppState>().db.clone();
         tokio::task::spawn_blocking(move || {
-            if let Err(e) = db.incremental_vacuum() {
+            if let Err(e) = db.run_maintenance() {
                 log::warn!("Failed to reclaim freed database pages: {}", e);
             }
         });

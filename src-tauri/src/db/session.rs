@@ -93,7 +93,9 @@ impl SessionStore {
 
     pub fn save_session(&self, active_tabs: &[TabState], closed_tabs: &[TabState]) -> Result<()> {
         let mut conn = lock_conn!(self);
-        let tx = conn.transaction()?;
+        // Take the write lock up front: a deferred transaction that already read
+        // cannot be upgraded to a writer, and busy_timeout does not apply to it.
+        let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
 
         save_tabs(&tx, active_tabs, "tabs")?;
         save_tabs(&tx, closed_tabs, "closed_tabs")?;
