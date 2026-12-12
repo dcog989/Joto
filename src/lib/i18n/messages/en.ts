@@ -203,6 +203,7 @@ export const en = {
     unlockTree: "Unlock Tree",
     collapseAll: "Collapse all",
     expandLevel: "Expand one level",
+    collapseSiblings: "Collapse other folders when opening one",
     refresh: "Refresh",
     open: "Open",
     newFile: "New File",

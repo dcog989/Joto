@@ -52,6 +52,7 @@ describe("fileTreeStore", () => {
     fileTreeStore.loading.clear();
     settingsState.fileTreeShowHidden = false;
     settingsState.fileTreeShowMarkdownOnly = false;
+    settingsState.fileTreeCollapseSiblings = false;
     settingsState.fileTreeVisible = true;
     fileTreeStore.lastLoaded.clear();
     fileTreeStore.dirMtimes.clear();
@@ -200,6 +201,19 @@ describe("fileTreeStore", () => {
 
     expect(isExpanded("/root")).toBe(true);
     expect(isExpanded("/root/sub")).toBe(false);
+  });
+
+  it("collapses sibling folders when the option is on", async () => {
+    mockedListDirectory.mockResolvedValue([entry("a", true), entry("b", true)]);
+    setRoot("/root");
+    await vi.waitFor(() => expect(fileTreeStore.children.has("/root")).toBe(true));
+
+    await toggle("/root/a");
+    settingsState.fileTreeCollapseSiblings = true;
+    await toggle("/root/b");
+
+    expect(isExpanded("/root/b")).toBe(true);
+    expect(isExpanded("/root/a")).toBe(false);
   });
 
   it("expands one level from the root, then the toggle collapses", async () => {

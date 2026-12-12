@@ -133,10 +133,22 @@ export function isDirLoading(path: string): boolean {
   return fileTreeStore.loading.get(path) ?? false;
 }
 
+/** Collapse every other folder that shares `path`'s parent. */
+function collapseSiblings(path: string): void {
+  for (const sibling of fileTreeStore.children.get(dirname(path)) ?? []) {
+    if (sibling.is_dir && sibling.path !== path) {
+      fileTreeStore.expanded.set(sibling.path, false);
+    }
+  }
+}
+
 export async function toggle(path: string): Promise<void> {
   if (isExpanded(path)) {
     fileTreeStore.expanded.set(path, false);
     return;
+  }
+  if (settingsState.fileTreeCollapseSiblings) {
+    collapseSiblings(path);
   }
   fileTreeStore.expanded.set(path, true);
   if (fileTreeStore.children.has(path)) {

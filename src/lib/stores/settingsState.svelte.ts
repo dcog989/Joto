@@ -73,6 +73,8 @@ export const settingsState = $state({
   fileTreeWidth: 240,
   fileTreeShowHidden: false,
   fileTreeShowMarkdownOnly: false,
+  /** Opening a folder collapses its siblings, so only one stays open per level. */
+  fileTreeCollapseSiblings: false,
   fileTreeLocked: false,
   fileTreeLockedRoot: "",
   commandPaletteSort: "categories" as "alphabetical" | "recent" | "most-used" | "categories",
@@ -133,6 +135,10 @@ export function toggleFileTreeShowHidden() {
 
 export function toggleFileTreeShowMarkdownOnly() {
   settingsState.fileTreeShowMarkdownOnly = !settingsState.fileTreeShowMarkdownOnly;
+}
+
+export function toggleFileTreeCollapseSiblings() {
+  settingsState.fileTreeCollapseSiblings = !settingsState.fileTreeCollapseSiblings;
 }
 
 export function toggleFileTreeLocked() {

@@ -4,6 +4,7 @@ import EyeOff from "lucide-svelte/icons/eye-off";
 import FileText from "lucide-svelte/icons/file-text";
 import FoldVertical from "lucide-svelte/icons/fold-vertical";
 import FolderTree from "lucide-svelte/icons/folder-tree";
+import ListCollapse from "lucide-svelte/icons/list-collapse";
 import Lock from "lucide-svelte/icons/lock";
 import LockOpen from "lucide-svelte/icons/lock-open";
 import RefreshCw from "lucide-svelte/icons/refresh-cw";
@@ -18,7 +19,12 @@ import {
   toggleHiddenFiles,
   toggleMarkdownOnly,
 } from "$lib/stores/fileTreeStore.svelte";
-import { settingsState, toggleFileTree, toggleFileTreeLocked } from "$lib/stores/settingsState.svelte";
+import {
+  settingsState,
+  toggleFileTree,
+  toggleFileTreeCollapseSiblings,
+  toggleFileTreeLocked,
+} from "$lib/stores/settingsState.svelte";
 import { saveSettings } from "$lib/utils/settings";
 
 function handleLockToggle() {
@@ -91,6 +97,19 @@ let expandToggled = $derived(hasExpandedBelowRoot());
       {:else}
         <UnfoldVertical size={14} />
       {/if}
+    </button>
+    <button
+      type="button"
+      class="btn-icon h-6 w-6"
+      aria-pressed={settingsState.fileTreeCollapseSiblings}
+      aria-label={$t("fileTree.collapseSiblings")}
+      use:tooltip={$t("fileTree.collapseSiblings")}
+      onclick={() => {
+        toggleFileTreeCollapseSiblings();
+        saveSettings();
+      }}
+    >
+      <ListCollapse size={14} />
     </button>
     <button
       type="button"
