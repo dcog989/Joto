@@ -139,9 +139,11 @@ jobs:
           bun-version-file: package.json
           no-cache: true
 
+      # Read-only cache: this job writes release artifacts, so it must never save a cache zizmor would flag.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: src-tauri -> target
+          lookup-only: true
 
       - name: Install system dependencies (Linux)
         if: matrix.os == 'ubuntu-latest'
