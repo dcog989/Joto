@@ -39,14 +39,12 @@ export function themeSupportsLight(name: string, variants: Record<string, boolea
 export function formatThemeLabel(name: string, variants: Record<string, boolean>): string {
   const supportsLight = themeSupportsLight(name, variants);
   if (supportsLight === undefined) return name;
-  return translate(supportsLight ? "settings.themeVariantLightDark" : "settings.themeVariantDarkOnly", {
-    values: { theme: name },
-  });
+  return translate(supportsLight ? "settings.themeVariantLightDark" : "settings.themeVariantDarkOnly", { theme: name });
 }
 
 export async function getThemeCss(themeName: string): Promise<string> {
   const result = await callBackendSafe("get_theme_css", { themeName }, "Settings:Load", {
-    userMessage: translate("error.failedToLoadTheme", { values: { theme: themeName } }),
+    userMessage: translate("error.failedToLoadTheme", { theme: themeName }),
   });
   return result ?? "";
 }

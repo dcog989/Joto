@@ -80,7 +80,7 @@ export async function openFile(path?: string): Promise<void> {
   } catch (_err) {
     // The backend refuses to decode binary bytes; the name never decides.
     if (String(_err).includes("BINARY_FILE")) {
-      showToast("error", translate("fileOps.notTextFile", { values: { name: getFilename(targetPath ?? "") } }));
+      showToast("error", translate("fileOps.notTextFile", { name: getFilename(targetPath ?? "") }));
       return;
     }
     AppError.handle("File:Read", _err, {
@@ -103,9 +103,7 @@ async function openNewTab(sanitizedPath: string, start: number): Promise<void> {
 
   if (metadata.size > maxBytes) {
     throw new Error(
-      translate("fileOps.tooLarge", {
-        values: { size: (metadata.size / BYTES_PER_MB).toFixed(2), max: maxFileSizeMB },
-      }),
+      translate("fileOps.tooLarge", { size: (metadata.size / BYTES_PER_MB).toFixed(2), max: maxFileSizeMB }),
     );
   }
 
@@ -203,7 +201,7 @@ export async function navigateToPath(clickedPath: string): Promise<void> {
     await openPath(resolvedPath);
   } catch (err) {
     logger.file.warn("NavigationFailed", { error: String(err) });
-    showToast("error", translate("fileOps.failedOpen", { values: { error: String(err) } }));
+    showToast("error", translate("fileOps.failedOpen", { error: String(err) }));
   }
 }
 
@@ -303,7 +301,7 @@ async function saveFile(forceNewPath: boolean, skipFormat = false): Promise<bool
       if (!forceNewPath && (await hasFileChanged(tab.id))) {
         const result = await confirmDialog({
           title: translate("fileOps.overwriteChangedTitle"),
-          message: translate("fileOps.overwriteChangedMessage", { values: { title: tab.title } }),
+          message: translate("fileOps.overwriteChangedMessage", { title: tab.title }),
           saveLabel: translate("fileOps.overwriteLabel"),
           discardLabel: "",
           cancelLabel: translate("common.cancel"),

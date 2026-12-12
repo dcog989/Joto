@@ -7,8 +7,8 @@ import FolderTree from "lucide-svelte/icons/folder-tree";
 import Lock from "lucide-svelte/icons/lock";
 import LockOpen from "lucide-svelte/icons/lock-open";
 import RefreshCw from "lucide-svelte/icons/refresh-cw";
-import { _ } from "svelte-i18n";
 import { tooltip } from "$lib/actions/tooltip";
+import { t } from "$lib/i18n";
 import {
   collapseAll,
   fileTreeStore,
@@ -36,7 +36,7 @@ function handleLockToggle() {
       type="button"
       class="btn-icon h-6 w-6"
       aria-pressed={settingsState.fileTreeShowHidden}
-      use:tooltip={$_("fileTree.showHidden")}
+      use:tooltip={$t("fileTree.showHidden")}
       onclick={() => {
         toggleHiddenFiles();
         saveSettings();
@@ -52,7 +52,7 @@ function handleLockToggle() {
       type="button"
       class="btn-icon h-6 w-6"
       aria-pressed={settingsState.fileTreeShowMarkdownOnly}
-      use:tooltip={$_("fileTree.showMarkdownOnly")}
+      use:tooltip={$t("fileTree.showMarkdownOnly")}
       onclick={() => {
         toggleMarkdownOnly();
         saveSettings();
@@ -64,8 +64,8 @@ function handleLockToggle() {
       type="button"
       class="btn-icon h-6 w-6"
       aria-pressed={settingsState.fileTreeLocked}
-      aria-label={$_(settingsState.fileTreeLocked ? "fileTree.unlockTree" : "fileTree.lockTree")}
-      use:tooltip={$_(settingsState.fileTreeLocked ? "fileTree.unlockTree" : "fileTree.lockTree")}
+      aria-label={$t(settingsState.fileTreeLocked ? "fileTree.unlockTree" : "fileTree.lockTree")}
+      use:tooltip={$t(settingsState.fileTreeLocked ? "fileTree.unlockTree" : "fileTree.lockTree")}
       onclick={handleLockToggle}
     >
       {#if settingsState.fileTreeLocked}
@@ -77,8 +77,8 @@ function handleLockToggle() {
     <button
       type="button"
       class="btn-icon h-6 w-6"
-      aria-label={$_("fileTree.collapseAll")}
-      use:tooltip={$_("fileTree.collapseAll")}
+      aria-label={$t("fileTree.collapseAll")}
+      use:tooltip={$t("fileTree.collapseAll")}
       onclick={collapseAll}
     >
       <FoldVertical size={14} />
@@ -87,7 +87,7 @@ function handleLockToggle() {
       type="button"
       class="btn-icon h-6 w-6"
       class:pointer-events-none={fileTreeStore.refreshing}
-      use:tooltip={$_("fileTree.refresh")}
+      use:tooltip={$t("fileTree.refresh")}
       onclick={() => void refreshTree()}
     >
       <span class:animate-spin={fileTreeStore.refreshing} class="flex">
@@ -100,7 +100,7 @@ function handleLockToggle() {
       type="button"
       class="btn-icon h-6 w-6"
       aria-pressed={true}
-      use:tooltip={$_("tabBar.hideFileTree")}
+      use:tooltip={$t("tabBar.hideFileTree")}
       onclick={() => {
         toggleFileTree();
         saveSettings();

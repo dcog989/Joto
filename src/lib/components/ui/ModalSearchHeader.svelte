@@ -3,14 +3,14 @@ import ArrowLeft from "lucide-svelte/icons/arrow-left";
 import Search from "lucide-svelte/icons/search";
 import X from "lucide-svelte/icons/x";
 import type { Snippet } from "svelte";
-import { _ } from "svelte-i18n";
 import Input from "$lib/components/ui/Input.svelte";
+import { t } from "$lib/i18n";
 
 let {
   title,
   icon: Icon,
   searchValue = $bindable(""),
-  searchPlaceholder = $_("common.search"),
+  searchPlaceholder = $t("common.search"),
   inputRef = $bindable(),
   focusDelay,
   onClose,
@@ -34,7 +34,7 @@ let {
 <div class="flex w-full items-center gap-4">
   <div class="flex shrink-0 items-center gap-2">
     {#if onBack}
-      <button type="button" class="btn-icon outline-none" onclick={onBack} aria-label={$_("common.back")}>
+      <button type="button" class="btn-icon outline-none" onclick={onBack} aria-label={$t("common.back")}>
         <ArrowLeft size={16} />
       </button>
     {/if}
@@ -58,7 +58,7 @@ let {
       {@render extraActions()}
     {/if}
 
-    <button type="button" class="btn-icon outline-none" onclick={onClose} aria-label={$_("common.close")}>
+    <button type="button" class="btn-icon outline-none" onclick={onClose} aria-label={$t("common.close")}>
       <X size={16} />
     </button>
   </div>

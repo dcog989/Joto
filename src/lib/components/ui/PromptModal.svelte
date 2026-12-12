@@ -1,7 +1,7 @@
 <script lang="ts">
 import { tick } from "svelte";
-import { _ } from "svelte-i18n";
 import Modal from "$lib/components/ui/Modal.svelte";
+import { t } from "$lib/i18n";
 import { dialogStore, resolvePrompt } from "$lib/stores/dialogStore.svelte";
 
 let inputEl: HTMLInputElement | undefined = $state();
@@ -47,7 +47,7 @@ function handleKeydown(e: KeyboardEvent) {
         type="text"
         bind:value={inputValue}
         onkeydown={handleKeydown}
-        aria-label={dialogStore.promptOptions.message || $_("modal.promptInput")}
+        aria-label={dialogStore.promptOptions.message || $t("modal.promptInput")}
         class="text-ui"
       >
     </div>
@@ -55,10 +55,10 @@ function handleKeydown(e: KeyboardEvent) {
 
   {#snippet footer()}
     <button type="button" class="btn-base btn-sm" onclick={handleConfirm}>
-      {$_("common.ok")}
+      {$t("common.ok")}
     </button>
     <button type="button" class="btn-base btn-sm btn-secondary" onclick={() => resolvePrompt(null)}>
-      {$_("common.cancel")}
+      {$t("common.cancel")}
     </button>
   {/snippet}
 </Modal>

@@ -25,6 +25,9 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.3",
     "@colordx/core": "^7.5.0",
+    "@sveltekit-i18n/base": "^3.4.1",
+    "@sveltekit-i18n/extension-stores": "^3.2.1",
+    "@sveltekit-i18n/parser-icu": "^3.1.1",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-clipboard-manager": "^2.5.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",
@@ -39,7 +42,6 @@
     "lucide-svelte": "^1.0.1",
     "mermaid": "^12.4.1",
     "modern-screenshot": "^4.7.0",
-    "svelte-i18n": "^4.0.1",
     "text-case": "^1.2.11"
   },
   "devDependencies": {

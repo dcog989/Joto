@@ -196,7 +196,7 @@ export class AppError extends Error {
         return translate("error.failedToRead");
       case "File:Write":
         return this.message && this.message !== "Failed to save file"
-          ? translate("error.failedToSaveDetailed", { values: { detail: this.message } })
+          ? translate("error.failedToSaveDetailed", { detail: this.message })
           : translate("error.failedToSave");
       case "File:Metadata":
         return translate("error.failedToReadMetadata");
@@ -228,16 +228,12 @@ export class AppError extends Error {
 
   private getFileNotFoundMessage(): string {
     const fileName = this.extractFileName();
-    return fileName
-      ? translate("error.fileNotFoundNamed", { values: { name: fileName } })
-      : translate("error.fileNotFound");
+    return fileName ? translate("error.fileNotFoundNamed", { name: fileName }) : translate("error.fileNotFound");
   }
 
   private getPermissionDeniedMessage(): string {
     const fileName = this.extractFileName();
-    return fileName
-      ? translate("error.cannotAccess", { values: { name: fileName } })
-      : translate("error.permissionDenied");
+    return fileName ? translate("error.cannotAccess", { name: fileName }) : translate("error.permissionDenied");
   }
 
   private extractFileName(): string | null {

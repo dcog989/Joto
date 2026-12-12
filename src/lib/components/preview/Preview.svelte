@@ -4,10 +4,10 @@ import FlipHorizontal from "lucide-svelte/icons/flip-horizontal";
 import FlipVertical from "lucide-svelte/icons/flip-vertical";
 import X from "lucide-svelte/icons/x";
 import { onDestroy, tick } from "svelte";
-import { _ } from "svelte-i18n";
 import { tooltip } from "$lib/actions/tooltip";
 import CustomScrollbar from "$lib/components/ui/CustomScrollbar.svelte";
 import Logo from "$lib/components/ui/Logo.svelte";
+import { t } from "$lib/i18n";
 import { getTransientState, updateTransientState } from "$lib/stores/editorStore.svelte";
 import { toggleOrientation, toggleSplitView } from "$lib/stores/settingsState.svelte";
 import { appContext } from "$lib/stores/state.svelte";
@@ -141,8 +141,8 @@ function injectHtml(node: HTMLElement, content: string) {
       class="btn-base p-2 shadow-lg opacity-30 hover:opacity-100 group-hover/preview:opacity-100"
       onclick={() => toggleOrientation()}
       use:tooltip={appContext.settings.splitOrientation === "vertical"
-        ? $_("preview.switchHorizontal")
-        : $_("preview.switchVertical")}
+        ? $t("preview.switchHorizontal")
+        : $t("preview.switchVertical")}
     >
       {#if appContext.settings.splitOrientation === "vertical"}
         <FlipVertical size={16} />
@@ -154,7 +154,7 @@ function injectHtml(node: HTMLElement, content: string) {
       type="button"
       class="btn-base p-2 shadow-lg opacity-30 hover:opacity-100 group-hover/preview:opacity-100"
       onclick={() => toggleSplitView()}
-      use:tooltip={$_("preview.closePreview")}
+      use:tooltip={$t("preview.closePreview")}
     >
       <X size={16} />
     </button>
@@ -189,14 +189,14 @@ function injectHtml(node: HTMLElement, content: string) {
         class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center opacity-40 select-none"
       >
         <FileText size={64} class="mb-4" />
-        <p>{$_("preview.notAvailable")}</p>
+        <p>{$t("preview.notAvailable")}</p>
       </div>
     {:else if isLargeFile}
       <div
         class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center opacity-40 select-none"
       >
         <FileText size={64} class="mb-4" />
-        <p>{$_("preview.largeFile")}</p>
+        <p>{$t("preview.largeFile")}</p>
       </div>
     {:else if renderer.showSpinner || (renderer.isRendering && !renderer.htmlContent)}
       <div class="absolute inset-0 flex items-center justify-center opacity-50">
@@ -204,7 +204,7 @@ function injectHtml(node: HTMLElement, content: string) {
           <div
             class="h-8 w-8 animate-spin rounded-full border-4 border-border-secondary border-t-accent-secondary"
           ></div>
-          <div class="text-ui">{$_("preview.rendering")}</div>
+          <div class="text-ui">{$t("preview.rendering")}</div>
         </div>
       </div>
     {:else if renderer.renderError}
@@ -214,7 +214,7 @@ function injectHtml(node: HTMLElement, content: string) {
     {:else if !renderer.htmlContent}
       <div class="absolute inset-0 flex flex-col items-center justify-center opacity-20">
         <Logo class="mb-4 h-24 w-24 grayscale" />
-        <h1 class="text-ui-xlg font-bold">{$_("app.name")}</h1>
+        <h1 class="text-ui-xlg font-bold">{$t("app.name")}</h1>
       </div>
     {:else}
       <div class="display-contents" use:injectHtml={renderer.htmlContent}></div>

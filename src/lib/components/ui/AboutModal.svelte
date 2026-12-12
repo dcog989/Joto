@@ -2,8 +2,8 @@
 import { openPath } from "@tauri-apps/plugin-opener";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { check } from "@tauri-apps/plugin-updater";
-import { _ } from "svelte-i18n";
 import Modal from "$lib/components/ui/Modal.svelte";
+import { t } from "$lib/i18n";
 import { settingsState } from "$lib/stores/settingsState.svelte";
 import { showToast } from "$lib/stores/toastStore.svelte";
 import type { AppInfo } from "$lib/types/api";
@@ -71,13 +71,13 @@ const paths = $derived([
 ] as const);
 
 function updateLabel(): string {
-  if (isChecking) return $_("about.checking");
-  if (availableVersion) return $_("about.updateTo", { values: { version: availableVersion } });
-  return updateStatus ?? $_("about.checkForUpdates");
+  if (isChecking) return $t("about.checking");
+  if (availableVersion) return $t("about.updateTo", { version: availableVersion });
+  return updateStatus ?? $t("about.checkForUpdates");
 }
 
 function copyLabel(): string {
-  return copyStatus ?? $_("about.copySystemInfo");
+  return copyStatus ?? $t("about.copySystemInfo");
 }
 
 async function openFolder(path: string) {
@@ -85,7 +85,7 @@ async function openFolder(path: string) {
   try {
     await openPath(path);
   } catch {
-    showToast("error", $_("about.openFolderFailed"));
+    showToast("error", $t("about.openFolderFailed"));
   }
 }
 
@@ -105,7 +105,7 @@ async function copySystemInfo() {
   // A second click starts its own reset, so the first timer cannot hide the
   // second confirmation early.
   const generation = ++copyGeneration;
-  copyStatus = copied ? $_("about.systemInfoCopied") : $_("about.copyFailed");
+  copyStatus = copied ? $t("about.systemInfoCopied") : $t("about.copyFailed");
   clearTimeout(copyTimer);
   copyTimer = setTimeout(() => {
     if (generation === copyGeneration) {
@@ -167,7 +167,7 @@ async function checkForUpdates() {
       if (isNewerVersion(latest, appInfo.version)) {
         availableVersion = latest.replace(/^v/, "");
       } else {
-        updateStatus = $_("about.upToDate");
+        updateStatus = $t("about.upToDate");
       }
       return;
     }
@@ -175,35 +175,35 @@ async function checkForUpdates() {
     const update = await check();
 
     if (update) {
-      updateStatus = $_("about.downloading", { values: { version: update.version } });
+      updateStatus = $t("about.downloading", { version: update.version });
       await update.downloadAndInstall();
-      updateStatus = $_("about.restarting");
+      updateStatus = $t("about.restarting");
       await relaunch();
     } else {
-      updateStatus = $_("about.upToDate");
+      updateStatus = $t("about.upToDate");
     }
   } catch (_err) {
-    updateStatus = $_("about.checkFailed");
+    updateStatus = $t("about.checkFailed");
   } finally {
     isChecking = false;
   }
 }
 </script>
 
-<Modal bind:isOpen {onClose} {position} title={$_("about.title")}>
+<Modal bind:isOpen {onClose} {position} title={$t("about.title")}>
   <div class="text-ui flex flex-col items-center gap-3 p-6">
-    <img src="/logo.svg" alt={$_("app.logoAlt")} class="about-logo">
+    <img src="/logo.svg" alt={$t("app.logoAlt")} class="about-logo">
     <div class="about-heading flex flex-col items-center">
       <h1 class="about-name text-fg-default text-center font-mono font-bold">{appInfo.name}</h1>
-      <p class="about-tagline text-fg-muted">{$_("app.tagline")}</p>
-      <p class="about-quote text-center font-mono italic">"{$_("app.quote")}"</p>
+      <p class="about-tagline text-fg-muted">{$t("app.tagline")}</p>
+      <p class="about-quote text-center font-mono italic">"{$t("app.quote")}"</p>
     </div>
 
     <div class="about-facts w-full">
       <div class="about-separator border-t"></div>
 
       <div class="about-row">
-        <span class="text-fg-muted w-16 shrink-0">{$_("about.version")}</span>
+        <span class="text-fg-muted w-16 shrink-0">{$t("about.version")}</span>
         <span class="text-fg-default flex-1 text-left">{appInfo.version}</span>
         <button
           type="button"
@@ -216,7 +216,7 @@ async function checkForUpdates() {
 
       {#each paths as path (path.labelKey)}
         <div class="about-row">
-          <span class="text-fg-muted w-16 shrink-0">{$_(path.labelKey)}</span>
+          <span class="text-fg-muted w-16 shrink-0">{$t(path.labelKey)}</span>
           <button
             type="button"
             class="about-link min-w-0 flex-1 text-left"
@@ -230,11 +230,11 @@ async function checkForUpdates() {
       {/each}
 
       <div class="about-row">
-        <span class="text-fg-muted w-16 shrink-0">{$_("settings.logLevel")}</span>
+        <span class="text-fg-muted w-16 shrink-0">{$t("settings.logLevel")}</span>
         <div class="about-stepper">
-          <button type="button" aria-label={$_("about.previousLogLevel")} onclick={() => stepLogLevel(-1)}>‹</button>
+          <button type="button" aria-label={$t("about.previousLogLevel")} onclick={() => stepLogLevel(-1)}>‹</button>
           <span class="about-stepper-value">{settingsState.logLevel}</span>
-          <button type="button" aria-label={$_("about.nextLogLevel")} onclick={() => stepLogLevel(1)}>›</button>
+          <button type="button" aria-label={$t("about.nextLogLevel")} onclick={() => stepLogLevel(1)}>›</button>
         </div>
       </div>
 
@@ -249,17 +249,17 @@ async function checkForUpdates() {
 
     <div class="flex items-center justify-center gap-4">
       <button type="button" class="about-link" onclick={() => openExternalUrl(WEBSITE)}>
-        {$_("about.website")}
+        {$t("about.website")}
       </button>
       <button type="button" class="about-link" onclick={() => openExternalUrl(RELEASES_PAGE)}>
-        {$_("about.releases")}
+        {$t("about.releases")}
       </button>
       <button type="button" class="about-link" onclick={() => openExternalUrl(BUG_REPORT_PAGE)}>
-        {$_("about.reportBug")}
+        {$t("about.reportBug")}
       </button>
     </div>
 
-    <p class="text-fg-muted text-ui-sm text-center">{$_("about.copyright")}</p>
+    <p class="text-fg-muted text-ui-sm text-center">{$t("about.copyright")}</p>
   </div>
 </Modal>
 

@@ -17,10 +17,10 @@ import Save from "lucide-svelte/icons/save";
 import Trash2 from "lucide-svelte/icons/trash-2";
 import Undo2 from "lucide-svelte/icons/undo-2";
 import X from "lucide-svelte/icons/x";
-import { _ } from "svelte-i18n";
 import { tooltip } from "$lib/actions/tooltip";
 import ContextMenu from "$lib/components/ui/ContextMenu.svelte";
 import Submenu from "$lib/components/ui/Submenu.svelte";
+import { t } from "$lib/i18n";
 import { TabContextMenuLogic } from "./tabContextMenuLogic.svelte";
 
 let {
@@ -44,14 +44,14 @@ const ctx = new TabContextMenuLogic(tabId, onClose);
     <div onmouseenter={() => (ctx.activeSubmenu = null)} role="none">
       <button type="button" class="text-ui menu-item" onclick={ctx.handleSave}>
         <Save size={14} class="opacity-70" />
-        <span class="flex-1">{$_("tabContextMenu.save")}</span>
+        <span class="flex-1">{$t("tabContextMenu.save")}</span>
         {#if ctx.sc("file.save")}
           <span class="ml-auto text-ui-sm opacity-40">{ctx.sc("file.save")}</span>
         {/if}
       </button>
       <button type="button" class="text-ui menu-item" onclick={ctx.handleSaveAs}>
         <FileDown size={14} class="opacity-70" />
-        <span class="flex-1">{$_("tabContextMenu.saveAs")}</span>
+        <span class="flex-1">{$t("tabContextMenu.saveAs")}</span>
         {#if ctx.sc("file.saveAs")}
           <span class="ml-auto text-ui-sm opacity-40">{ctx.sc("file.saveAs")}</span>
         {/if}
@@ -61,9 +61,9 @@ const ctx = new TabContextMenuLogic(tabId, onClose);
 
       <button type="button" class="text-ui menu-item" onclick={ctx.handlePin}>
         {#if ctx.isPinned}
-          <PinOff size={14} class="opacity-70" /><span>{$_("tabContextMenu.unpin")}</span>
+          <PinOff size={14} class="opacity-70" /><span>{$t("tabContextMenu.unpin")}</span>
         {:else}
-          <Pin size={14} class="opacity-70" /><span>{$_("tabContextMenu.pin")}</span>
+          <Pin size={14} class="opacity-70" /><span>{$t("tabContextMenu.pin")}</span>
         {/if}
       </button>
 
@@ -75,10 +75,10 @@ const ctx = new TabContextMenuLogic(tabId, onClose);
       >
         {#if ctx.isBookmarked}
           <BookmarkX size={14} class="opacity-70" />
-          <span class="flex-1">{$_("tabContextMenu.removeBookmark")}</span>
+          <span class="flex-1">{$t("tabContextMenu.removeBookmark")}</span>
         {:else}
           <Bookmark size={14} class="opacity-70" />
-          <span class="flex-1">{$_("tabContextMenu.addBookmark")}</span>
+          <span class="flex-1">{$t("tabContextMenu.addBookmark")}</span>
           {#if ctx.sc("file.addBookmark")}
             <span class="ml-auto text-ui-sm opacity-40">{ctx.sc("file.addBookmark")}</span>
           {/if}
@@ -99,7 +99,7 @@ const ctx = new TabContextMenuLogic(tabId, onClose);
       {#snippet trigger()}
         <button type="button" class="text-ui menu-item">
           <Download size={14} class="mr-2 opacity-70" />
-          <span>{$_("tabContextMenu.export")}</span>
+          <span>{$t("tabContextMenu.export")}</span>
           <ChevronRight size={16} class="ml-auto shrink-0 opacity-60" aria-hidden="true" />
         </button>
       {/snippet}
@@ -120,7 +120,7 @@ const ctx = new TabContextMenuLogic(tabId, onClose);
         disabled={ctx.tabIndex === 0}
         onclick={() => ctx.handleMoveTab("start")}
       >
-        <ArrowLeft size={14} class="opacity-70" /><span>{$_("tabContextMenu.moveToStart")}</span>
+        <ArrowLeft size={14} class="opacity-70" /><span>{$t("tabContextMenu.moveToStart")}</span>
       </button>
       <button
         type="button"
@@ -128,7 +128,7 @@ const ctx = new TabContextMenuLogic(tabId, onClose);
         disabled={ctx.tabIndex === ctx.totalTabs - 1}
         onclick={() => ctx.handleMoveTab("end")}
       >
-        <ArrowRight size={14} class="opacity-70" /><span>{$_("tabContextMenu.moveToEnd")}</span>
+        <ArrowRight size={14} class="opacity-70" /><span>{$t("tabContextMenu.moveToEnd")}</span>
       </button>
 
       <div class="bg-border-primary my-1 h-px"></div>
@@ -140,7 +140,7 @@ const ctx = new TabContextMenuLogic(tabId, onClose);
         onclick={ctx.handleClose}
       >
         <X size={14} class="opacity-70" />
-        <span class="flex-1">{$_("tabContextMenu.close")}</span>
+        <span class="flex-1">{$t("tabContextMenu.close")}</span>
         {#if ctx.sc("file.closeTab")}
           <span class="ml-auto text-ui-sm opacity-40">{ctx.sc("file.closeTab")}</span>
         {/if}
@@ -158,7 +158,7 @@ const ctx = new TabContextMenuLogic(tabId, onClose);
       {#snippet trigger()}
         <button type="button" class="text-ui menu-item">
           <Files size={14} class="mr-2 opacity-70" />
-          <span>{$_("tabContextMenu.closeMany")}</span>
+          <span>{$t("tabContextMenu.closeMany")}</span>
           <ChevronRight size={16} class="ml-auto shrink-0 opacity-60" aria-hidden="true" />
         </button>
       {/snippet}
@@ -185,7 +185,7 @@ const ctx = new TabContextMenuLogic(tabId, onClose);
         onclick={ctx.handleReopenLastClosed}
       >
         <History size={14} class="opacity-70" />
-        <span class="flex-1">{$_("tabContextMenu.reopenLastClosed")}</span>
+        <span class="flex-1">{$t("tabContextMenu.reopenLastClosed")}</span>
         {#if ctx.sc("file.reopenClosedTab")}
           <span class="ml-auto text-ui-sm opacity-40">{ctx.sc("file.reopenClosedTab")}</span>
         {/if}
@@ -203,7 +203,7 @@ const ctx = new TabContextMenuLogic(tabId, onClose);
       {#snippet trigger()}
         <button type="button" class="text-ui menu-item {ctx.hasClosedTabs ? "" : "opacity-50"}">
           <Undo2 size={14} class="mr-2 opacity-70" />
-          <span>{$_("tabContextMenu.reopenRecent")}</span>
+          <span>{$t("tabContextMenu.reopenRecent")}</span>
           <ChevronRight size={16} class="ml-auto shrink-0 opacity-60" aria-hidden="true" />
         </button>
       {/snippet}
@@ -220,7 +220,7 @@ const ctx = new TabContextMenuLogic(tabId, onClose);
           </button>
         {/each}
       {:else}
-        <div class="text-fg-muted px-3 py-2 text-ui">{$_("tabContextMenu.historyEmpty")}</div>
+        <div class="text-fg-muted px-3 py-2 text-ui">{$t("tabContextMenu.historyEmpty")}</div>
       {/if}
     </Submenu>
 
@@ -228,10 +228,10 @@ const ctx = new TabContextMenuLogic(tabId, onClose);
       <div class="bg-border-primary my-1 h-px"></div>
 
       <button type="button" class="text-ui menu-item" onclick={ctx.handleRename}>
-        <FilePen size={14} class="opacity-70" /><span>{$_("tabContextMenu.rename")}</span>
+        <FilePen size={14} class="opacity-70" /><span>{$t("tabContextMenu.rename")}</span>
       </button>
       <button type="button" class="text-ui menu-item" onclick={ctx.handleCopyTitle}>
-        <Copy size={14} class="opacity-70" /><span>{$_("tabContextMenu.copyFileName")}</span>
+        <Copy size={14} class="opacity-70" /><span>{$t("tabContextMenu.copyFileName")}</span>
       </button>
       <button
         type="button"
@@ -239,7 +239,7 @@ const ctx = new TabContextMenuLogic(tabId, onClose);
         disabled={!ctx.tab?.path}
         onclick={ctx.handleCopyPath}
       >
-        <Copy size={14} class="opacity-70" /><span>{$_("tabContextMenu.copyFullPath")}</span>
+        <Copy size={14} class="opacity-70" /><span>{$t("tabContextMenu.copyFullPath")}</span>
       </button>
       <button
         type="button"
@@ -247,7 +247,7 @@ const ctx = new TabContextMenuLogic(tabId, onClose);
         disabled={!ctx.tab?.path || ctx.isFileMissing}
         onclick={ctx.handleRevealInFileManager}
       >
-        <FolderSearch size={14} class="opacity-70" /><span>{$_("tabContextMenu.revealInFileManager")}</span>
+        <FolderSearch size={14} class="opacity-70" /><span>{$t("tabContextMenu.revealInFileManager")}</span>
       </button>
 
       <div class="bg-border-primary my-1 h-px"></div>
@@ -258,7 +258,7 @@ const ctx = new TabContextMenuLogic(tabId, onClose);
         disabled={!ctx.tab?.path || ctx.isPinned || ctx.isFileMissing}
         onclick={ctx.handleSendToRecycleBin}
       >
-        <Trash2 size={14} class="opacity-70" /><span>{$_("tabContextMenu.deleteToWastebin")}</span>
+        <Trash2 size={14} class="opacity-70" /><span>{$t("tabContextMenu.deleteToWastebin")}</span>
       </button>
     </div>
   {/snippet}

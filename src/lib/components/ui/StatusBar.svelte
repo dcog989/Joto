@@ -4,9 +4,9 @@ import Eye from "lucide-svelte/icons/eye";
 import EyeOff from "lucide-svelte/icons/eye-off";
 import Space from "lucide-svelte/icons/space";
 import TextWrap from "lucide-svelte/icons/text-wrap";
-import { _ } from "svelte-i18n";
 import { tooltip } from "$lib/actions/tooltip";
 import MarkdownLintStatus from "$lib/components/ui/MarkdownLintStatus.svelte";
+import { t } from "$lib/i18n";
 import { togglePreferredExtension, updateTabFields } from "$lib/stores/editorStore.svelte";
 import { toggleViewMode } from "$lib/stores/settingsState.svelte";
 import { appContext } from "$lib/stores/state.svelte";
@@ -64,14 +64,14 @@ async function copyAllStats() {
   if (!activeTab) return;
 
   const stats = [
-    `${$_("statusBar.filePath")}: ${activeTab.path || $_("statusBar.unsaved")}`,
-    `${$_("statusBar.fileSize")}: ${formatFileSize(sizeBytes)} (${sizeBytes.toLocaleString()} ${$_("statusBar.bytes")})`,
-    `${$_("statusBar.totalLines")}: ${totalLines.toLocaleString()}`,
-    `${$_("statusBar.widestColumn")}: ${widestColumn.toLocaleString()}`,
-    `${$_("statusBar.totalCharacters")}: ${totalChars.toLocaleString()}`,
-    `${$_("statusBar.totalWords")}: ${totalWords.toLocaleString()}`,
-    `${$_("statusBar.lineEnding")}: ${lineEnding}`,
-    `${$_("statusBar.encoding")}: ${encoding}`,
+    `${$t("statusBar.filePath")}: ${activeTab.path || $t("statusBar.unsaved")}`,
+    `${$t("statusBar.fileSize")}: ${formatFileSize(sizeBytes)} (${sizeBytes.toLocaleString()} ${$t("statusBar.bytes")})`,
+    `${$t("statusBar.totalLines")}: ${totalLines.toLocaleString()}`,
+    `${$t("statusBar.widestColumn")}: ${widestColumn.toLocaleString()}`,
+    `${$t("statusBar.totalCharacters")}: ${totalChars.toLocaleString()}`,
+    `${$t("statusBar.totalWords")}: ${totalWords.toLocaleString()}`,
+    `${$t("statusBar.lineEnding")}: ${lineEnding}`,
+    `${$t("statusBar.encoding")}: ${encoding}`,
   ].join("\n");
 
   await navigator.clipboard.writeText(stats);
@@ -87,8 +87,8 @@ async function copyAllStats() {
     type="button"
     class="status-text text-fg-muted hover:text-fg-default hover-surface pointer-events-auto mr-2 flex shrink-0 items-center border-r pr-2 group-hover:opacity-100"
     onclick={copyAllStats}
-    aria-label={$_("statusBar.copyAllStats")}
-    use:tooltip={$_("statusBar.copyAllStats")}
+    aria-label={$t("statusBar.copyAllStats")}
+    use:tooltip={$t("statusBar.copyAllStats")}
   >
     <ClipboardCopy size={14} />
   </button>
@@ -96,23 +96,23 @@ async function copyAllStats() {
   <div
     role="button"
     tabindex="0"
-    aria-label={$_("statusBar.options")}
+    aria-label={$t("statusBar.options")}
     class="flex w-full flex-1 items-center justify-between"
     onkeydown={(e) => {
       if (e.key === "Enter" || e.key === " ") e.preventDefault();
     }}
   >
     <div class="status-text text-fg-muted pointer-events-auto flex shrink-0 items-center gap-2 group-hover:opacity-100">
-      <div class="flex items-center gap-1" use:tooltip={$_("statusBar.linePosition")}>
-        <span class="font-mono opacity-70">{$_("statusBar.ln")}</span>
+      <div class="flex items-center gap-1" use:tooltip={$t("statusBar.linePosition")}>
+        <span class="font-mono opacity-70">{$t("statusBar.ln")}</span>
         <span class="inline-block min-w-[3ch] text-right font-mono">{formatNumber(appContext.metrics.cursorLine)}</span>
         <span class="opacity-30">/</span>
         <span class="inline-block min-w-[3ch] text-left font-mono">{formatNumber(totalLines)}</span>
       </div>
       <span class="opacity-40">|</span>
 
-      <div class="flex items-center gap-1" use:tooltip={$_("statusBar.columnPosition")}>
-        <span class="font-mono opacity-70">{$_("statusBar.col")}</span>
+      <div class="flex items-center gap-1" use:tooltip={$t("statusBar.columnPosition")}>
+        <span class="font-mono opacity-70">{$t("statusBar.col")}</span>
         <span class="inline-block min-w-[3ch] text-right font-mono">{formatNumber(appContext.metrics.cursorCol)}</span>
         <span class="opacity-30">/</span>
         <span class="inline-block min-w-[3ch] text-left font-mono">
@@ -121,8 +121,8 @@ async function copyAllStats() {
       </div>
       <span class="opacity-40">|</span>
 
-      <div class="flex items-center gap-1" use:tooltip={$_("statusBar.charPosition")}>
-        <span class="font-mono opacity-70">{$_("statusBar.char")}</span>
+      <div class="flex items-center gap-1" use:tooltip={$t("statusBar.charPosition")}>
+        <span class="font-mono opacity-70">{$t("statusBar.char")}</span>
         <span class="inline-block min-w-[4ch] text-right font-mono"
           >{formatNumber(appContext.metrics.cursorOffset)}</span
         >
@@ -131,8 +131,8 @@ async function copyAllStats() {
       </div>
       <span class="opacity-40">|</span>
 
-      <div class="flex items-center gap-1" use:tooltip={$_("statusBar.wordPosition")}>
-        <span class="font-mono opacity-70">{$_("statusBar.word")}</span>
+      <div class="flex items-center gap-1" use:tooltip={$t("statusBar.wordPosition")}>
+        <span class="font-mono opacity-70">{$t("statusBar.word")}</span>
         <span class="inline-block min-w-[3ch] text-right font-mono"
           >{formatNumber(appContext.metrics.currentWordIndex)}</span
         >
@@ -144,7 +144,7 @@ async function copyAllStats() {
 
       <span class="opacity-40">|</span>
 
-      <div class="flex items-center gap-1" use:tooltip={$_("statusBar.fileSize")}>
+      <div class="flex items-center gap-1" use:tooltip={$t("statusBar.fileSize")}>
         <span class="inline-block min-w-[7ch] text-right font-mono">{fileSizeDisplay}</span>
       </div>
     </div>
@@ -161,12 +161,12 @@ async function copyAllStats() {
         type="button"
         class="hover:text-fg-default hover-surface rounded px-1 transition-colors"
         onclick={toggleLineEnding}
-        use:tooltip={$_(lineEnding === "LF" ? "statusBar.switchToCRLF" : "statusBar.switchToLF")}
+        use:tooltip={$t(lineEnding === "LF" ? "statusBar.switchToCRLF" : "statusBar.switchToLF")}
       >
         {lineEnding}
       </button>
 
-      <span class="cursor-default opacity-70" use:tooltip={$_("statusBar.fileEncoding")}>
+      <span class="cursor-default opacity-70" use:tooltip={$t("statusBar.fileEncoding")}>
         {encoding}
       </span>
       <span class="opacity-40">|</span>
@@ -178,8 +178,8 @@ async function copyAllStats() {
           ? "text-accent-secondary"
           : "text-inherit"}"
         onclick={toggleWhitespace}
-        aria-label={$_(appContext.settings.showWhitespace ? "command.hideWhitespace" : "command.showWhitespace")}
-        use:tooltip={$_(appContext.settings.showWhitespace ? "command.hideWhitespace" : "command.showWhitespace")}
+        aria-label={$t(appContext.settings.showWhitespace ? "command.hideWhitespace" : "command.showWhitespace")}
+        use:tooltip={$t(appContext.settings.showWhitespace ? "command.hideWhitespace" : "command.showWhitespace")}
       >
         <Space size={14} />
       </button>
@@ -191,7 +191,7 @@ async function copyAllStats() {
           ? "text-accent-secondary"
           : "text-inherit"}"
         onclick={toggleWordWrap}
-        use:tooltip={$_(
+        use:tooltip={$t(
           appContext.settings.wrapGuideColumn >= 0 ? "statusBar.switchWordWrapOff" : "statusBar.switchWordWrapOn",
         )}
       >
@@ -206,7 +206,7 @@ async function copyAllStats() {
             ? "text-accent-secondary"
             : "text-inherit"}"
           onclick={toggleViewMode}
-          use:tooltip={$_(
+          use:tooltip={$t(
             appContext.settings.viewMode === "rendered" ? "command.switchToRawMode" : "command.switchToRenderedMode",
           )}
         >
@@ -223,7 +223,7 @@ async function copyAllStats() {
           type="button"
           class="text-accent-secondary hover:text-accent-secondary hover-surface flex items-center rounded px-1 transition-colors"
           onclick={toggleFileType}
-          use:tooltip={$_(
+          use:tooltip={$t(
             fileType === "markdown" ? "command.switchToTextFileType" : "command.switchToMarkdownFileType",
           )}
         >
@@ -232,7 +232,7 @@ async function copyAllStats() {
       {:else}
         <span
           class="flex cursor-default items-center px-1 opacity-70"
-          use:tooltip={$_(fileType === "markdown" ? "statusBar.markdownFileType" : "statusBar.textFileType")}
+          use:tooltip={$t(fileType === "markdown" ? "statusBar.markdownFileType" : "statusBar.textFileType")}
         >
           <span class="w-5 text-center font-bold">{fileType === "markdown" ? "M" : "T"}</span>
         </span>

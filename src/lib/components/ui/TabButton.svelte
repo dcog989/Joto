@@ -1,9 +1,9 @@
 <script lang="ts">
 import Pin from "lucide-svelte/icons/pin";
 import X from "lucide-svelte/icons/x";
-import { _ } from "svelte-i18n";
 import { tooltip } from "$lib/actions/tooltip";
 import TabIcon from "$lib/components/ui/TabIcon.svelte";
+import { t } from "$lib/i18n";
 import type { EditorTab } from "$lib/stores/editorStore.svelte";
 import { appContext } from "$lib/stores/state.svelte";
 import { tabTooltip } from "$lib/utils/tabDisplay";
@@ -21,7 +21,7 @@ let { tab, isActive, onclick, onclose, oncontextmenu }: Props = $props();
 let isCollapsed = $derived(appContext.settings.collapsePinnedTabs && tab.isPinned);
 
 let tooltipContent = $derived.by(() =>
-  tabTooltip(tab, { missing: $_("tabButton.missingFile"), unsaved: $_("tabButton.unsaved") }, isCollapsed),
+  tabTooltip(tab, { missing: $t("tabButton.missingFile"), unsaved: $t("tabButton.unsaved") }, isCollapsed),
 );
 </script>
 
@@ -70,14 +70,14 @@ let tooltipContent = $derived.by(() =>
       >
         <button
           type="button"
-          aria-label={$_("tabButton.closeTab", { values: { title: tab.title } })}
+          aria-label={$t("tabButton.closeTab", { title: tab.title })}
           class="btn-icon btn-icon--danger"
           onclick={(e) => {
             e.stopPropagation();
             onclose?.(e, tab.id);
           }}
           onkeydown={(e) => e.key === "Enter" && onclose?.(e, tab.id)}
-          use:tooltip={$_("tabButton.closeTab", { values: { title: tab.title } })}
+          use:tooltip={$t("tabButton.closeTab", { title: tab.title })}
         >
           <X size={14} class="transition-colors" />
         </button>

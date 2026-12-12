@@ -50,7 +50,7 @@ export function createAppInit() {
       const msg = err instanceof Error ? err.message : String(err);
       initError = msg;
       isInitialized = true;
-      showToast("error", translate("app.startupFailed", { values: { error: msg } }));
+      showToast("error", translate("app.startupFailed", { error: msg }));
     }
   }
 

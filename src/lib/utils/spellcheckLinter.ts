@@ -115,7 +115,7 @@ export const createSpellCheckLinter = () => {
                     from: globalFrom,
                     to: globalTo,
                     severity: "error",
-                    message: translate("editor.misspelled", { values: { word: checkWord } }),
+                    message: translate("editor.misspelled", { word: checkWord }),
                     source: "Spellchecker",
                   });
                 }
@@ -152,7 +152,7 @@ export const createSpellCheckLinter = () => {
                         from: range.from,
                         to: range.to,
                         severity: "error",
-                        message: translate("editor.misspelled", { values: { word } }),
+                        message: translate("editor.misspelled", { word }),
                         source: "Spellchecker",
                       });
                     }

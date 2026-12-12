@@ -211,7 +211,7 @@ export class TabContextMenuLogic {
       if (!appContext.settings.confirmationSuppressed) {
         const result = await confirmDialog({
           title: translate("tabContextMenu.deleteFileTitle"),
-          message: translate("tabContextMenu.deleteFileMessage", { values: { title: targetTitle ?? "" } }),
+          message: translate("tabContextMenu.deleteFileMessage", { title: targetTitle ?? "" }),
           discardLabel: translate("common.delete"),
           saveLabel: undefined,
         });

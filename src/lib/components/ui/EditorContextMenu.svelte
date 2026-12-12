@@ -15,11 +15,11 @@ import Sparkles from "lucide-svelte/icons/sparkles";
 import TextAlignStart from "lucide-svelte/icons/text-align-start";
 import WandSparkles from "lucide-svelte/icons/wand-sparkles";
 import { untrack } from "svelte";
-import { _ } from "svelte-i18n";
 import ContextMenu from "$lib/components/ui/ContextMenu.svelte";
 import Submenu from "$lib/components/ui/Submenu.svelte";
 import type { OperationId } from "$lib/config/textOperationsRegistry";
 import type { MessageKey } from "$lib/i18n";
+import { t } from "$lib/i18n";
 import { performTextTransform } from "$lib/stores/editorStore.svelte";
 import { recordCommandUsage } from "$lib/stores/settingsState.svelte";
 import { hasBullets } from "$lib/utils/clientTransforms";
@@ -261,7 +261,7 @@ async function handleSendToBrowser() {
           {:else}
             {@const id = op.id}
             <button type="button" class="text-ui menu-item" onclick={() => handleOp(id)}>
-              <span class="flex-1">{op.label ? $_(op.label) : ""}</span>
+              <span class="flex-1">{op.label ? $t(op.label) : ""}</span>
               {#if id && opShortcut(id)}
                 <span class="text-ui-sm opacity-40">{opShortcut(id)}</span>
               {/if}
@@ -274,13 +274,13 @@ async function handleSendToBrowser() {
     {#if suggestions.length > 0 || isLoadingSuggestions || canAddSingle || canAddAll}
       {#if suggestions.length > 0 || isLoadingSuggestions}
         <div class="text-ui-sm text-fg-muted px-3 py-1 font-bold uppercase opacity-50">
-          {$_("editorContextMenu.suggestions")}
+          {$t("editorContextMenu.suggestions")}
         </div>
       {/if}
       {#if isLoadingSuggestions}
         <div class="text-ui flex w-full items-center gap-2 px-3 py-1.5 text-left opacity-70">
           <Sparkles size={14} class="text-accent-secondary animate-spin" />
-          <span>{$_("editorContextMenu.loadingSuggestions")}</span>
+          <span>{$t("editorContextMenu.loadingSuggestions")}</span>
         </div>
       {:else}
         {#each suggestions as s, i (i)}
@@ -299,13 +299,13 @@ async function handleSendToBrowser() {
             }}
           >
             <BookPlus size={14} />
-            <span class="truncate">{$_("editorContextMenu.addToDictionary", { values: { word: targetWord } })}</span
+            <span class="truncate">{$t("editorContextMenu.addToDictionary", { word: targetWord })}</span
             ><span class="text-ui-sm ml-auto opacity-50">F8</span>
           </button>
         {/if}
         {#if canAddAll}
           <button type="button" class="text-ui menu-item" onclick={handleAddAll}>
-            <BookText size={14} /><span>{$_("editorContextMenu.addAllInvalid")}</span>
+            <BookText size={14} /><span>{$t("editorContextMenu.addAllInvalid")}</span>
           </button>
         {/if}
       {/if}
@@ -322,7 +322,7 @@ async function handleSendToBrowser() {
             closeMenuAndReset();
           }}
         >
-          <Scissors size={14} /><span>{$_("editorContextMenu.cut")}</span
+          <Scissors size={14} /><span>{$t("editorContextMenu.cut")}</span
           ><span class="text-ui-sm ml-auto opacity-50">{cutShortcut}</span>
         </button>
         <button
@@ -333,7 +333,7 @@ async function handleSendToBrowser() {
             closeMenuAndReset();
           }}
         >
-          <ClipboardCopy size={14} /><span>{$_("editorContextMenu.copy")}</span
+          <ClipboardCopy size={14} /><span>{$t("editorContextMenu.copy")}</span
           ><span class="text-ui-sm ml-auto opacity-50">{copyShortcut}</span>
         </button>
       {/if}
@@ -345,7 +345,7 @@ async function handleSendToBrowser() {
           closeMenuAndReset();
         }}
       >
-        <ClipboardPaste size={14} /><span>{$_("editorContextMenu.paste")}</span
+        <ClipboardPaste size={14} /><span>{$t("editorContextMenu.paste")}</span
         ><span class="text-ui-sm ml-auto opacity-50">{pasteShortcut}</span>
       </button>
     </div>
@@ -355,7 +355,7 @@ async function handleSendToBrowser() {
     <button type="button" class="text-ui menu-item" onclick={() => handleOp("format-document")}>
       <WandSparkles size={14} />
       <span class="flex-1"
-        >{selectedText ? $_("editorContextMenu.formatSelection") : $_("editorContextMenu.formatDocument")}</span
+        >{selectedText ? $t("editorContextMenu.formatSelection") : $t("editorContextMenu.formatDocument")}</span
       >
       {#if opShortcut("format-document")}
         <span class="text-ui-sm opacity-40">{opShortcut("format-document")}</span>
@@ -364,18 +364,18 @@ async function handleSendToBrowser() {
 
     {#if selectedText}
       <div class="bg-border-primary my-1 h-px"></div>
-      {@render opSubmenu(CaseSensitive, $_("editorContextMenu.changeCase"), "case", caseOps)}
-      {@render opSubmenu(Hash, $_("editorContextMenu.markup"), "markup", markupOps)}
-      {@render opSubmenu(TextAlignStart, $_("editorContextMenu.spacing"), "spacing", spacingOps)}
-      {@render opSubmenu(Rows3, $_("editorContextMenu.rewrite"), "rewrite", rewriteOps)}
-      {@render opSubmenu(ArrowUpDown, $_("editorContextMenu.sortLines"), "sort", sortOps)}
+      {@render opSubmenu(CaseSensitive, $t("editorContextMenu.changeCase"), "case", caseOps)}
+      {@render opSubmenu(Hash, $t("editorContextMenu.markup"), "markup", markupOps)}
+      {@render opSubmenu(TextAlignStart, $t("editorContextMenu.spacing"), "spacing", spacingOps)}
+      {@render opSubmenu(Rows3, $t("editorContextMenu.rewrite"), "rewrite", rewriteOps)}
+      {@render opSubmenu(ArrowUpDown, $t("editorContextMenu.sortLines"), "sort", sortOps)}
     {/if}
 
     <div class="bg-border-primary my-1 h-px"></div>
 
     <button type="button" class="text-ui menu-item" onclick={() => handleOp("generate-toc")}>
       <List size={14} />
-      <span class="flex-1">{$_("editorContextMenu.generateToc")}</span>
+      <span class="flex-1">{$t("editorContextMenu.generateToc")}</span>
       {#if opShortcut("generate-toc")}
         <span class="text-ui-sm opacity-40">{opShortcut("generate-toc")}</span>
       {/if}
@@ -385,7 +385,7 @@ async function handleSendToBrowser() {
       <div class="bg-border-primary my-1 h-px"></div>
       <button type="button" class="text-ui menu-item" onclick={handleSendToBrowser}>
         <Search size={14} />
-        <span>{$_("editorContextMenu.sendToBrowser")}</span>
+        <span>{$t("editorContextMenu.sendToBrowser")}</span>
       </button>
     {/if}
   {/snippet}

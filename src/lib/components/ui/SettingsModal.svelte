@@ -4,9 +4,9 @@ import Keyboard from "lucide-svelte/icons/keyboard";
 import Settings from "lucide-svelte/icons/settings";
 import Settings2 from "lucide-svelte/icons/settings-2";
 import TriangleAlert from "lucide-svelte/icons/triangle-alert";
-import { _ } from "svelte-i18n";
 import { tooltip } from "$lib/actions/tooltip";
 import { MODAL_CONSTRAINTS } from "$lib/config/modalSizes";
+import { t } from "$lib/i18n";
 import { toggleData, toggleRumdlConfig, toggleShortcuts } from "$lib/stores/interfaceStore.svelte";
 import { appContext } from "$lib/stores/state.svelte";
 import { showToast } from "$lib/stores/toastStore.svelte";
@@ -86,7 +86,7 @@ async function toggleContextMenu(enable: boolean) {
   try {
     await callBackend("set_context_menu_item", { enable }, "Settings:Save");
     isContextMenuEnabled = enable;
-    showToast("info", enable ? $_("settings.addedToContextMenu") : $_("settings.removedFromContextMenu"));
+    showToast("info", enable ? $t("settings.addedToContextMenu") : $t("settings.removedFromContextMenu"));
   } catch {
     isContextMenuEnabled = !enable;
   }
@@ -105,14 +105,14 @@ let sortedSettings = $derived(
   (settingsDefinitions as SettingDef[])
     .filter((s) => {
       if (searchQuery.length < 2) return true;
-      const fullString = `${$_(s.category)}: ${$_(s.label)}`;
+      const fullString = `${$t(s.category)}: ${$t(s.label)}`;
       return fullString.toLowerCase().includes(searchQuery.toLowerCase());
     })
     .sort((a, b) => {
       if (a.category !== b.category) {
-        return $_(a.category).localeCompare($_(b.category));
+        return $t(a.category).localeCompare($t(b.category));
       }
-      return $_(a.label).localeCompare($_(b.label));
+      return $t(a.label).localeCompare($t(b.label));
     }),
 );
 
@@ -138,11 +138,11 @@ function updateSetting(setting: SettingDef, value: unknown) {
 <Modal bind:isOpen {onClose} width={MODAL_CONSTRAINTS.SEARCH_WIDTH}>
   {#snippet header()}
     <ModalSearchHeader
-      title={$_("settings.modalTitle")}
+      title={$t("settings.modalTitle")}
       icon={Settings}
       bind:searchValue={searchQuery}
       focusDelay={CONFIG.UI_TIMING.FOCUS_IMMEDIATE_MS}
-      searchPlaceholder={$_("settings.searchPlaceholder")}
+      searchPlaceholder={$t("settings.searchPlaceholder")}
       {onClose}
     >
       {#snippet extraActions()}
@@ -153,8 +153,8 @@ function updateSetting(setting: SettingDef, value: unknown) {
             onClose();
             toggleShortcuts();
           }}
-          title={`${$_("settings.keyboardShortcuts")} (${shortcutsShortcut})`}
-          aria-label={$_("settings.keyboardShortcuts")}
+          title={`${$t("settings.keyboardShortcuts")} (${shortcutsShortcut})`}
+          aria-label={$t("settings.keyboardShortcuts")}
         >
           <Keyboard size={16} />
         </button>
@@ -165,8 +165,8 @@ function updateSetting(setting: SettingDef, value: unknown) {
             onClose();
             toggleRumdlConfig();
           }}
-          title={$_("rumdlConfig.title")}
-          aria-label={$_("rumdlConfig.title")}
+          title={$t("rumdlConfig.title")}
+          aria-label={$t("rumdlConfig.title")}
         >
           <Settings2 size={16} />
         </button>
@@ -177,8 +177,8 @@ function updateSetting(setting: SettingDef, value: unknown) {
             onClose();
             toggleData();
           }}
-          title={$_("settings.data")}
-          aria-label={$_("settings.data")}
+          title={$t("settings.data")}
+          aria-label={$t("settings.data")}
         >
           <Database size={16} />
         </button>
@@ -192,16 +192,16 @@ function updateSetting(setting: SettingDef, value: unknown) {
         {#each sortedSettings as setting (setting.key)}
           <div class="settings-row hover-surface">
             <div class="settings-category text-ui pl-3">
-              {$_(setting.category)}
+              {$t(setting.category)}
             </div>
             <label for={setting.key} class="text-ui text-fg-default font-medium pl-8">
-              {$_(setting.label)}
+              {$t(setting.label)}
               {#if setting.labelWarning}
                 <span
-                  use:tooltip={{ content: $_(setting.labelWarning), instant: true }}
+                  use:tooltip={{ content: $t(setting.labelWarning), instant: true }}
                   class="text-warning ml-2 inline-flex cursor-help align-middle"
                 >
-                  <TriangleAlert size={15} aria-label={$_(setting.labelWarning)} />
+                  <TriangleAlert size={15} aria-label={$t(setting.labelWarning)} />
                 </span>
               {/if}
             </label>
@@ -219,7 +219,7 @@ function updateSetting(setting: SettingDef, value: unknown) {
         {/each}
       </div>
     {:else}
-      <div class="text-fg-muted px-4 py-8 text-center">{$_("settings.noMatch")}</div>
+      <div class="text-fg-muted px-4 py-8 text-center">{$t("settings.noMatch")}</div>
     {/if}
   </div>
 </Modal>

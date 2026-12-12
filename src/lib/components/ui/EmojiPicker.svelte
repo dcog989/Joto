@@ -1,12 +1,12 @@
 <script lang="ts">
 import SmilePlus from "lucide-svelte/icons/smile-plus";
 import { tick } from "svelte";
-import { _ } from "svelte-i18n";
 import { tooltip } from "$lib/actions/tooltip";
 import Modal from "$lib/components/ui/Modal.svelte";
 import ModalSearchHeader from "$lib/components/ui/ModalSearchHeader.svelte";
 import { emojiDataReady, loadEmojiData, searchEmojis } from "$lib/config/emojiData";
 import { MODAL_CONSTRAINTS } from "$lib/config/modalSizes";
+import { t } from "$lib/i18n";
 import { getActiveEditorView } from "$lib/utils/editorCommands";
 
 let {
@@ -61,11 +61,11 @@ function insertEmoji(char: string) {
 <Modal bind:isOpen {onClose} width={MODAL_CONSTRAINTS.SEARCH_WIDTH}>
   {#snippet header()}
     <ModalSearchHeader
-      title={$_("emojiPicker.title")}
+      title={$t("emojiPicker.title")}
       icon={SmilePlus}
       bind:searchValue={query}
       bind:inputRef
-      searchPlaceholder={$_("emojiPicker.placeholder")}
+      searchPlaceholder={$t("emojiPicker.placeholder")}
       onClose={() => (isOpen = false)}
     />
   {/snippet}
@@ -86,7 +86,7 @@ function insertEmoji(char: string) {
   {:else if dataReady}
     <div class="text-fg-muted px-4 py-8 text-center">
       <SmilePlus size={48} class="mx-auto mb-2 opacity-30" />
-      <div>{$_("emojiPicker.noMatch")}</div>
+      <div>{$t("emojiPicker.noMatch")}</div>
     </div>
   {/if}
 </Modal>

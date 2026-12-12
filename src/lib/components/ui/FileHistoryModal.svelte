@@ -2,11 +2,11 @@
 import Clock from "lucide-svelte/icons/clock";
 import History from "lucide-svelte/icons/history";
 import X from "lucide-svelte/icons/x";
-import { _ } from "svelte-i18n";
 import { tooltip } from "$lib/actions/tooltip";
 import Modal from "$lib/components/ui/Modal.svelte";
 import ModalSearchHeader from "$lib/components/ui/ModalSearchHeader.svelte";
 import SortSelect from "$lib/components/ui/SortSelect.svelte";
+import { t } from "$lib/i18n";
 import { fileHistoryStore, loadFileHistory, removeFromFileHistory } from "$lib/stores/fileHistoryStore.svelte";
 import { CONFIG } from "$lib/utils/config";
 import { openFile } from "$lib/utils/fileSystem";
@@ -88,11 +88,11 @@ function toggleSortDirection() {
 <Modal bind:isOpen {onClose}>
   {#snippet header()}
     <ModalSearchHeader
-      title={$_("fileHistory.title")}
+      title={$t("fileHistory.title")}
       icon={History}
       bind:searchValue={searchQuery}
       focusDelay={CONFIG.UI_TIMING.FOCUS_IMMEDIATE_MS}
-      searchPlaceholder={$_("fileHistory.placeholder")}
+      searchPlaceholder={$t("fileHistory.placeholder")}
       {onClose}
       onKeydown={nav.handleKeydown}
     >
@@ -100,12 +100,12 @@ function toggleSortDirection() {
         <SortSelect
           bind:value={sortBy}
           options={[
-            { value: "recent", label: $_("fileHistory.sortRecent") },
-            { value: "alphabetical", label: $_("fileHistory.sortAlphabetical") },
+            { value: "recent", label: $t("fileHistory.sortRecent") },
+            { value: "alphabetical", label: $t("fileHistory.sortAlphabetical") },
           ]}
           direction={sortDirection}
           onToggleDirection={toggleSortDirection}
-          title={$_("fileHistory.sortBy")}
+          title={$t("fileHistory.sortBy")}
         />
       {/snippet}
     </ModalSearchHeader>
@@ -140,19 +140,19 @@ function toggleSortDirection() {
             type="button"
             onclick={(e) => handleRemove(path, e)}
             class="btn-icon btn-icon--danger p-1.5 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-            title={$_("fileHistory.removeFromHistory")}
+            title={$t("fileHistory.removeFromHistory")}
           >
             <X size={16} />
           </button>
         </div>
       {/each}
     {:else if searchQuery.length > 0}
-      <div class="text-fg-muted px-4 py-8 text-center">{$_("fileHistory.noMatch")}</div>
+      <div class="text-fg-muted px-4 py-8 text-center">{$t("fileHistory.noMatch")}</div>
     {:else}
       <div class="text-fg-muted px-4 py-8 text-center">
         <Clock size={48} class="mx-auto mb-2 opacity-30" />
-        <div class="mb-1">{$_("fileHistory.none")}</div>
-        <div class="text-ui-sm opacity-70">{$_("fileHistory.helper")}</div>
+        <div class="mb-1">{$t("fileHistory.none")}</div>
+        <div class="text-ui-sm opacity-70">{$t("fileHistory.helper")}</div>
       </div>
     {/if}
   </div>

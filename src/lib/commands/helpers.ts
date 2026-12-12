@@ -18,5 +18,5 @@ export function runEditorCommand(command: Command): boolean {
 
 export function commandLabel(command: CommandDefinition): string {
   const key = typeof command.labelKey === "function" ? command.labelKey() : command.labelKey;
-  return translate(key, command.labelValues ? { values: command.labelValues } : undefined);
+  return translate(key, command.labelValues);
 }

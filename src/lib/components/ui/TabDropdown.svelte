@@ -2,10 +2,10 @@
 import Pin from "lucide-svelte/icons/pin";
 import X from "lucide-svelte/icons/x";
 import { untrack } from "svelte";
-import { _ } from "svelte-i18n";
 import { tooltip } from "$lib/actions/tooltip";
 import CustomScrollbar from "$lib/components/ui/CustomScrollbar.svelte";
 import TabIcon from "$lib/components/ui/TabIcon.svelte";
+import { t } from "$lib/i18n";
 import type { EditorTab } from "$lib/stores/editorStore.svelte";
 import { appContext } from "$lib/stores/state.svelte";
 import { CONFIG } from "$lib/utils/config";
@@ -58,7 +58,7 @@ function getDropdownTitle(tab: EditorTab): string {
 }
 
 function getTooltipContent(tab: EditorTab): string {
-  return tabTooltip(tab, { missing: $_("tabButton.missingFile"), unsaved: $_("tabButton.unsaved") });
+  return tabTooltip(tab, { missing: $t("tabButton.missingFile"), unsaved: $t("tabButton.unsaved") });
 }
 
 $effect(() => {
@@ -90,7 +90,7 @@ function handleKeydown(e: KeyboardEvent) {
   <div
     role="button"
     tabindex="0"
-    aria-label={$_("tabDropdown.close")}
+    aria-label={$t("tabDropdown.close")}
     class="fixed inset-0 z-40"
     onclick={onClose}
     onkeydown={(e) => {
@@ -108,7 +108,7 @@ function handleKeydown(e: KeyboardEvent) {
         bind:this={searchInputRef}
         bind:value={searchQuery}
         type="text"
-        placeholder={$_("tabDropdown.filterPlaceholder")}
+        placeholder={$t("tabDropdown.filterPlaceholder")}
         class="text-fg-default w-full bg-transparent px-2 py-1 text-ui outline-none"
         onkeydown={handleKeydown}
       >
@@ -149,7 +149,7 @@ function handleKeydown(e: KeyboardEvent) {
                   e.stopPropagation();
                   requestCloseTab(tab.id);
                 }}
-                aria-label={$_("tabDropdown.closeTab")}
+                aria-label={$t("tabDropdown.closeTab")}
               >
                 <X size={16} />
               </button>

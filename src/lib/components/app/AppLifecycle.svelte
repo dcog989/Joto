@@ -2,8 +2,8 @@
 import { emit } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { onDestroy, onMount } from "svelte";
-import { _ } from "svelte-i18n";
 import Logo from "$lib/components/ui/Logo.svelte";
+import { t } from "$lib/i18n";
 import { createAppInit } from "$lib/services/appInit.svelte";
 import { setupAutoSave } from "$lib/services/autoSave.svelte";
 import { loadTabContentLazy } from "$lib/services/tabLoadStateMachine";
@@ -48,9 +48,9 @@ $effect(() => {
 $effect(() => {
   const tab = activeTab;
   const dirtyMarker = tab?.isDirty ? "*" : "";
-  const appName = $_("app.name");
+  const appName = $t("app.name");
   const name = tab?.path || tab?.title;
-  const title = name ? `${dirtyMarker}${$_("app.titleWithApp", { values: { name, app: appName } })}` : appName;
+  const title = name ? `${dirtyMarker}${$t("app.titleWithApp", { name, app: appName })}` : appName;
   void getCurrentWindow().setTitle(title);
 });
 
@@ -113,7 +113,7 @@ onDestroy(() => {
 {#if !appInit.isInitialized}
   <div class="text-fg-default flex h-screen w-screen flex-col items-center justify-center">
     <Logo class="mb-4 h-16 w-16 animate-pulse opacity-50" />
-    <p class="text-fg-muted text-ui">{$_("app.loading")}</p>
+    <p class="text-fg-muted text-ui">{$t("app.loading")}</p>
   </div>
 {:else}
   {@render children()}

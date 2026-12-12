@@ -1,7 +1,7 @@
 <script lang="ts" generics="T extends string">
 import ArrowDown from "lucide-svelte/icons/arrow-down";
 import ArrowUp from "lucide-svelte/icons/arrow-up";
-import { _ } from "svelte-i18n";
+import { t } from "$lib/i18n";
 
 let {
   value = $bindable(),
@@ -28,7 +28,7 @@ let {
     type="button"
     onclick={onToggleDirection}
     class="btn-icon"
-    title={direction === "asc" ? $_("common.sortAscending") : $_("common.sortDescending")}
+    title={direction === "asc" ? $t("common.sortAscending") : $t("common.sortDescending")}
   >
     {#if direction === "asc"}
       <ArrowUp size={16} />

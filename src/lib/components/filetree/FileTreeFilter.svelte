@@ -3,7 +3,7 @@ import LoaderCircle from "lucide-svelte/icons/loader-circle";
 import Search from "lucide-svelte/icons/search";
 import TextSearch from "lucide-svelte/icons/text-search";
 import X from "lucide-svelte/icons/x";
-import { _ } from "svelte-i18n";
+import { t } from "$lib/i18n";
 
 let {
   value = $bindable(""),
@@ -28,15 +28,15 @@ let {
     type="text"
     class="ft-filter-input"
     bind:value
-    placeholder={$_(contentMode ? "fileTree.contentFilterPlaceholder" : "fileTree.filterPlaceholder")}
-    aria-label={$_(contentMode ? "fileTree.contentFilterPlaceholder" : "fileTree.filterPlaceholder")}
+    placeholder={$t(contentMode ? "fileTree.contentFilterPlaceholder" : "fileTree.filterPlaceholder")}
+    aria-label={$t(contentMode ? "fileTree.contentFilterPlaceholder" : "fileTree.filterPlaceholder")}
   >
   {#if value}
     <button
       type="button"
       class="btn-icon h-6 w-6 ft-filter-clear"
-      aria-label={$_("fileTree.clearFilter")}
-      title={$_("fileTree.clearFilter")}
+      aria-label={$t("fileTree.clearFilter")}
+      title={$t("fileTree.clearFilter")}
       onclick={() => (value = "")}
     >
       <X size={14} />
@@ -46,8 +46,8 @@ let {
     type="button"
     class="btn-icon h-6 w-6 ft-filter-mode"
     aria-pressed={contentMode}
-    aria-label={$_("fileTree.searchContents")}
-    title={$_("fileTree.searchContents")}
+    aria-label={$t("fileTree.searchContents")}
+    title={$t("fileTree.searchContents")}
     onclick={() => (contentMode = !contentMode)}
   >
     <TextSearch size={14} />

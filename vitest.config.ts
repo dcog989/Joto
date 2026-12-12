@@ -19,6 +19,12 @@ export default defineConfig({
     include: ["src/**/*.{test,spec}.{js,ts}"],
     environment: "jsdom",
     setupFiles: ["src/test/setup.ts"],
+    // The i18n core ships Svelte runes in `.svelte.js`; Node cannot load it.
+    server: {
+      deps: {
+        inline: [/@sveltekit-i18n\//],
+      },
+    },
     benchmark: {
       include: ["src/**/*.bench.ts"],
     },

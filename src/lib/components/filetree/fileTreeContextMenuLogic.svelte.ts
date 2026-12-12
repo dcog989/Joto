@@ -186,7 +186,7 @@ export class FileTreeContextMenuLogic {
     if (!appContext.settings.confirmationSuppressed) {
       const result = await confirmDialog({
         title: translate("tabContextMenu.deleteFileTitle"),
-        message: translate("tabContextMenu.deleteFileMessage", { values: { title: targetName } }),
+        message: translate("tabContextMenu.deleteFileMessage", { title: targetName }),
         discardLabel: translate("common.delete"),
         saveLabel: undefined,
       });

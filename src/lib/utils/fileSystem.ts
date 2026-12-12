@@ -130,7 +130,7 @@ export async function requestCloseTab(id: string, force = false): Promise<void> 
   if (!appContext.settings.confirmationSuppressed && tab.isDirty) {
     const result = await confirmDialog({
       title: translate("fileOps.closeDocumentTitle"),
-      message: translate("fileOps.closeDocumentMessage", { values: { title: tab.title } }),
+      message: translate("fileOps.closeDocumentMessage", { title: tab.title }),
     });
 
     if (result === "cancel") return;

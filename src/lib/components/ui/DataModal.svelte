@@ -3,10 +3,10 @@ import { save } from "@tauri-apps/plugin-dialog";
 import ArrowLeft from "lucide-svelte/icons/arrow-left";
 import Database from "lucide-svelte/icons/database";
 import X from "lucide-svelte/icons/x";
-import { _ } from "svelte-i18n";
 import { tooltip } from "$lib/actions/tooltip";
 import { openDialog } from "$lib/commands/dialog";
 import Modal from "$lib/components/ui/Modal.svelte";
+import { t } from "$lib/i18n";
 import { loadBookmarks, pruneBookmarks } from "$lib/stores/bookmarkStore.svelte";
 import { confirmDialog } from "$lib/stores/dialogStore.svelte";
 import { clearFileHistory, loadFileHistory, pruneFileHistory } from "$lib/stores/fileHistoryStore.svelte";
@@ -34,11 +34,11 @@ async function exportBookmarks() {
     if (!bookmarks) return;
     const path = await save({
       defaultPath: "markdownrs-bookmarks.json",
-      filters: [{ name: $_("data.jsonFilter"), extensions: ["json"] }],
+      filters: [{ name: $t("data.jsonFilter"), extensions: ["json"] }],
     });
     if (!path) return;
     await callBackend("write_text_file", { path, content: JSON.stringify(bookmarks, null, 2) }, "File:Write");
-    showToast("success", $_("data.exportedBookmarks", { values: { count: bookmarks.length } }));
+    showToast("success", $t("data.exportedBookmarks", { count: bookmarks.length }));
   } catch (err) {
     AppError.handle("Data:ExportBookmarks", err, { showToast: true });
   } finally {
@@ -51,16 +51,16 @@ async function importBookmarks() {
   busy = true;
   try {
     const selected = await openDialog({
-      filters: [{ name: $_("data.jsonFilter"), extensions: ["json"] }],
+      filters: [{ name: $t("data.jsonFilter"), extensions: ["json"] }],
     });
     if (!selected) return;
     const result = await callBackend("read_text_file", { path: selected as string }, "File:Read");
-    if (!result) throw new Error($_("data.failedToRead"));
+    if (!result) throw new Error($t("data.failedToRead"));
     const bookmarks = JSON.parse(result.content);
-    if (!Array.isArray(bookmarks)) throw new Error($_("data.invalidFormatArray"));
+    if (!Array.isArray(bookmarks)) throw new Error($t("data.invalidFormatArray"));
     const count = await callBackend("import_bookmarks", { bookmarks }, "Data:ImportBookmarks");
     await loadBookmarks();
-    showToast("success", $_("data.importedBookmarks", { values: { count } }));
+    showToast("success", $t("data.importedBookmarks", { count }));
   } catch (err) {
     AppError.handle("Data:ImportBookmarks", err, { showToast: true });
   } finally {
@@ -76,11 +76,11 @@ async function exportFileHistory() {
     if (!paths) return;
     const dest = await save({
       defaultPath: "markdownrs-file-history.json",
-      filters: [{ name: $_("data.jsonFilter"), extensions: ["json"] }],
+      filters: [{ name: $t("data.jsonFilter"), extensions: ["json"] }],
     });
     if (!dest) return;
     await callBackend("write_text_file", { path: dest, content: JSON.stringify(paths, null, 2) }, "File:Write");
-    showToast("success", $_("data.exportedFiles", { values: { count: paths.length } }));
+    showToast("success", $t("data.exportedFiles", { count: paths.length }));
   } catch (err) {
     AppError.handle("Data:ExportFileHistory", err, { showToast: true });
   } finally {
@@ -93,18 +93,18 @@ async function importFileHistory() {
   busy = true;
   try {
     const selected = await openDialog({
-      filters: [{ name: $_("data.jsonFilter"), extensions: ["json"] }],
+      filters: [{ name: $t("data.jsonFilter"), extensions: ["json"] }],
     });
     if (!selected) return;
     const result = await callBackend("read_text_file", { path: selected as string }, "File:Read");
-    if (!result) throw new Error($_("data.failedToRead"));
+    if (!result) throw new Error($t("data.failedToRead"));
     const paths = JSON.parse(result.content);
     if (!Array.isArray(paths) || paths.some((p) => typeof p !== "string")) {
-      throw new Error($_("data.invalidFormatStrings"));
+      throw new Error($t("data.invalidFormatStrings"));
     }
     const count = await callBackend("import_file_history", { paths }, "Data:ImportFileHistory");
     await loadFileHistory(true);
-    showToast("success", $_("data.importedFiles", { values: { count } }));
+    showToast("success", $t("data.importedFiles", { count }));
   } catch (err) {
     AppError.handle("Data:ImportFileHistory", err, { showToast: true });
   } finally {
@@ -115,16 +115,16 @@ async function importFileHistory() {
 async function clearHistory() {
   if (busy) return;
   const result = await confirmDialog({
-    title: $_("data.clearFileHistory"),
-    message: $_("data.confirmClearFileHistory"),
+    title: $t("data.clearFileHistory"),
+    message: $t("data.confirmClearFileHistory"),
     saveLabel: undefined,
-    discardLabel: $_("common.clear"),
+    discardLabel: $t("common.clear"),
   });
   if (result !== "discard") return;
   busy = true;
   try {
     await clearFileHistory();
-    showToast("success", $_("data.clearedFileHistory"));
+    showToast("success", $t("data.clearedFileHistory"));
   } catch (err) {
     AppError.handle("Data:ClearFileHistory", err, { showToast: true });
   } finally {
@@ -141,22 +141,22 @@ async function deleteOrphans() {
     const orphans = await callBackend("delete_orphan_files", { dryRun: true }, "Data:DeleteOrphans");
     if (!orphans) return;
     if (orphans.length === 0) {
-      showToast("info", $_("data.noOrphans"));
+      showToast("info", $t("data.noOrphans"));
       return;
     }
 
     const more = orphans.length - MAX_ORPHAN_PATHS_SHOWN;
     const message = [
-      $_("data.confirmDeleteOrphans", { values: { count: orphans.length } }),
+      $t("data.confirmDeleteOrphans", { count: orphans.length }),
       orphans.slice(0, MAX_ORPHAN_PATHS_SHOWN).join("\n"),
-      ...(more > 0 ? [$_("data.confirmDeleteOrphansMore", { values: { count: more } })] : []),
+      ...(more > 0 ? [$t("data.confirmDeleteOrphansMore", { count: more })] : []),
     ].join("\n\n");
 
     const result = await confirmDialog({
-      title: $_("data.deleteOrphans"),
+      title: $t("data.deleteOrphans"),
       message,
       saveLabel: undefined,
-      discardLabel: $_("common.delete"),
+      discardLabel: $t("common.delete"),
     });
     if (result !== "discard") return;
 
@@ -168,7 +168,7 @@ async function deleteOrphans() {
     if (!deletedPaths) return;
     pruneFileHistory(deletedPaths);
     pruneBookmarks(deletedPaths);
-    showToast("success", $_("data.removedOrphans", { values: { count: deletedPaths.length } }));
+    showToast("success", $t("data.removedOrphans", { count: deletedPaths.length }));
   } catch (err) {
     AppError.handle("Data:DeleteOrphans", err, { showToast: true });
   } finally {
@@ -185,34 +185,34 @@ type Action = {
 
 const actions = $derived<Action[]>([
   {
-    label: $_("data.exportBookmarks"),
-    description: $_("data.exportBookmarksDesc"),
+    label: $t("data.exportBookmarks"),
+    description: $t("data.exportBookmarksDesc"),
     handler: exportBookmarks,
   },
   {
-    label: $_("data.importBookmarks"),
-    description: $_("data.importBookmarksDesc"),
+    label: $t("data.importBookmarks"),
+    description: $t("data.importBookmarksDesc"),
     handler: importBookmarks,
   },
   {
-    label: $_("data.exportFileHistory"),
-    description: $_("data.exportFileHistoryDesc"),
+    label: $t("data.exportFileHistory"),
+    description: $t("data.exportFileHistoryDesc"),
     handler: exportFileHistory,
   },
   {
-    label: $_("data.importFileHistory"),
-    description: $_("data.importFileHistoryDesc"),
+    label: $t("data.importFileHistory"),
+    description: $t("data.importFileHistoryDesc"),
     handler: importFileHistory,
   },
   {
-    label: $_("data.clearFileHistory"),
-    description: $_("data.clearFileHistoryDesc"),
+    label: $t("data.clearFileHistory"),
+    description: $t("data.clearFileHistoryDesc"),
     handler: clearHistory,
     danger: true,
   },
   {
-    label: $_("data.deleteOrphans"),
-    description: $_("data.deleteOrphansDesc"),
+    label: $t("data.deleteOrphans"),
+    description: $t("data.deleteOrphansDesc"),
     handler: deleteOrphans,
     danger: true,
   },
@@ -222,13 +222,13 @@ const actions = $derived<Action[]>([
 <Modal bind:isOpen {onClose}>
   {#snippet header()}
     <div class="flex items-center gap-2">
-      <button type="button" class="btn-icon outline-none" onclick={onBack} aria-label={$_("common.back")}>
+      <button type="button" class="btn-icon outline-none" onclick={onBack} aria-label={$t("common.back")}>
         <ArrowLeft size={16} />
       </button>
       <Database size={16} class="text-accent-secondary" />
-      <h2 class="text-fg-default text-lg font-semibold">{$_("data.title")}</h2>
+      <h2 class="text-fg-default text-lg font-semibold">{$t("data.title")}</h2>
     </div>
-    <button type="button" class="btn-icon outline-none" onclick={onClose} aria-label={$_("common.close")}>
+    <button type="button" class="btn-icon outline-none" onclick={onClose} aria-label={$t("common.close")}>
       <X size={16} />
     </button>
   {/snippet}

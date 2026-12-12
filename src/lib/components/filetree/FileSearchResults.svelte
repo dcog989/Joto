@@ -1,5 +1,5 @@
 <script lang="ts">
-import { _ } from "svelte-i18n";
+import { t } from "$lib/i18n";
 import { contentSearchStore } from "$lib/stores/contentSearchStore.svelte";
 import type { ContentMatch } from "$lib/types/api";
 import { openFileAtLine } from "$lib/utils/fileSystem";
@@ -76,11 +76,11 @@ function segments(text: string): { value: string; hit: boolean }[] {
 
   {#if !contentSearchStore.loading && contentSearchStore.matches.length === 0}
     <div class="text-fg-muted flex h-12 items-center justify-center px-4 text-center text-ui-sm">
-      {$_("fileTree.noContentMatch")}
+      {$t("fileTree.noContentMatch")}
     </div>
   {/if}
   {#if contentSearchStore.truncated}
-    <div class="text-fg-muted cs-note">{$_("fileTree.contentSearchTruncated")}</div>
+    <div class="text-fg-muted cs-note">{$t("fileTree.contentSearchTruncated")}</div>
   {/if}
 </div>
 

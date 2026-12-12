@@ -3,12 +3,12 @@ import ArrowDown from "lucide-svelte/icons/arrow-down";
 import ArrowUp from "lucide-svelte/icons/arrow-up";
 import Zap from "lucide-svelte/icons/zap";
 import { tick } from "svelte";
-import { _ } from "svelte-i18n";
 import type { Command } from "$lib/commands/commands";
 import { commandLabel } from "$lib/commands/helpers";
 import Modal from "$lib/components/ui/Modal.svelte";
 import ModalSearchHeader from "$lib/components/ui/ModalSearchHeader.svelte";
 import type { MessageKey } from "$lib/i18n";
+import { t } from "$lib/i18n";
 import { recordCommandUsage, settingsState } from "$lib/stores/settingsState.svelte";
 import { SORT_LABEL_KEYS, SORT_MODES, sortCommands } from "$lib/utils/commandPaletteSort";
 import { createListNavigation } from "$lib/utils/listNavigation.svelte";
@@ -29,7 +29,7 @@ let query = $state("");
 let inputRef: HTMLInputElement | undefined = $state();
 
 function categoryLabel(category: MessageKey): string {
-  return $_(category);
+  return $t(category);
 }
 
 let filteredCommands = $derived(
@@ -113,25 +113,25 @@ function toggleSortDirection() {
 <Modal bind:isOpen {onClose}>
   {#snippet header()}
     <ModalSearchHeader
-      title={$_("commandPalette.title")}
+      title={$t("commandPalette.title")}
       icon={Zap}
       bind:searchValue={query}
       bind:inputRef
-      searchPlaceholder={$_("commandPalette.placeholder")}
+      searchPlaceholder={$t("commandPalette.placeholder")}
       onClose={close}
     >
       {#snippet extraActions()}
         <div class="flex shrink-0 items-center gap-1">
-          <select bind:value={settingsState.commandPaletteSort} class="w-auto" title={$_("commandPalette.sortBy")}>
+          <select bind:value={settingsState.commandPaletteSort} class="w-auto" title={$t("commandPalette.sortBy")}>
             {#each SORT_MODES as mode (mode)}
-              <option value={mode}>{$_(SORT_LABEL_KEYS[mode])}</option>
+              <option value={mode}>{$t(SORT_LABEL_KEYS[mode])}</option>
             {/each}
           </select>
           <button
             type="button"
             onclick={toggleSortDirection}
             class="btn-icon outline-none"
-            title={sortDirection === "asc" ? $_("common.sortAscending") : $_("common.sortDescending")}
+            title={sortDirection === "asc" ? $t("common.sortAscending") : $t("common.sortDescending")}
           >
             {#if sortDirection === "asc"}
               <ArrowUp size={16} />
@@ -180,7 +180,7 @@ function toggleSortDirection() {
     {:else}
       <div class="text-fg-muted px-4 py-8 text-center">
         <Zap size={48} class="mx-auto mb-2 opacity-30" />
-        <div>{$_("commandPalette.noMatch")}</div>
+        <div>{$t("commandPalette.noMatch")}</div>
       </div>
     {/if}
   </div>

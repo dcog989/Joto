@@ -1,12 +1,11 @@
 <script lang="ts">
 import { invoke } from "@tauri-apps/api/core";
 import { onMount } from "svelte";
-import { locale } from "svelte-i18n";
 import { commands } from "$lib/commands/commands";
 import ConfirmationModal from "$lib/components/ui/ConfirmationModal.svelte";
 import GlobalTooltip from "$lib/components/ui/GlobalTooltip.svelte";
 import ModalManager from "$lib/components/ui/ModalManager.svelte";
-import { initI18n, resolveLocale } from "$lib/i18n";
+import { initialized, loadLocale, resolveLocale } from "$lib/i18n";
 import { syncThemeFromSystem } from "$lib/stores/settingsState.svelte";
 import { appContext } from "$lib/stores/state.svelte";
 import { logger } from "$lib/utils/logger";
@@ -23,7 +22,9 @@ import "../app.css";
 
 let { children } = $props();
 
-initI18n(appContext.settings.locale);
+void loadLocale(resolveLocale(appContext.settings.locale)).catch((error) =>
+  logger.editor.warn("I18nInitFailed", { error: String(error) }),
+);
 
 $effect(() => {
   const theme = appContext.settings.theme;
@@ -33,8 +34,11 @@ $effect(() => {
 
 $effect(() => {
   const appLocale = resolveLocale(appContext.settings.locale);
-  document.documentElement.lang = appLocale;
-  locale.set(appLocale);
+  void loadLocale(appLocale)
+    .then(() => {
+      document.documentElement.lang = appLocale;
+    })
+    .catch((error) => logger.editor.warn("I18nLocaleFailed", { error: String(error) }));
 });
 
 $effect(() => {
@@ -129,7 +133,9 @@ onMount(() => {
 });
 </script>
 
-<ConfirmationModal />
-<GlobalTooltip />
-<ModalManager />
-{@render children()}
+{#if $initialized}
+  <ConfirmationModal />
+  <GlobalTooltip />
+  <ModalManager />
+  {@render children()}
+{/if}

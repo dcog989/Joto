@@ -5,9 +5,9 @@
 // area and the backdrop keeps keyboard focus contained.
 import X from "lucide-svelte/icons/x";
 import type { Snippet } from "svelte";
-import { _ } from "svelte-i18n";
 import CustomScrollbar from "$lib/components/ui/CustomScrollbar.svelte";
 import { MODAL_CONSTRAINTS } from "$lib/config/modalSizes";
+import { t } from "$lib/i18n";
 import { dialogStore } from "$lib/stores/dialogStore.svelte";
 import { asHTMLElement, getActiveHTMLElement, queryHTMLElements } from "$lib/utils/dom";
 
@@ -139,7 +139,7 @@ $effect(() => {
       type="button"
       class="absolute inset-0 cursor-default"
       tabindex="-1"
-      aria-label={$_("modal.closeModal")}
+      aria-label={$t("modal.closeModal")}
       onclick={onClose}
     ></button>
     <div
@@ -161,7 +161,7 @@ $effect(() => {
       {:else if title}
         <div class="ui-header flex items-center justify-between">
           <span class="text-fg-default text-lg font-semibold">{title}</span>
-          <button type="button" class="btn-icon" onclick={onClose} aria-label={$_("common.close")}>
+          <button type="button" class="btn-icon" onclick={onClose} aria-label={$t("common.close")}>
             <X size={18} />
           </button>
         </div>

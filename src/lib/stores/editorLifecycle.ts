@@ -42,7 +42,7 @@ export async function createNewFile(): Promise<string> {
       content = applyTemplatePlaceholders(result?.content ?? "");
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      showToast("error", translate("fileOps.failedReadTemplate", { values: { error: msg } }));
+      showToast("error", translate("fileOps.failedReadTemplate", { error: msg }));
     }
   }
   return addTab("", content);

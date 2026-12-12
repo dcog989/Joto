@@ -7,7 +7,7 @@ import X from "lucide-svelte/icons/x";
 import { onMount } from "svelte";
 import { SvelteSet } from "svelte/reactivity";
 import { fly } from "svelte/transition";
-import { _ } from "svelte-i18n";
+import { t } from "$lib/i18n";
 import { appContext } from "$lib/stores/state.svelte";
 import { dismissToast, type ToastType } from "$lib/stores/toastStore.svelte";
 
@@ -100,7 +100,7 @@ onMount(() => {
           type="button"
           class="btn-icon shrink-0"
           onclick={() => dismissToast(toast.id)}
-          aria-label={$_("common.dismiss")}
+          aria-label={$t("common.dismiss")}
         >
           <X size={14} />
         </button>

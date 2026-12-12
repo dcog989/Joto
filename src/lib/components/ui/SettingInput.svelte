@@ -3,9 +3,9 @@ import Check from "lucide-svelte/icons/check";
 import ChevronDown from "lucide-svelte/icons/chevron-down";
 import ChevronUp from "lucide-svelte/icons/chevron-up";
 import { tick } from "svelte";
-import { _ } from "svelte-i18n";
 import { tooltip } from "$lib/actions/tooltip";
 import { openDialog } from "$lib/commands/dialog";
+import { t } from "$lib/i18n";
 import { appContext } from "$lib/stores/state.svelte";
 import { MARKDOWN_EXTENSIONS } from "$lib/utils/fileValidation";
 import type { SettingDef } from "$lib/utils/settingsDefinitions";
@@ -32,8 +32,8 @@ let {
 let path = $derived(value ? String(value) : "");
 let pathContainer = $state<HTMLDivElement>();
 let pathSpan = $state<HTMLSpanElement>();
-let displayPath = $state($_("settings.noTemplateSelected"));
-let tooltipText = $derived(setting.tooltip ? $_(setting.tooltip) : null);
+let displayPath = $state($t("settings.noTemplateSelected"));
+let tooltipText = $derived(setting.tooltip ? $t(setting.tooltip) : null);
 let resolvedDefaultAccent = $state("#000000");
 // The native spinner uses `min` as its step base, so an off-grid min (e.g. -1
 // with step 50) shifts the step grid and makes it jump by one. Align the input's
@@ -107,7 +107,7 @@ function fitPathToWidth() {
   const span = pathSpan;
   if (!span) return;
   if (!path) {
-    displayPath = $_("settings.noTemplateSelected");
+    displayPath = $t("settings.noTemplateSelected");
     return;
   }
   const available = span.clientWidth;
@@ -158,13 +158,13 @@ $effect(() => {
         onblur={handleNumberBlur}
       />
       {#if setting.unit}
-        <span class="unit-suffix">{$_(setting.unit)}</span>
+        <span class="unit-suffix">{$t(setting.unit)}</span>
       {/if}
       <div class="unit-steppers">
-        <button type="button" aria-label={$_("common.increase")} onclick={() => stepBy(1)}>
+        <button type="button" aria-label={$t("common.increase")} onclick={() => stepBy(1)}>
           <ChevronUp size={12} />
         </button>
-        <button type="button" aria-label={$_("common.decrease")} onclick={() => stepBy(-1)}>
+        <button type="button" aria-label={$t("common.decrease")} onclick={() => stepBy(-1)}>
           <ChevronDown size={12} />
         </button>
       </div>
@@ -216,7 +216,7 @@ $effect(() => {
       </label>
       {#if value}
         <button type="button" class="btn-ghost btn-sm" onclick={() => onChange("")}>
-          {$_("common.resetToDefault")}
+          {$t("common.resetToDefault")}
         </button>
       {/if}
     </div>
@@ -229,7 +229,7 @@ $effect(() => {
     >
       {#each setting.options || [] as option, idx (option)}
         <option value={option}>
-          {setting.getOptionLabel?.(option) ?? (setting.optionLabels?.[idx] ? $_(setting.optionLabels[idx]) : option)}
+          {setting.getOptionLabel?.(option) ?? (setting.optionLabels?.[idx] ? $t(setting.optionLabels[idx]) : option)}
         </option>
       {/each}
     </select>
@@ -261,18 +261,18 @@ $effect(() => {
           class="btn-base btn-sm btn-primary whitespace-nowrap"
           onclick={async () => {
             const selected = await openDialog({
-              filters: [{ name: $_("fileOps.markdownFilter"), extensions: MARKDOWN_EXTENSIONS }],
+              filters: [{ name: $t("fileOps.markdownFilter"), extensions: MARKDOWN_EXTENSIONS }],
             });
             if (selected && typeof selected === "string") {
               onChange(selected);
             }
           }}
         >
-          {$_("common.browse")}
+          {$t("common.browse")}
         </button>
         {#if value}
           <button type="button" class="btn-base btn-sm whitespace-nowrap" onclick={() => onChange("")}>
-            {$_("common.clear")}
+            {$t("common.clear")}
           </button>
         {/if}
       </div>

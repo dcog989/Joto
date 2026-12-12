@@ -14,9 +14,9 @@ import Search from "lucide-svelte/icons/search";
 import WholeWord from "lucide-svelte/icons/whole-word";
 import X from "lucide-svelte/icons/x";
 import { onMount, tick, untrack } from "svelte";
-import { _ } from "svelte-i18n";
 import { tooltip } from "$lib/actions/tooltip";
 import Input from "$lib/components/ui/Input.svelte";
+import { t } from "$lib/i18n";
 import { appContext } from "$lib/stores/state.svelte";
 import { showToast } from "$lib/stores/toastStore.svelte";
 import { CONFIG } from "$lib/utils/config";
@@ -218,7 +218,7 @@ function onReplaceAll() {
     cmView?.flushPendingContent?.();
     const count = replaceAllInTabs();
     if (count > 0) {
-      showToast("success", $_("findReplace.replacedCount", { values: { count } }));
+      showToast("success", $t("findReplace.replacedCount", { count }));
     }
   }
 }
@@ -329,7 +329,7 @@ onMount(() => {
     onmouseenter={() => (isMouseOver = true)}
     onmouseleave={() => (isMouseOver = false)}
     role="dialog"
-    aria-label={$_("findReplace.aria")}
+    aria-label={$t("findReplace.aria")}
     tabindex="-1"
   >
     <div class="find-row flex items-center gap-2 px-2 py-1">
@@ -338,7 +338,7 @@ onMount(() => {
           bind:ref={searchInputRef}
           type="text"
           bind:value={searchState.findText}
-          aria-label={$_("findReplace.find")}
+          aria-label={$t("findReplace.find")}
           class={searchState.regexError || (searchState.findText && !hasMatches && !searchPending)
             ? "border-danger"
             : ""}
@@ -351,7 +351,7 @@ onMount(() => {
             class="text-fg-muted pointer-events-none absolute inset-0 flex items-center gap-1.5 px-3 text-ui opacity-60"
           >
             <Search size={14} class="shrink-0" />
-            <span class="truncate">{$_("findReplace.find")}</span>
+            <span class="truncate">{$t("findReplace.find")}</span>
           </div>
         {/if}
         <div class="absolute top-0 right-0 bottom-0 flex items-center gap-0.5 pr-1">
@@ -359,9 +359,9 @@ onMount(() => {
             type="button"
             class="btn-icon h-7 w-7"
             aria-pressed={searchState.matchCase}
-            aria-label={$_("findReplace.matchCase")}
+            aria-label={$t("findReplace.matchCase")}
             onclick={toggleMatchCase}
-            use:tooltip={$_("findReplace.matchCase")}
+            use:tooltip={$t("findReplace.matchCase")}
           >
             <CaseSensitive size={16} />
           </button>
@@ -369,9 +369,9 @@ onMount(() => {
             type="button"
             class="btn-icon h-7 w-7"
             aria-pressed={searchState.matchWholeWord}
-            aria-label={$_("findReplace.wholeWord")}
+            aria-label={$t("findReplace.wholeWord")}
             onclick={toggleWholeWord}
-            use:tooltip={$_("findReplace.wholeWord")}
+            use:tooltip={$t("findReplace.wholeWord")}
           >
             <WholeWord size={16} />
           </button>
@@ -379,9 +379,9 @@ onMount(() => {
             type="button"
             class="btn-icon h-7 w-7"
             aria-pressed={searchState.useRegex}
-            aria-label={$_("findReplace.regex")}
+            aria-label={$t("findReplace.regex")}
             onclick={toggleRegex}
-            use:tooltip={$_("findReplace.regex")}
+            use:tooltip={$t("findReplace.regex")}
           >
             <Regex size={16} />
           </button>
@@ -389,9 +389,9 @@ onMount(() => {
             type="button"
             class="btn-icon h-7 w-7"
             aria-pressed={searchScope === "all"}
-            aria-label={$_("findReplace.allOpenDocuments")}
+            aria-label={$t("findReplace.allOpenDocuments")}
             onclick={toggleScope}
-            use:tooltip={searchScope === "all" ? $_("findReplace.allOpenDocuments") : $_("findReplace.currentDocument")}
+            use:tooltip={searchScope === "all" ? $t("findReplace.allOpenDocuments") : $t("findReplace.currentDocument")}
           >
             {#if searchScope === "all"}
               <Files size={16} />
@@ -407,9 +407,9 @@ onMount(() => {
           {searchState.currentMatches > 0 ? searchState.currentIndex + 1 : 0}
           / {searchState.currentMatches}
         {:else if searchState.allTabsResults.size > 0}
-          {$_("findReplace.tabs", { values: { count: searchState.allTabsResults.size } })}
+          {$t("findReplace.tabs", { count: searchState.allTabsResults.size })}
         {:else}
-          {$_("findReplace.zeroTabs")}
+          {$t("findReplace.zeroTabs")}
         {/if}
       </div>
 
@@ -418,8 +418,8 @@ onMount(() => {
         class="btn-icon h-7 w-7"
         onclick={onFindPrevious}
         disabled={searchScope === "all" || !!searchState.regexError}
-        aria-label={$_("common.previous")}
-        use:tooltip={$_("common.previous")}
+        aria-label={$t("common.previous")}
+        use:tooltip={$t("common.previous")}
       >
         <ChevronUp size={18} />
       </button>
@@ -428,8 +428,8 @@ onMount(() => {
         class="btn-icon h-7 w-7"
         onclick={onFindNext}
         disabled={searchScope === "all" || !!searchState.regexError}
-        aria-label={$_("common.next")}
-        use:tooltip={$_("common.next")}
+        aria-label={$t("common.next")}
+        use:tooltip={$t("common.next")}
       >
         <ChevronDown size={18} />
       </button>
@@ -438,9 +438,9 @@ onMount(() => {
         type="button"
         class="btn-icon h-7 w-7"
         aria-pressed={isReplaceMode}
-        aria-label={$_(isReplaceMode ? "findReplace.hideReplace" : "findReplace.showReplace")}
+        aria-label={$t(isReplaceMode ? "findReplace.hideReplace" : "findReplace.showReplace")}
         onclick={() => (isReplaceMode = !isReplaceMode)}
-        use:tooltip={$_(isReplaceMode ? "findReplace.hideReplace" : "findReplace.showReplace")}
+        use:tooltip={$t(isReplaceMode ? "findReplace.hideReplace" : "findReplace.showReplace")}
       >
         <ArrowRightLeft size={16} />
       </button>
@@ -450,7 +450,7 @@ onMount(() => {
             <Input
               type="text"
               bind:value={searchState.replaceText}
-              placeholder={$_("findReplace.replace")}
+              placeholder={$t("findReplace.replace")}
               style={`background-color: ${inputBackground}`}
               oninput={onReplaceInput}
               spellcheck="false"
@@ -461,8 +461,8 @@ onMount(() => {
             class="btn-icon h-7 w-7"
             onclick={onReplace}
             disabled={searchScope === "all" || !!searchState.regexError}
-            aria-label={$_("common.replace")}
-            use:tooltip={$_("common.replace")}
+            aria-label={$t("common.replace")}
+            use:tooltip={$t("common.replace")}
           >
             <Replace size={16} />
           </button>
@@ -471,8 +471,8 @@ onMount(() => {
             class="btn-icon h-7 w-7"
             onclick={onReplaceAll}
             disabled={!!searchState.regexError}
-            aria-label={$_("findReplace.replaceAll")}
-            use:tooltip={$_("findReplace.replaceAll")}
+            aria-label={$t("findReplace.replaceAll")}
+            use:tooltip={$t("findReplace.replaceAll")}
           >
             <ReplaceAll size={16} />
           </button>
@@ -480,9 +480,9 @@ onMount(() => {
         <button
           type="button"
           class="btn-icon ml-auto h-7 w-7"
-          aria-label={$_("findReplace.closeEsc")}
+          aria-label={$t("findReplace.closeEsc")}
           onclick={close}
-          use:tooltip={$_("findReplace.closeEsc")}
+          use:tooltip={$t("findReplace.closeEsc")}
         >
           <X size={16} />
         </button>
@@ -497,7 +497,7 @@ onMount(() => {
 
     {#if searchScope === "all" && searchState.allTabsResults.size > 0}
       <div class="flex max-h-50 flex-col gap-1 overflow-y-auto px-2 pb-1">
-        <div class="text-fg-muted mb-1 text-ui font-semibold">{$_("findReplace.results")}</div>
+        <div class="text-fg-muted mb-1 text-ui font-semibold">{$t("findReplace.results")}</div>
         {#each [...searchState.allTabsResults.entries()] as [tabId, count] (tabId)}
           {@const tab = appContext.editor.tabs.find((t) => t.id === tabId)}
           {#if tab}

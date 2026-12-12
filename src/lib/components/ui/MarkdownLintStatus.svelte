@@ -5,10 +5,10 @@ import ClipboardCopy from "lucide-svelte/icons/clipboard-copy";
 import Info from "lucide-svelte/icons/info";
 import TriangleAlert from "lucide-svelte/icons/triangle-alert";
 import { untrack } from "svelte";
-import { _ } from "svelte-i18n";
 import { portal } from "$lib/actions/portal";
 import { tooltip } from "$lib/actions/tooltip";
 import ContextMenu from "$lib/components/ui/ContextMenu.svelte";
+import { t } from "$lib/i18n";
 import { appContext } from "$lib/stores/state.svelte";
 import { LINT_SOURCE_HARPER, type LintDiagnostic } from "$lib/types/api";
 import { callBackendSafe } from "$lib/utils/backend";
@@ -28,14 +28,14 @@ let buttonEl = $state<HTMLButtonElement>();
 // The popup snippet is nested inside a block, where store subscriptions are
 // not allowed, so read the strings at the top level.
 let lintLabels = $derived({
-  title: $_("lint.title"),
-  noIssues: $_("lint.noIssues"),
-  issues: $_("lint.issuesTitle"),
-  grammar: $_("lint.grammarTitle"),
-  rumdl: $_("lint.rumdlLabel"),
-  noConfig: $_("lint.noConfigFile"),
-  copyPath: $_("lint.copyConfigPath"),
-  editConfig: $_("lint.editConfig"),
+  title: $t("lint.title"),
+  noIssues: $t("lint.noIssues"),
+  issues: $t("lint.issuesTitle"),
+  grammar: $t("lint.grammarTitle"),
+  rumdl: $t("lint.rumdlLabel"),
+  noConfig: $t("lint.noConfigFile"),
+  copyPath: $t("lint.copyConfigPath"),
+  editConfig: $t("lint.editConfig"),
 });
 
 let severityEntry = $derived(severityMap[markdownLintState.highestSeverity]);
@@ -93,7 +93,7 @@ async function copyConfigPath() {
   bind:this={buttonEl}
   type="button"
   class="hover:text-fg-default hover-surface relative flex items-center gap-1 rounded px-1 transition-colors {color}"
-  use:tooltip={$_("lint.title")}
+  use:tooltip={$t("lint.title")}
   onclick={() => (showPopup = true)}
 >
   {#if severityEntry}
@@ -122,7 +122,7 @@ async function copyConfigPath() {
     >
       <Icon size={14} class="mt-0.5 shrink-0 {entry.color}" />
       <div class="min-w-0 flex-1">
-        <span class="font-mono text-ui text-fg-muted"> {$_("statusBar.ln")} {diag.line} </span>
+        <span class="font-mono text-ui text-fg-muted"> {$t("statusBar.ln")} {diag.line} </span>
         <p class="truncate text-fg-default">
           {diag.message}
         </p>

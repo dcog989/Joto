@@ -53,7 +53,7 @@ export async function promptGoToLine(view: EditorView): Promise<boolean> {
 
   const input = await promptDialog({
     title: translate("editor.gotoLineTitle"),
-    message: translate("editor.gotoLineMessage", { values: { total: lineCount } }),
+    message: translate("editor.gotoLineMessage", { total: lineCount }),
     value: String(currentLine),
   });
   if (input === null) return false;

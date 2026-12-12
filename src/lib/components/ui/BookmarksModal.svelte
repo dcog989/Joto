@@ -4,13 +4,13 @@ import Pen from "lucide-svelte/icons/pen";
 import Plus from "lucide-svelte/icons/plus";
 import Trash2 from "lucide-svelte/icons/trash-2";
 import { slide } from "svelte/transition";
-import { _ } from "svelte-i18n";
 import { tooltip } from "$lib/actions/tooltip";
 import { openDialog } from "$lib/commands/dialog";
 import Input from "$lib/components/ui/Input.svelte";
 import Modal from "$lib/components/ui/Modal.svelte";
 import ModalSearchHeader from "$lib/components/ui/ModalSearchHeader.svelte";
 import SortSelect from "$lib/components/ui/SortSelect.svelte";
+import { t } from "$lib/i18n";
 import {
   addBookmark,
   deleteBookmark,
@@ -176,7 +176,7 @@ function startAdd() {
 async function handleBrowse() {
   try {
     const selected = await openDialog({
-      filters: [{ name: $_("bookmarks.markdownFilter"), extensions: ["md", "markdown", "txt"] }],
+      filters: [{ name: $t("bookmarks.markdownFilter"), extensions: ["md", "markdown", "txt"] }],
     });
     if (selected && typeof selected === "string") {
       addPath = selected;
@@ -186,7 +186,7 @@ async function handleBrowse() {
       if (!addTitle) addTitle = titleWithoutExt;
     }
   } catch (_error) {
-    browseError = $_("bookmarks.browseError");
+    browseError = $t("bookmarks.browseError");
   }
 }
 
@@ -195,11 +195,11 @@ async function handleAddBookmark() {
   try {
     await callBackend("get_file_metadata", { path: addPath }, "File:Metadata");
   } catch (_error) {
-    browseError = $_("bookmarks.missingFile");
+    browseError = $t("bookmarks.missingFile");
     return;
   }
   if (isBookmarked(addPath)) {
-    browseError = $_("bookmarks.alreadyBookmarked");
+    browseError = $t("bookmarks.alreadyBookmarked");
     return;
   }
   const tags = addTags
@@ -216,7 +216,7 @@ async function handleAddBookmark() {
 
 // Created timestamps are "YYYYMMDD / HHMMSS"; imported files may carry any string.
 function formatDate(timestamp: string | null): string {
-  if (!timestamp) return $_("bookmarks.never");
+  if (!timestamp) return $t("bookmarks.never");
   return formatTimestampAsDate(timestamp) ?? timestamp;
 }
 
@@ -232,11 +232,11 @@ function handleKeydown(e: KeyboardEvent) {
 <Modal bind:isOpen {onClose} {position}>
   {#snippet header()}
     <ModalSearchHeader
-      title={$_("bookmarks.title")}
+      title={$t("bookmarks.title")}
       icon={Bookmark}
       bind:searchValue={searchQuery}
       focusDelay={CONFIG.UI_TIMING.FOCUS_IMMEDIATE_MS}
-      searchPlaceholder={$_("bookmarks.placeholder")}
+      searchPlaceholder={$t("bookmarks.placeholder")}
       {onClose}
       onKeydown={handleKeydown}
     >
@@ -244,9 +244,9 @@ function handleKeydown(e: KeyboardEvent) {
         <SortSelect
           bind:value={sortBy}
           options={[
-            { value: "date-added", label: $_("bookmarks.sortDateAdded") },
-            { value: "alphabetical", label: $_("bookmarks.sortAlphabetical") },
-            { value: "last-accessed", label: $_("bookmarks.sortLastAccessed") },
+            { value: "date-added", label: $t("bookmarks.sortDateAdded") },
+            { value: "alphabetical", label: $t("bookmarks.sortAlphabetical") },
+            { value: "last-accessed", label: $t("bookmarks.sortLastAccessed") },
           ]}
           direction={sortDirection}
           onToggleDirection={toggleSortDirection}
@@ -256,7 +256,7 @@ function handleKeydown(e: KeyboardEvent) {
           type="button"
           class="btn-icon btn-icon--accent ml-2 shrink-0"
           onclick={startAdd}
-          title={$_("bookmarks.addBookmark")}
+          title={$t("bookmarks.addBookmark")}
         >
           <Plus size={16} />
         </button>
@@ -271,26 +271,26 @@ function handleKeydown(e: KeyboardEvent) {
           <Input
             bind:value={addPath}
             type="text"
-            placeholder={$_("bookmarks.filePathPlaceholder")}
+            placeholder={$t("bookmarks.filePathPlaceholder")}
             class="bg-bg-panel flex-1"
           />
           <button type="button" onclick={handleBrowse} class="btn-base btn-sm">
-            {$_("common.browse")}
+            {$t("common.browse")}
           </button>
         </div>
         <Input
           bind:value={addTitle}
           type="text"
-          placeholder={$_("bookmarks.bookmarkTitlePlaceholder")}
+          placeholder={$t("bookmarks.bookmarkTitlePlaceholder")}
           class="bg-bg-panel"
         />
-        <Input bind:value={addTags} type="text" placeholder={$_("bookmarks.tagsPlaceholder")} class="bg-bg-panel" />
+        <Input bind:value={addTags} type="text" placeholder={$t("bookmarks.tagsPlaceholder")} class="bg-bg-panel" />
         {#if browseError}
           <div class="text-ui-sm text-danger">{browseError}</div>
         {/if}
         <div class="flex justify-end gap-2">
           <button type="button" onclick={() => (showAddForm = false)} class="btn-base btn-sm btn-secondary">
-            {$_("common.cancel")}
+            {$t("common.cancel")}
           </button>
           <button
             type="button"
@@ -298,7 +298,7 @@ function handleKeydown(e: KeyboardEvent) {
             disabled={!addPath || !addTitle}
             class="btn-base btn-sm btn-primary"
           >
-            {$_("common.add")}
+            {$t("common.add")}
           </button>
         </div>
       </div>
@@ -319,13 +319,13 @@ function handleKeydown(e: KeyboardEvent) {
           {#if editingId === bookmark.id}
             <div class="space-y-2">
               <Input bind:value={editTitle} type="text" />
-              <Input bind:value={editTags} type="text" placeholder={$_("bookmarks.tagsPlaceholder")} />
+              <Input bind:value={editTags} type="text" placeholder={$t("bookmarks.tagsPlaceholder")} />
               <div class="flex justify-end gap-2">
                 <button type="button" onclick={cancelEdit} class="btn-base btn-sm btn-secondary">
-                  {$_("common.cancel")}
+                  {$t("common.cancel")}
                 </button>
                 <button type="button" onclick={() => saveEdit(bookmark.id)} class="btn-base btn-sm btn-primary">
-                  {$_("common.save")}
+                  {$t("common.save")}
                 </button>
               </div>
             </div>
@@ -381,13 +381,13 @@ function handleKeydown(e: KeyboardEvent) {
         </div>
       {/each}
     {:else if searchQuery}
-      <div class="text-fg-muted px-4 py-8 text-center">{$_("bookmarks.noMatch")}</div>
+      <div class="text-fg-muted px-4 py-8 text-center">{$t("bookmarks.noMatch")}</div>
     {:else if appContext.bookmarks.bookmarks.length === 0}
       <div class="text-fg-muted px-4 py-8 text-center">
         <Bookmark size={48} class="mx-auto mb-2 opacity-30" />
-        <div class="mb-1">{$_("bookmarks.none")}</div>
+        <div class="mb-1">{$t("bookmarks.none")}</div>
         <div class="text-ui-sm opacity-70">
-          {$_("bookmarks.helper")}
+          {$t("bookmarks.helper")}
         </div>
       </div>
     {/if}

@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const fakeDisk = vi.hoisted(() => {
   const files = new Map<
@@ -97,17 +97,11 @@ vi.mock("@tauri-apps/plugin-opener", () => ({
 }));
 
 import { openPath } from "@tauri-apps/plugin-opener";
-import { initI18n } from "$lib/i18n";
 import { dialogStore } from "$lib/stores/dialogStore.svelte";
 import { editorStore } from "$lib/stores/editorStoreCore.svelte";
 import { appContext } from "$lib/stores/state.svelte";
 import { navigateToPath, openFile, saveCurrentFile } from "$lib/utils/fileDialogs";
 import { openExternalUrl } from "$lib/utils/openExternal";
-
-// Toasts are translated, so i18n must be initialised before any test runs.
-beforeAll(() => {
-  initI18n("en");
-});
 
 const SCRATCH = "/tmp/scratch.md";
 const ORIGINAL = "# Scratch\n\nHello world\n";

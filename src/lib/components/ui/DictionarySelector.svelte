@@ -2,7 +2,7 @@
 import Check from "lucide-svelte/icons/check";
 import ChevronDown from "lucide-svelte/icons/chevron-down";
 import X from "lucide-svelte/icons/x";
-import { _ } from "svelte-i18n";
+import { t } from "$lib/i18n";
 
 interface Props {
   selected: string[];
@@ -148,7 +148,7 @@ function handleKeydown(e: KeyboardEvent) {
   >
     <div class="flex flex-1 flex-wrap items-center gap-1.5">
       {#if selected.length === 0}
-        <span class="text-ui-sm opacity-50">{$_("dictionary.placeholder")}</span>
+        <span class="text-ui-sm opacity-50">{$t("dictionary.placeholder")}</span>
       {:else}
         {#each selected as code (code)}
           <span class="bg-accent-primary/20 text-ui inline-flex items-center gap-1 rounded px-2 py-1 whitespace-nowrap">
@@ -158,7 +158,7 @@ function handleKeydown(e: KeyboardEvent) {
                 type="button"
                 onclick={(e) => removeDict(code, e)}
                 class="hover:text-danger flex items-center transition-colors"
-                aria-label={$_("dictionary.removeLanguage", { values: { code } })}
+                aria-label={$t("dictionary.removeLanguage", { code })}
               >
                 <X size={12} />
               </button>

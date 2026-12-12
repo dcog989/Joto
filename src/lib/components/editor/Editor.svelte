@@ -1,7 +1,6 @@
 <script lang="ts">
 import type { EditorView as CM6EditorView } from "@codemirror/view";
 import { onMount, tick, untrack } from "svelte";
-import { _ } from "svelte-i18n";
 import { tooltip } from "$lib/actions/tooltip";
 import { createEditorEventHandlers } from "$lib/components/editor/codemirror/events";
 import EditorViewComponent from "$lib/components/editor/EditorView.svelte";
@@ -11,6 +10,7 @@ import EditorContextMenu from "$lib/components/ui/EditorContextMenu.svelte";
 import FindReplacePanel from "$lib/components/ui/FindReplacePanel.svelte";
 import Logo from "$lib/components/ui/Logo.svelte";
 import Minimap from "$lib/components/ui/Minimap.svelte";
+import { t } from "$lib/i18n";
 import { type EditorMetrics, updateMetrics } from "$lib/stores/editorMetrics.svelte";
 import {
   editorStore,
@@ -135,8 +135,8 @@ $effect(() => {
   const ts = getTransientState(tab.id);
   if (ts?.forceFullFeatures) return;
 
-  showToast("info", $_("editor.largeFileSimpleMode"), CONFIG.UI.TOAST_DURATION_MS, {
-    label: $_("editor.enableFullFeatures"),
+  showToast("info", $t("editor.largeFileSimpleMode"), CONFIG.UI.TOAST_DURATION_MS, {
+    label: $t("editor.enableFullFeatures"),
     onClick: () => {
       updateTransientState(tab.id, { forceFullFeatures: true });
       forceFullFeatures = true;
@@ -307,7 +307,7 @@ let showEmptyState = $derived(activeTab && !activeTab.path && activeTab.content.
           <div
             class="text-fg-muted border-border-secondary border-b px-4 py-3 text-ui-sm font-medium uppercase tracking-wide"
           >
-            {$_("editor.recentlyClosed")}
+            {$t("editor.recentlyClosed")}
           </div>
           <div class="flex flex-col closed-tabs-list">
             {#each appContext.editor.closedTabsHistory.slice(0, 8) as entry, i (entry.tab.id)}
@@ -355,7 +355,7 @@ let showEmptyState = $derived(activeTab && !activeTab.path && activeTab.content.
       try {
         await navigator.clipboard.writeText(doc.sliceString(from, to));
       } catch {
-        showToast("error", $_("common.copyFailed"));
+        showToast("error", $t("common.copyFailed"));
         return;
       }
       // The write can outlive the edit; never delete from a changed document.
@@ -368,7 +368,7 @@ let showEmptyState = $derived(activeTab && !activeTab.path && activeTab.content.
       try {
         await navigator.clipboard.writeText(cmView.state.sliceDoc(from, to));
       } catch {
-        showToast("error", $_("common.copyFailed"));
+        showToast("error", $t("common.copyFailed"));
       }
     }}
     onPaste={async () => {

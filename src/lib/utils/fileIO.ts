@@ -25,7 +25,7 @@ export async function renameFileOnDisk(oldPath: string, newPath: string): Promis
     AppError.handle("File:Write", err, {
       showToast: true,
       userMessage: targetExists
-        ? translate("fileOps.renameTargetExists", { values: { name: getFilename(newPath) } })
+        ? translate("fileOps.renameTargetExists", { name: getFilename(newPath) })
         : translate("fileOps.failedRename"),
     });
     return false;

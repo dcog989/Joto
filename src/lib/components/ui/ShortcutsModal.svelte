@@ -1,14 +1,13 @@
 <script lang="ts">
 import Keyboard from "lucide-svelte/icons/keyboard";
 import RotateCcw from "lucide-svelte/icons/rotate-ccw";
-import { _ } from "svelte-i18n";
-
 import type { Command } from "$lib/commands/commands";
 import { commandLabel } from "$lib/commands/helpers";
 import Modal from "$lib/components/ui/Modal.svelte";
 import ModalSearchHeader from "$lib/components/ui/ModalSearchHeader.svelte";
 import { MODAL_CONSTRAINTS } from "$lib/config/modalSizes";
 import type { MessageKey } from "$lib/i18n";
+import { t } from "$lib/i18n";
 import { appContext } from "$lib/stores/state.svelte";
 import { CONFIG } from "$lib/utils/config";
 import { createListNavigation } from "$lib/utils/listNavigation.svelte";
@@ -129,7 +128,7 @@ const categories = $derived.by(() => {
             ? defs
             : defs.filter((def) => {
                 const descriptionMatch = commandLabel(def).toLowerCase().includes(query);
-                const categoryMatch = $_(def.category).toLowerCase().includes(query);
+                const categoryMatch = $t(def.category).toLowerCase().includes(query);
                 const commandMatch = def.id.toLowerCase().includes(query);
                 const shortcutMatch = shortcutManager.getShortcutDisplay(def.id).toLowerCase().includes(query);
                 return descriptionMatch || categoryMatch || commandMatch || shortcutMatch;
@@ -146,12 +145,12 @@ const flatShortcuts = $derived(categories.flatMap(([, defs]) => defs));
 <Modal bind:isOpen {onClose} width={MODAL_CONSTRAINTS.SEARCH_WIDTH}>
   {#snippet header()}
     <ModalSearchHeader
-      title={$_("shortcuts.title")}
+      title={$t("shortcuts.title")}
       icon={Keyboard}
       bind:searchValue={searchQuery}
       bind:inputRef={searchInputEl}
       focusDelay={CONFIG.UI_TIMING.FOCUS_IMMEDIATE_MS}
-      searchPlaceholder={$_("shortcuts.placeholder")}
+      searchPlaceholder={$t("shortcuts.placeholder")}
       {onClose}
       {onBack}
       onKeydown={nav.handleKeydown}
@@ -173,15 +172,15 @@ const flatShortcuts = $derived(categories.flatMap(([, defs]) => defs));
         ></div>
         <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div class="bg-bg-panel border-border-primary pointer-events-auto mx-4 w-96 rounded-lg border p-6 shadow-xl">
-            <h3 class="text-fg-default mb-4 text-base font-semibold">{$_("shortcuts.conflictTitle")}</h3>
+            <h3 class="text-fg-default mb-4 text-base font-semibold">{$t("shortcuts.conflictTitle")}</h3>
             {#if conflict.command}
               {@const other = conflict.command}
               <p class="text-fg-muted mb-3 text-ui leading-relaxed">
                 <span class="text-fg-default font-mono text-ui">{conflict.key}</span>
-                {$_("shortcuts.alreadyAssigned")} <strong>{commandLabel(other)}</strong>.
+                {$t("shortcuts.alreadyAssigned")} <strong>{commandLabel(other)}</strong>.
               </p>
               <p class="text-fg-muted mb-5 text-ui leading-relaxed">
-                {$_("shortcuts.reassignTo")}
+                {$t("shortcuts.reassignTo")}
                 <strong
                   >{(() => {
                     const c = shortcutManager.getDefinitions().find((d) => d.id === conflict.targetId);
@@ -191,19 +190,19 @@ const flatShortcuts = $derived(categories.flatMap(([, defs]) => defs));
               </p>
               <div class="flex justify-end gap-3">
                 <button type="button" class="btn-base btn-secondary px-4 py-2" onclick={handleCancelConflict}>
-                  {$_("shortcuts.cancel")}
+                  {$t("shortcuts.cancel")}
                 </button>
                 <button type="button" class="btn-base px-4 py-2" onclick={handleReassign}>
-                  {$_("shortcuts.reassign")}
+                  {$t("shortcuts.reassign")}
                 </button>
               </div>
             {:else}
               <p class="text-fg-muted mb-5 text-ui leading-relaxed">
-                {$_("shortcuts.reservedKey", { values: { key: conflict.key } })}
+                {$t("shortcuts.reservedKey", { key: conflict.key })}
               </p>
               <div class="flex justify-end gap-3">
                 <button type="button" class="btn-base px-4 py-2" onclick={handleCancelConflict}>
-                  {$_("common.ok")}
+                  {$t("common.ok")}
                 </button>
               </div>
             {/if}
@@ -219,7 +218,7 @@ const flatShortcuts = $derived(categories.flatMap(([, defs]) => defs));
             <h3
               class="text-ui text-accent-secondary border-t-accent-secondary mb-2 border-b pb-1 font-bold tracking-widest uppercase"
             >
-              {$_(category)}
+              {$t(category)}
             </h3>
             <div class="flex flex-col gap-2">
               {#each defs as def (def.id)}
@@ -247,7 +246,7 @@ const flatShortcuts = $derived(categories.flatMap(([, defs]) => defs));
                       onclick={() => startRecording(def.id)}
                     >
                       {recordingCommandId === def.id
-                        ? $_("shortcuts.pressKeys")
+                        ? $t("shortcuts.pressKeys")
                         : shortcutManager.getShortcutDisplay(def.id)}
                     </button>
                     <span class="flex w-6 shrink-0 items-center justify-center">
@@ -256,7 +255,7 @@ const flatShortcuts = $derived(categories.flatMap(([, defs]) => defs));
                           type="button"
                           class="btn-icon btn-icon--accent"
                           onclick={() => resetShortcut(def.id)}
-                          title={$_("shortcuts.resetToDefault")}
+                          title={$t("shortcuts.resetToDefault")}
                         >
                           <RotateCcw size={14} />
                         </button>
@@ -270,12 +269,12 @@ const flatShortcuts = $derived(categories.flatMap(([, defs]) => defs));
         {/each}
       {:else if searchQuery.length >= 1}
         <div class="text-fg-muted px-4 py-8 text-center">
-          {$_("shortcuts.noMatch")}
+          {$t("shortcuts.noMatch")}
         </div>
       {:else}
         <div class="text-fg-muted px-4 py-8 text-center">
           <Keyboard size={48} class="mx-auto mb-2 opacity-30" />
-          <div>{$_("shortcuts.none")}</div>
+          <div>{$t("shortcuts.none")}</div>
         </div>
       {/if}
     </div>

@@ -3,9 +3,9 @@ import ArrowLeft from "lucide-svelte/icons/arrow-left";
 import Settings2 from "lucide-svelte/icons/settings-2";
 import X from "lucide-svelte/icons/x";
 import { untrack } from "svelte";
-import { _ } from "svelte-i18n";
 import Modal from "$lib/components/ui/Modal.svelte";
 import { MODAL_CONSTRAINTS } from "$lib/config/modalSizes";
+import { t } from "$lib/i18n";
 import { confirmDialog } from "$lib/stores/dialogStore.svelte";
 import { appContext } from "$lib/stores/state.svelte";
 import { showToast } from "$lib/stores/toastStore.svelte";
@@ -54,10 +54,10 @@ async function setScope(next: "project" | "user") {
 async function confirmDiscard(): Promise<boolean> {
   if (!hasChanges) return true;
   const result = await confirmDialog({
-    title: $_("rumdlConfig.discardTitle"),
-    message: $_("rumdlConfig.discardMessage"),
+    title: $t("rumdlConfig.discardTitle"),
+    message: $t("rumdlConfig.discardMessage"),
     saveLabel: undefined,
-    discardLabel: $_("common.discard"),
+    discardLabel: $t("common.discard"),
   });
   return result === "discard";
 }
@@ -107,7 +107,7 @@ async function saveConfig() {
     );
     if (written === null) return;
     hasChanges = false;
-    showToast("success", $_("rumdlConfig.saved", { values: { path: written } }));
+    showToast("success", $t("rumdlConfig.saved", { path: written }));
     const tab = activeTab();
     const view = tab?.id ? getEditorInstance(tab.id) : undefined;
     if (view) forceMarkdownRelint(view);
@@ -123,13 +123,13 @@ async function saveConfig() {
 <Modal bind:isOpen onClose={requestClose} position="top" width={MODAL_CONSTRAINTS.SEARCH_WIDTH}>
   {#snippet header()}
     <div class="flex items-center gap-2">
-      <button type="button" class="btn-icon outline-none" onclick={requestBack} aria-label={$_("common.back")}>
+      <button type="button" class="btn-icon outline-none" onclick={requestBack} aria-label={$t("common.back")}>
         <ArrowLeft size={16} />
       </button>
       <Settings2 size={16} class="text-accent-secondary" />
-      <h2 class="text-fg-default text-lg font-semibold">{$_("rumdlConfig.title")}</h2>
+      <h2 class="text-fg-default text-lg font-semibold">{$t("rumdlConfig.title")}</h2>
     </div>
-    <button type="button" class="btn-icon outline-none" onclick={requestClose} aria-label={$_("common.close")}>
+    <button type="button" class="btn-icon outline-none" onclick={requestClose} aria-label={$t("common.close")}>
       <X size={16} />
     </button>
   {/snippet}
@@ -143,7 +143,7 @@ async function saveConfig() {
         onclick={() => setScope("project")}
         disabled={busy || !loaded}
       >
-        {$_("rumdlConfig.scopeProject")}
+        {$t("rumdlConfig.scopeProject")}
       </button>
       <button
         type="button"
@@ -152,12 +152,12 @@ async function saveConfig() {
         onclick={() => setScope("user")}
         disabled={busy || !loaded}
       >
-        {$_("rumdlConfig.scopeUser")}
+        {$t("rumdlConfig.scopeUser")}
       </button>
     </div>
 
     <div class="flex items-center gap-2">
-      <span class="text-ui text-fg-muted shrink-0">{$_("rumdlConfig.targetLabel")}</span>
+      <span class="text-ui text-fg-muted shrink-0">{$t("rumdlConfig.targetLabel")}</span>
       <span
         class="bg-bg-panel border-border-secondary text-ui-sm text-fg-default min-w-0 flex-1 truncate rounded border px-2 py-1 font-mono"
       >
@@ -167,11 +167,11 @@ async function saveConfig() {
 
     {#if loadedPath && loadedPath !== targetPath}
       <p class="text-ui-sm text-fg-muted">
-        {$_("rumdlConfig.currentlyLoaded", { values: { path: loadedPath } })}
+        {$t("rumdlConfig.currentlyLoaded", { path: loadedPath })}
       </p>
     {:else if !exists}
       <p class="text-ui-sm text-accent-secondary">
-        {$_("rumdlConfig.willCreate")}
+        {$t("rumdlConfig.willCreate")}
       </p>
     {/if}
 
@@ -186,14 +186,14 @@ async function saveConfig() {
       }}
       spellcheck="false"
       disabled={busy || !loaded}
-      placeholder={$_("rumdlConfig.placeholder")}
+      placeholder={$t("rumdlConfig.placeholder")}
       class="bg-bg-input text-fg-default text-ui font-mono w-full rounded border p-4 leading-relaxed outline-none disabled:opacity-50 rumdl-config-textarea"
     ></textarea>
   </div>
 
   {#snippet footer()}
     <button type="button" class="btn-base btn-sm whitespace-nowrap" onclick={requestClose} disabled={busy}>
-      {$_("common.cancel")}
+      {$t("common.cancel")}
     </button>
     <button
       type="button"
@@ -201,7 +201,7 @@ async function saveConfig() {
       onclick={saveConfig}
       disabled={busy || !loaded || !hasChanges}
     >
-      {$_("common.save")}
+      {$t("common.save")}
     </button>
   {/snippet}
 </Modal>

@@ -10,7 +10,7 @@ import Folder from "lucide-svelte/icons/folder";
 import FolderOpen from "lucide-svelte/icons/folder-open";
 import LoaderCircle from "lucide-svelte/icons/loader-circle";
 import { onMount, tick, untrack } from "svelte";
-import { _ } from "svelte-i18n";
+import { t } from "$lib/i18n";
 import { contentSearchStore, runContentSearch } from "$lib/stores/contentSearchStore.svelte";
 import {
   canNavigateUp,
@@ -415,7 +415,7 @@ let contextMenuY = $state(0);
   <div class="relative min-h-0 flex-1">
     {#if !fileTreeStore.root}
       <div class="text-fg-muted flex h-full items-center justify-center px-4 text-center text-ui-sm">
-        {$_("fileTree.emptyState")}
+        {$t("fileTree.emptyState")}
       </div>
     {:else if contentSearchActive}
       <FileSearchResults root={fileTreeStore.root} query={effectiveFilterQuery} />
@@ -521,7 +521,7 @@ let contextMenuY = $state(0);
       </div>
       {#if filterActive && !contentSearchActive && !treeViewStore.filterLoading && allRows.length <= 1}
         <div class="text-fg-muted flex h-12 items-center justify-center px-4 text-center text-ui-sm">
-          {$_("fileTree.noFilterMatch")}
+          {$t("fileTree.noFilterMatch")}
         </div>
       {/if}
     {/if}

@@ -5,9 +5,9 @@ import Files from "lucide-svelte/icons/files";
 import History from "lucide-svelte/icons/history";
 import Save from "lucide-svelte/icons/save";
 import Undo2 from "lucide-svelte/icons/undo-2";
-import { _ } from "svelte-i18n";
 import ContextMenu from "$lib/components/ui/ContextMenu.svelte";
 import Submenu from "$lib/components/ui/Submenu.svelte";
+import { t } from "$lib/i18n";
 import { createNewFile } from "$lib/stores/editorStore.svelte";
 import { appContext } from "$lib/stores/state.svelte";
 import { closeManyTabs, saveAllFiles, triggerReopenClosedTab } from "$lib/utils/fileSystem";
@@ -76,7 +76,7 @@ function formatTitle(title: string): string {
   {#snippet children({ submenuSide: _submenuSide })}
     <div onmouseenter={() => (activeSubmenu = null)} role="none">
       <button type="button" class="text-ui menu-item" onclick={handleNewTab}>
-        <FilePlus size={14} class="opacity-70" /><span class="flex-1">{$_("tabBarContextMenu.newTab")}</span>
+        <FilePlus size={14} class="opacity-70" /><span class="flex-1">{$t("tabBarContextMenu.newTab")}</span>
         {#if newTabShortcut}
           <span class="text-ui-sm opacity-40">{newTabShortcut}</span>
         {/if}
@@ -85,7 +85,7 @@ function formatTitle(title: string): string {
       <div class="bg-border-primary my-1 h-px"></div>
 
       <button type="button" class="text-ui menu-item" disabled={!hasUnsavedTabs} onclick={handleSaveAll}>
-        <Save size={14} class="opacity-70" /><span class="flex-1">{$_("tabBarContextMenu.saveAll")}</span>
+        <Save size={14} class="opacity-70" /><span class="flex-1">{$t("tabBarContextMenu.saveAll")}</span>
         {#if saveAllShortcut}
           <span class="text-ui-sm opacity-40">{saveAllShortcut}</span>
         {/if}
@@ -105,13 +105,13 @@ function formatTitle(title: string): string {
       {#snippet trigger()}
         <button type="button" class="text-ui menu-item">
           <Files size={14} class="mr-2 opacity-70" />
-          <span>{$_("tabBarContextMenu.closeMany")}</span>
+          <span>{$t("tabBarContextMenu.closeMany")}</span>
           <ChevronRight size={16} class="ml-auto shrink-0 opacity-60" aria-hidden="true" />
         </button>
       {/snippet}
 
       <button type="button" class="text-ui menu-item" disabled={!hasSavedTabs} onclick={() => handleCloseMany("saved")}>
-        {$_("tabBarContextMenu.closeSaved")}
+        {$t("tabBarContextMenu.closeSaved")}
       </button>
       <button
         type="button"
@@ -119,7 +119,7 @@ function formatTitle(title: string): string {
         disabled={!hasCloseableUnsavedTabs}
         onclick={() => handleCloseMany("unsaved")}
       >
-        {$_("tabBarContextMenu.closeNotSaved")}
+        {$t("tabBarContextMenu.closeNotSaved")}
       </button>
       {#if hasPinnedTabs}
         <button
@@ -128,18 +128,18 @@ function formatTitle(title: string): string {
           disabled={!hasUnpinnedTabs}
           onclick={() => handleCloseMany("unpinned")}
         >
-          {$_("tabBarContextMenu.closeUnpinned")}
+          {$t("tabBarContextMenu.closeUnpinned")}
         </button>
       {/if}
       <button type="button" class="text-ui menu-item" onclick={() => handleCloseMany("all")}>
-        {$_("tabBarContextMenu.closeAll")}
+        {$t("tabBarContextMenu.closeAll")}
       </button>
     </Submenu>
 
     <div class="bg-border-primary my-1 h-px"></div>
 
     <button type="button" class="text-ui menu-item" disabled={!hasClosedTabs} onclick={handleReopenLastClosed}>
-      <History size={14} class="opacity-70" /><span class="flex-1">{$_("tabContextMenu.reopenLastClosed")}</span>
+      <History size={14} class="opacity-70" /><span class="flex-1">{$t("tabContextMenu.reopenLastClosed")}</span>
       {#if reopenShortcut}
         <span class="text-ui-sm opacity-40">{reopenShortcut}</span>
       {/if}
@@ -156,7 +156,7 @@ function formatTitle(title: string): string {
       {#snippet trigger()}
         <button type="button" class="text-ui menu-item {hasClosedTabs ? "" : "opacity-50"}">
           <Undo2 size={14} class="mr-2 opacity-70" />
-          <span>{$_("tabContextMenu.reopenRecent")}</span>
+          <span>{$t("tabContextMenu.reopenRecent")}</span>
           <ChevronRight size={16} class="ml-auto shrink-0 opacity-60" aria-hidden="true" />
         </button>
       {/snippet}
@@ -172,7 +172,7 @@ function formatTitle(title: string): string {
           </button>
         {/each}
       {:else}
-        <div class="text-fg-muted px-3 py-2 text-ui">{$_("tabContextMenu.historyEmpty")}</div>
+        <div class="text-fg-muted px-3 py-2 text-ui">{$t("tabContextMenu.historyEmpty")}</div>
       {/if}
     </Submenu>
   {/snippet}

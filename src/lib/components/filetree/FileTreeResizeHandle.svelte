@@ -1,5 +1,5 @@
 <script lang="ts">
-import { _ } from "svelte-i18n";
+import { t } from "$lib/i18n";
 import { toggleFileTree } from "$lib/stores/settingsState.svelte";
 import { appContext } from "$lib/stores/state.svelte";
 import { CONFIG } from "$lib/utils/config";
@@ -61,7 +61,7 @@ function handleKeydown(e: KeyboardEvent) {
 <div
   role="separator"
   aria-orientation="vertical"
-  aria-label={$_("fileTree.resizeAria")}
+  aria-label={$t("fileTree.resizeAria")}
   aria-valuenow={appContext.settings.fileTreeWidth}
   aria-valuemin={CONFIG.FILETREE.MIN_WIDTH}
   aria-valuemax={CONFIG.FILETREE.MAX_WIDTH}

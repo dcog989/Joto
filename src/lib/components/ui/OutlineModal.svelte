@@ -1,10 +1,10 @@
 <script lang="ts">
 import ListTree from "lucide-svelte/icons/list-tree";
 import { tick } from "svelte";
-import { _ } from "svelte-i18n";
 import Modal from "$lib/components/ui/Modal.svelte";
 import ModalSearchHeader from "$lib/components/ui/ModalSearchHeader.svelte";
 import { MODAL_CONSTRAINTS } from "$lib/config/modalSizes";
+import { t } from "$lib/i18n";
 import { CONFIG } from "$lib/utils/config";
 import { getActiveEditorView } from "$lib/utils/editorCommands";
 import { fuzzyMatches } from "$lib/utils/fuzzyMatch";
@@ -54,11 +54,11 @@ function select(heading: OutlineHeading | undefined) {
 <Modal bind:isOpen {onClose} width={MODAL_CONSTRAINTS.SEARCH_WIDTH}>
   {#snippet header()}
     <ModalSearchHeader
-      title={$_("outline.title")}
+      title={$t("outline.title")}
       icon={ListTree}
       bind:searchValue={query}
       focusDelay={CONFIG.UI_TIMING.FOCUS_IMMEDIATE_MS}
-      searchPlaceholder={$_("outline.filterPlaceholder")}
+      searchPlaceholder={$t("outline.filterPlaceholder")}
       {onClose}
       onKeydown={nav.handleKeydown}
     />
@@ -67,7 +67,7 @@ function select(heading: OutlineHeading | undefined) {
   <div class="text-ui flex flex-col gap-1 p-4">
     {#if filtered.length === 0}
       <div class="text-fg-muted px-2 py-8 text-center">
-        {headings.length === 0 ? $_("outline.empty") : $_("outline.noMatch")}
+        {headings.length === 0 ? $t("outline.empty") : $t("outline.noMatch")}
       </div>
     {:else}
       {#each filtered as heading, index (heading.from)}
@@ -81,7 +81,7 @@ function select(heading: OutlineHeading | undefined) {
           use:scrollIntoView={isSelected}
           onclick={() => select(heading)}
         >
-          <span class="min-w-0 truncate">{heading.text || $_("outline.untitled")}</span>
+          <span class="min-w-0 truncate">{heading.text || $t("outline.untitled")}</span>
         </button>
       {/each}
     {/if}

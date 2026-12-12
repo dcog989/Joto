@@ -120,7 +120,7 @@ export class ExportService {
       );
 
       await callBackend("write_text_file", { path, content: html }, "File:Write", { path: tab?.path });
-      showToast("success", translate("export.exportedTo", { values: { path } }));
+      showToast("success", translate("export.exportedTo", { path }));
     } catch (err) {
       logger.file.warn("ExportHtmlFailed", { error: String(err) });
       showToast("error", translate("export.failedSaveHtml"));
@@ -145,7 +145,7 @@ export class ExportService {
       showToast("info", translate("export.generatingPdf"));
 
       await callBackend("export_to_pdf", { path, content: tab.content }, "Export:PDF", { path: tab?.path });
-      showToast("success", translate("export.exportedTo", { values: { path } }));
+      showToast("success", translate("export.exportedTo", { path }));
     } catch (err) {
       logger.file.warn("ExportPdfFailed", { error: String(err) });
       showToast("error", translate("export.failedGeneratePdf"));
@@ -172,7 +172,7 @@ export class ExportService {
 
       showToast("info", translate("export.generatingDocument"));
       await callBackend("export_to_docx", { path, content: tab.content }, "Export:Document", { path: tab.path });
-      showToast("success", translate("export.exportedTo", { values: { path } }));
+      showToast("success", translate("export.exportedTo", { path }));
     } catch (err) {
       logger.file.warn("ExportDocxFailed", { error: String(err) });
       showToast("error", translate("export.failedGenerateDocument"));
@@ -202,7 +202,7 @@ export class ExportService {
         "Export:Document",
         { path: tab.path },
       );
-      showToast("success", translate("export.exportedTo", { values: { path } }));
+      showToast("success", translate("export.exportedTo", { path }));
     } catch (err) {
       logger.file.warn("ExportEpubFailed", { error: String(err) });
       showToast("error", translate("export.failedGenerateDocument"));
@@ -227,7 +227,7 @@ export class ExportService {
         "Export:Document",
         { path: tab.path },
       );
-      showToast("success", translate("export.exportedTo", { values: { path } }));
+      showToast("success", translate("export.exportedTo", { path }));
     } catch (err) {
       logger.file.warn("ExportLatexFailed", { error: String(err) });
       showToast("error", translate("export.failedGenerateDocument"));
@@ -296,10 +296,10 @@ export class ExportService {
         }
         await callBackend("write_binary_file", { path, content: bytes }, "File:Write", { path: tab?.path });
       }
-      showToast("success", translate("export.exportedTo", { values: { path } }));
+      showToast("success", translate("export.exportedTo", { path }));
     } catch (err) {
       logger.file.warn("ExportImageFailed", { error: String(err) });
-      showToast("error", translate("export.failedSaveFormat", { values: { format: format.toUpperCase() } }));
+      showToast("error", translate("export.failedSaveFormat", { format: format.toUpperCase() }));
     } finally {
       this.clearExportContent();
     }

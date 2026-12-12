@@ -1,11 +1,11 @@
 <script lang="ts">
 import History from "lucide-svelte/icons/history";
 import { tick } from "svelte";
-import { _ } from "svelte-i18n";
 import { tooltip } from "$lib/actions/tooltip";
 import Modal from "$lib/components/ui/Modal.svelte";
 import TabIcon from "$lib/components/ui/TabIcon.svelte";
 import { MODAL_CONSTRAINTS } from "$lib/config/modalSizes";
+import { t } from "$lib/i18n";
 import { appContext } from "$lib/stores/state.svelte";
 import { scrollIntoView } from "$lib/utils/modalUtils";
 
@@ -48,8 +48,8 @@ let mruTabs = $derived(
     <div class="flex items-center gap-2">
       <History size={16} class="text-accent-secondary" />
       <div class="flex items-baseline gap-2">
-        <h3 class="text-fg-default text-lg font-semibold">{$_("mruTabs.title")}</h3>
-        <p class="text-ui-sm text-fg-muted">- {$_("mruTabs.hint")}</p>
+        <h3 class="text-fg-default text-lg font-semibold">{$t("mruTabs.title")}</h3>
+        <p class="text-ui-sm text-fg-muted">- {$t("mruTabs.hint")}</p>
       </div>
     </div>
   {/snippet}
@@ -82,7 +82,7 @@ let mruTabs = $derived(
         </div>
 
         {#if tab.isDirty}
-          <div class="mru-dot" use:tooltip={$_("mruTabs.modified")}></div>
+          <div class="mru-dot" use:tooltip={$t("mruTabs.modified")}></div>
         {/if}
       </button>
     {/each}

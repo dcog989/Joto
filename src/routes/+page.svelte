@@ -5,7 +5,6 @@ import FolderTree from "lucide-svelte/icons/folder-tree";
 import Menu from "lucide-svelte/icons/menu";
 import X from "lucide-svelte/icons/x";
 import { onDestroy } from "svelte";
-import { _ } from "svelte-i18n";
 import { tooltip } from "$lib/actions/tooltip";
 import AppLifecycle from "$lib/components/app/AppLifecycle.svelte";
 import Editor from "$lib/components/editor/Editor.svelte";
@@ -18,6 +17,7 @@ import TabBar from "$lib/components/ui/TabBar.svelte";
 import TabBarMenu from "$lib/components/ui/TabBarMenu.svelte";
 import TabDropdown from "$lib/components/ui/TabDropdown.svelte";
 import Toast from "$lib/components/ui/Toast.svelte";
+import { t } from "$lib/i18n";
 import { initializeTabFileState } from "$lib/services/tabFileStateInit";
 import { loadTabContentLazy } from "$lib/services/tabLoadStateMachine";
 import { pushToMru } from "$lib/stores/editorStore.svelte";
@@ -150,9 +150,9 @@ function onPaneResizePointerDown(e: PointerEvent) {
           >
             <button
               type="button"
-              aria-label={$_("fileTree.showFileTree")}
+              aria-label={$t("fileTree.showFileTree")}
               class="ft-peek-toolbar"
-              use:tooltip={$_("fileTree.showFileTree")}
+              use:tooltip={$t("fileTree.showFileTree")}
               onclick={handleToggleFileTree}
             >
               <FolderTree size={14} class="shrink-0" />
@@ -160,9 +160,9 @@ function onPaneResizePointerDown(e: PointerEvent) {
             <div class="flex min-h-0 flex-1 items-center justify-center">
               <button
                 type="button"
-                aria-label={$_("fileTree.showFileTree")}
+                aria-label={$t("fileTree.showFileTree")}
                 class="ft-peek"
-                use:tooltip={$_("fileTree.showFileTree")}
+                use:tooltip={$t("fileTree.showFileTree")}
                 onclick={handleToggleFileTree}
               >
                 <ChevronRight size={44} />
@@ -231,7 +231,7 @@ function onPaneResizePointerDown(e: PointerEvent) {
                 role="separator"
                 tabindex="0"
                 aria-orientation="vertical"
-                aria-label={$_("common.resizeSplitView")}
+                aria-label={$t("common.resizeSplitView")}
                 aria-valuemin={Math.round(CONFIG.SPLIT.MIN_PERCENTAGE * 100)}
                 aria-valuemax={Math.round(CONFIG.SPLIT.MAX_PERCENTAGE * 100)}
                 aria-valuenow={Math.round(appContext.settings.paneSplitPercentage * 100)}
@@ -258,8 +258,8 @@ function onPaneResizePointerDown(e: PointerEvent) {
                   <button
                     type="button"
                     class="ml-auto shrink-0 p-0.5 opacity-50 transition-opacity hover:opacity-100"
-                    aria-label={$_("common.closeSplitPane")}
-                    use:tooltip={$_("common.closeSplitPane")}
+                    aria-label={$t("common.closeSplitPane")}
+                    use:tooltip={$t("common.closeSplitPane")}
                     onclick={() => void toggleSplitPane()}
                   >
                     <X size={14} />
@@ -290,8 +290,8 @@ function onPaneResizePointerDown(e: PointerEvent) {
                   >
                     <button
                       type="button"
-                      aria-label={$_("tabBar.menu")}
-                      use:tooltip={$_("tabBar.menu")}
+                      aria-label={$t("tabBar.menu")}
+                      use:tooltip={$t("tabBar.menu")}
                       class="btn-base btn-float group px-3 py-2"
                       onclick={() => (showWriterMenu = !showWriterMenu)}
                     >
@@ -310,7 +310,7 @@ function onPaneResizePointerDown(e: PointerEvent) {
                   role="separator"
                   tabindex="0"
                   aria-orientation={splitResize.isVertical ? "vertical" : "horizontal"}
-                  aria-label={$_("common.resizeSplitView")}
+                  aria-label={$t("common.resizeSplitView")}
                   aria-valuemin={Math.round(CONFIG.SPLIT.MIN_PERCENTAGE * 100)}
                   aria-valuemax={Math.round(CONFIG.SPLIT.MAX_PERCENTAGE * 100)}
                   aria-valuenow={Math.round(appContext.settings.splitPercentage * 100)}
@@ -332,7 +332,7 @@ function onPaneResizePointerDown(e: PointerEvent) {
         {:else}
           <div class="text-fg-muted flex flex-1 flex-col items-center justify-center select-none">
             <Logo class="mb-4 h-16 w-16 opacity-50 grayscale" />
-            <p class="text-ui">{$_("app.newFileHint")}</p>
+            <p class="text-ui">{$t("app.newFileHint")}</p>
           </div>
         {/if}
       </div>

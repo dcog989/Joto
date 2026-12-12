@@ -251,11 +251,7 @@ class FileWatcherService {
 
       if (dirtyTabs.length > 0) {
         const tabNames = dirtyTabs.map((t) => t.title).join(", ");
-        showToast(
-          "warning",
-          translate("fileOps.fileChangedOnDisk", { values: { tabs: tabNames } }),
-          CONFIG.UI.TOAST_DURATION_MS,
-        );
+        showToast("warning", translate("fileOps.fileChangedOnDisk", { tabs: tabNames }), CONFIG.UI.TOAST_DURATION_MS);
         // The disk baseline these tabs were checked against is now stale.
         for (const t of dirtyTabs) updateTransientState(t.id, { fileCheckPerformed: false });
       }
@@ -273,7 +269,7 @@ class FileWatcherService {
         const lastTime = this.lastToastTime.get(path) ?? 0;
         if (now - lastTime > TOAST_THROTTLE_MS) {
           const tabNames = cleanTabs.map((t) => t.title).join(", ");
-          showToast("info", translate("fileOps.loadedFromDisk", { values: { tabs: tabNames } }));
+          showToast("info", translate("fileOps.loadedFromDisk", { tabs: tabNames }));
           this.lastToastTime.set(path, now);
         }
       }

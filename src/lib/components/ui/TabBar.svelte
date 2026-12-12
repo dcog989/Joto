@@ -6,7 +6,6 @@ import Plus from "lucide-svelte/icons/plus";
 import { onDestroy, onMount, tick } from "svelte";
 import { flip } from "svelte/animate";
 import { fade } from "svelte/transition";
-import { _ } from "svelte-i18n";
 import { SortableController } from "$lib/actions/sortable.svelte";
 import { tooltip } from "$lib/actions/tooltip";
 import MruTabsPopup from "$lib/components/ui/MruTabsPopup.svelte";
@@ -15,6 +14,7 @@ import TabBarMenu from "$lib/components/ui/TabBarMenu.svelte";
 import TabButton from "$lib/components/ui/TabButton.svelte";
 import TabContextMenu from "$lib/components/ui/TabContextMenu.svelte";
 import TabDropdown from "$lib/components/ui/TabDropdown.svelte";
+import { t } from "$lib/i18n";
 import { editorMetrics } from "$lib/stores/editorMetrics.svelte";
 import type { EditorTab } from "$lib/stores/editorStore.svelte";
 import { createNewFile, pushToMru, reorderTabs } from "$lib/stores/editorStore.svelte";
@@ -203,7 +203,7 @@ $effect(() => {
   >
     <button
       type="button"
-      use:tooltip={$_("tabBar.switchTab")}
+      use:tooltip={$t("tabBar.switchTab")}
       aria-expanded={showDropdown}
       class="text-fg-muted hover-surface flex h-full items-center gap-1 text-ui"
       onclick={() => (showDropdown = !showDropdown)}
@@ -278,7 +278,7 @@ $effect(() => {
 
       <button
         type="button"
-        use:tooltip={`${$_("tabBar.newTab")}${shortcutManager.getShortcutDisplay("file.new") ? ` (${shortcutManager.getShortcutDisplay("file.new")})` : ""}`}
+        use:tooltip={`${$t("tabBar.newTab")}${shortcutManager.getShortcutDisplay("file.new") ? ` (${shortcutManager.getShortcutDisplay("file.new")})` : ""}`}
         class="btn-icon h-8 w-8 shrink-0"
         onclick={async () => {
           const newTabId = await createNewFile();
@@ -315,7 +315,7 @@ $effect(() => {
   <div class="flex h-full items-stretch border-l">
     <button
       type="button"
-      use:tooltip={`${$_("outline.title")}${shortcutManager.getShortcutDisplay("view.toggleOutline") ? ` (${shortcutManager.getShortcutDisplay("view.toggleOutline")})` : ""}`}
+      use:tooltip={`${$t("outline.title")}${shortcutManager.getShortcutDisplay("view.toggleOutline") ? ` (${shortcutManager.getShortcutDisplay("view.toggleOutline")})` : ""}`}
       class="btn-icon relative h-8 w-8 shrink-0"
       onclick={() => toggleOutline()}
     >
@@ -323,7 +323,7 @@ $effect(() => {
     </button>
     <button
       type="button"
-      use:tooltip={$_("tabBar.menu")}
+      use:tooltip={$t("tabBar.menu")}
       aria-expanded={showMenu}
       class="btn-icon relative h-8 w-8 shrink-0"
       onclick={() => (showMenu = !showMenu)}
