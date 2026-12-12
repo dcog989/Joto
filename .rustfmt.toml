@@ -1,4 +1,4 @@
-# Rustfmt Configuration for MarkdownRS
+# Rustfmt Configuration for Joto
 edition = "2024"
 
 # Width settings

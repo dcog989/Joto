@@ -25,7 +25,7 @@ apply() {
 
 apply package.json "s|\"version\": \"[0-9][0-9.]*\"|\"version\": \"$version\"|"
 apply src-tauri/Cargo.toml "s|^version = \".*\"|version = \"$version\"|"
-apply src-tauri/Cargo.lock "/^name = \"markdownrs\"/{n;s|^version = \".*\"|version = \"$version\"|}"
+apply src-tauri/Cargo.lock "/^name = \"joto\"/{n;s|^version = \".*\"|version = \"$version\"|}"
 apply PKGBUILD "s|^pkgver=.*|pkgver=$version|"
 if [[ -f .pkg/PKGBUILD ]]; then
   apply .pkg/PKGBUILD "s|^pkgver=.*|pkgver=$version|"

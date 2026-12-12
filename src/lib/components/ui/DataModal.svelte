@@ -33,7 +33,7 @@ async function exportBookmarks() {
     const bookmarks = await callBackend("get_all_bookmarks", {}, "Data:ExportBookmarks");
     if (!bookmarks) return;
     const path = await save({
-      defaultPath: "markdownrs-bookmarks.json",
+      defaultPath: "joto-bookmarks.json",
       filters: [{ name: $t("data.jsonFilter"), extensions: ["json"] }],
     });
     if (!path) return;
@@ -75,7 +75,7 @@ async function exportFileHistory() {
     const paths = await callBackend("get_file_history", {}, "Data:ExportFileHistory");
     if (!paths) return;
     const dest = await save({
-      defaultPath: "markdownrs-file-history.json",
+      defaultPath: "joto-file-history.json",
       filters: [{ name: $t("data.jsonFilter"), extensions: ["json"] }],
     });
     if (!dest) return;

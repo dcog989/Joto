@@ -53,7 +53,7 @@ pub fn collect(app_handle: &tauri::AppHandle) -> AppInfo {
     };
 
     AppInfo {
-        name: "MarkdownRS".to_string(),
+        name: "Joto".to_string(),
         version: env!("CARGO_PKG_VERSION").to_string(),
         install_path,
         data_path,

@@ -40,7 +40,7 @@ jobs:
           version="$(grep -m1 -oE '"version"[[:space:]]*:[[:space:]]*"[^"]*"' package.json | sed -E 's/.*"([^"]*)"$/\1/')"
           grep -q "^version = \"${version}\"" src-tauri/Cargo.toml
           awk -v want="version = \"${version}\"" '
-            /^name = "markdownrs"$/ { getline; if ($0 == want) found = 1 }
+            /^name = "joto"$/ { getline; if ($0 == want) found = 1 }
             END { exit !found }
           ' src-tauri/Cargo.lock
           grep -q "^pkgver=${version}$" PKGBUILD

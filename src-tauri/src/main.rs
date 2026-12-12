@@ -5,7 +5,6 @@ mod commands;
 mod db;
 mod export;
 mod markdown;
-mod migration;
 mod portable;
 mod state;
 mod themes;
@@ -33,8 +32,6 @@ fn main() {
             }
         }
     }
-
-    migration::migrate_data_dir_if_needed();
 
     #[cfg(target_os = "windows")]
     {

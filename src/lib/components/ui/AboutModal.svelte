@@ -30,15 +30,15 @@ let copyTimer: ReturnType<typeof setTimeout> | undefined;
 const LOG_LEVELS = ["trace", "debug", "info", "warn", "error", "off"] as const;
 const COPY_STATUS_RESET_MS = 2000;
 
-const WEBSITE = "https://dcog989.github.io/MarkdownRS/";
-const REPOSITORY = "https://github.com/dcog989/MarkdownRS";
+const WEBSITE = "https://dcog989.github.io/Joto/";
+const REPOSITORY = "https://github.com/dcog989/Joto";
 const RELEASES_PAGE = `${REPOSITORY}/releases`;
 const LATEST_RELEASE_PAGE = `${RELEASES_PAGE}/latest`;
 const BUG_REPORT_PAGE = `${REPOSITORY}/issues/new`;
-const LATEST_RELEASE_API = "https://api.github.com/repos/dcog989/MarkdownRS/releases/latest";
+const LATEST_RELEASE_API = "https://api.github.com/repos/dcog989/Joto/releases/latest";
 
 let appInfo = $state<AppInfo>({
-  name: "MarkdownRS",
+  name: "Joto",
   version: "...",
   install_path: "",
   data_path: "",
@@ -192,7 +192,7 @@ async function checkForUpdates() {
 
 <Modal bind:isOpen {onClose} {position} title={$t("about.title")}>
   <div class="text-ui flex flex-col items-center gap-3 p-6">
-    <img src="/logo.svg" alt={$t("app.logoAlt")} class="about-logo">
+    <img src="/logo.png" alt={$t("app.logoAlt")} class="about-logo">
     <div class="about-heading flex flex-col items-center">
       <h1 class="about-name text-fg-default text-center font-mono font-bold">{appInfo.name}</h1>
       <p class="about-tagline text-fg-muted">{$t("app.tagline")}</p>

@@ -5,7 +5,6 @@ pub mod paths;
 pub mod state;
 pub mod window;
 
-use crate::migration;
 use std::fs;
 use std::time::Instant;
 use tauri::Manager;
@@ -36,9 +35,6 @@ pub fn run(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 
     let phase = Instant::now();
     let paths = paths::resolve_app_paths(app_handle)?;
-    // Migration runs before the first read: an upgrade still keeps its
-    // settings in the old location until they are moved.
-    migration::migrate_to_config(&paths.local_dir, &paths.config_dir);
     // The window background and the log level both come from settings, so the
     // file is read once instead of once per consumer.
     let saved_settings = crate::utils::read_settings_toml(&paths.config_path).ok();

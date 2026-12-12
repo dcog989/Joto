@@ -10,7 +10,7 @@ fn get_exe_info() -> Result<(String, String), String> {
         .map(|s| s.to_string())
         .unwrap_or_else(|| {
             log::warn!("Could not determine exe filename from {:?}, using fallback", exe_path);
-            "markdownrs.exe".to_string()
+            "joto.exe".to_string()
         });
     Ok((exe_str, exe_name))
 }
@@ -49,8 +49,8 @@ pub fn set_context_menu() -> Result<(), String> {
     create_verb(
         &hkcu,
         r"Software\Classes\*\shell",
-        "MarkdownRS",
-        "Open with MarkdownRS",
+        "Joto",
+        "Open with Joto",
         &exe_str,
         &command,
     )?;
@@ -59,7 +59,7 @@ pub fn set_context_menu() -> Result<(), String> {
         let app_path = format!(r"Software\Classes\Applications\{}", exe_name);
         let (app_key, _) = hkcu.create_subkey(&app_path).map_err(|e| e.to_string())?;
 
-        if let Err(e) = app_key.set_value("FriendlyAppName", &"MarkdownRS") {
+        if let Err(e) = app_key.set_value("FriendlyAppName", &"Joto") {
             log::warn!("Failed to set FriendlyAppName: {}", e);
         }
 
@@ -95,7 +95,7 @@ pub fn set_context_menu() -> Result<(), String> {
             &hkcu,
             &format!(r"Software\Classes\{}", ext),
             "shell\\Edit",
-            "Edit with MarkdownRS",
+            "Edit with Joto",
             &exe_str,
             &command,
         )?;
@@ -120,7 +120,7 @@ pub fn remove_context_menu() -> Result<(), String> {
         }
     };
 
-    delete_with_tracking(r"Software\Classes\*\shell\MarkdownRS", "Classic context menu");
+    delete_with_tracking(r"Software\Classes\*\shell\Joto", "Classic context menu");
 
     let app_path = format!(r"Software\Classes\Applications\{}", exe_name);
     delete_with_tracking(&app_path, "Application registration");
@@ -138,7 +138,7 @@ pub fn remove_context_menu() -> Result<(), String> {
         }
     }
 
-    let critical_key = r"Software\Classes\*\shell\MarkdownRS";
+    let critical_key = r"Software\Classes\*\shell\Joto";
     let critical_removed = hkcu.open_subkey(critical_key).is_err();
 
     if !errors.is_empty() {
@@ -165,6 +165,6 @@ pub fn remove_context_menu() -> Result<(), String> {
 
 pub fn check_context_menu() -> bool {
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-    let path = r"Software\Classes\*\shell\MarkdownRS";
+    let path = r"Software\Classes\*\shell\Joto";
     hkcu.open_subkey(path).is_ok()
 }

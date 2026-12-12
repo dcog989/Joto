@@ -129,7 +129,7 @@ init:
 #----------------------------------------------------------------------
 # Install the built Arch package with pacman.
 install: build pack
-    sudo pacman -U --noconfirm ".pkg/MarkdownRS-$(sed -n 's/^pkgver=//p' PKGBUILD)-1-x86_64.pkg.tar.zst"
+    sudo pacman -U --noconfirm ".pkg/joto-$(sed -n 's/^pkgver=//p' PKGBUILD)-1-x86_64.pkg.tar.zst"
 
 #----------------------------------------------------------------------
 # Typos, Biome and Clippy lint.

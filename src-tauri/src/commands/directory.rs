@@ -181,7 +181,7 @@ mod tests {
 
     #[test]
     fn errors_on_missing_directory() {
-        let result = list_directory_sync("/nonexistent/markdownrs-xyz-404", false);
+        let result = list_directory_sync("/nonexistent/joto-xyz-404", false);
         assert!(result.is_err());
     }
 

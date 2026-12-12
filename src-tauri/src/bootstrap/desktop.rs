@@ -9,8 +9,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-const DESKTOP_FILE_NAME: &str = "markdownrs.desktop";
-const ICON_NAME: &str = "markdownrs";
+const DESKTOP_FILE_NAME: &str = "joto.desktop";
+const ICON_NAME: &str = "joto";
 const ICON_PNG: &[u8] = include_bytes!("../../icons/256x256.png");
 const MIME_TYPES: &str = "text/markdown;text/plain;";
 /// Made the default opener on first run. `text/plain` stays a supported type in
@@ -96,7 +96,7 @@ fn desktop_entry(appimage: &Path) -> String {
     format!(
         "[Desktop Entry]\n\
          Type=Application\n\
-         Name=MarkdownRS\n\
+         Name=Joto\n\
          Comment=Markdown editor\n\
          {}\n\
          Icon={}\n\
@@ -130,8 +130,8 @@ mod tests {
     #[test]
     fn plain_paths_are_not_quoted() {
         assert_eq!(
-            quote_exec("/home/user/Apps/MarkdownRS.AppImage"),
-            "/home/user/Apps/MarkdownRS.AppImage"
+            quote_exec("/home/user/Apps/Joto.AppImage"),
+            "/home/user/Apps/Joto.AppImage"
         );
     }
 
@@ -146,16 +146,16 @@ mod tests {
     #[test]
     fn percent_signs_are_escaped() {
         assert_eq!(
-            quote_exec("/home/user/100%/MarkdownRS.AppImage"),
-            "/home/user/100%%/MarkdownRS.AppImage"
+            quote_exec("/home/user/100%/Joto.AppImage"),
+            "/home/user/100%%/Joto.AppImage"
         );
     }
 
     #[test]
     fn desktop_entry_points_at_running_file() {
-        let entry = desktop_entry(Path::new("/opt/MarkdownRS_1.0.0.AppImage"));
-        assert!(entry.contains("Exec=/opt/MarkdownRS_1.0.0.AppImage %F\n"), "{}", entry);
-        assert!(entry.contains("Icon=markdownrs\n"), "{}", entry);
+        let entry = desktop_entry(Path::new("/opt/Joto_1.0.0.AppImage"));
+        assert!(entry.contains("Exec=/opt/Joto_1.0.0.AppImage %F\n"), "{}", entry);
+        assert!(entry.contains("Icon=joto\n"), "{}", entry);
         assert!(entry.contains("MimeType=text/markdown;text/plain;\n"), "{}", entry);
     }
 }

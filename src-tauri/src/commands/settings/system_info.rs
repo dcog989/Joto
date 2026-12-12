@@ -7,7 +7,7 @@ use std::path::Path;
 /// Hardware, OS and app details, one per line. Blocking: it may run `glxinfo`.
 pub fn summary() -> String {
     let mut lines = vec![format!(
-        "MarkdownRS {} ({})",
+        "Joto {} ({})",
         env!("CARGO_PKG_VERSION"),
         if cfg!(debug_assertions) {
             "debug"
@@ -34,7 +34,7 @@ pub async fn get_system_info() -> Result<String, String> {
         .map_err(|error| format!("system information task failed: {error}"))
 }
 
-/// Where MarkdownRS runs from, without publishing the user's home directory.
+/// Where Joto runs from, without publishing the user's home directory.
 /// shortcut: only the /usr prefix is checked; a package installed elsewhere
 /// reports as a local build.
 fn install_kind(exe: &Path) -> &'static str {

@@ -1,7 +1,7 @@
 {
-  "name": "markdownrs",
+  "name": "joto",
   "description": "The only Markdown editor you need.",
-  "version": "1.72.0",
+  "version": "1.73.0",
   "private": true,
   "packageManager": "bun@1.4.5",
   "type": "module",
@@ -45,7 +45,7 @@
     "text-case": "^1.2.11"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
+    "@biomejs/biome": "^2.6.11",
     "@sveltejs/adapter-static": "^4.0.1",
     "@sveltejs/kit": "^3.5.2",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",

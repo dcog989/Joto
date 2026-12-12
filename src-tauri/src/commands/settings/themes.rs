@@ -171,7 +171,7 @@ mod tests {
     use super::{default_css, is_plain_name, resolve_css};
 
     fn test_dir(suffix: &str) -> std::path::PathBuf {
-        std::env::temp_dir().join(format!("markdownrs-theme-test-{suffix}-{}", std::process::id()))
+        std::env::temp_dir().join(format!("joto-theme-test-{suffix}-{}", std::process::id()))
     }
 
     #[tokio::test]

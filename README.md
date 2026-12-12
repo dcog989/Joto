@@ -1,8 +1,8 @@
-# MarkdownRS
+# Joto
 
-![MarkdownRS logo](static/logo-48.svg) A feature-rich Markdown editor, focused on performance and minimal UI.
+![Joto logo](static/logo-48.png) A feature-rich Markdown editor, focused on performance, and a clean, minimal UI.
 
-[![License](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE) [![GitHub Issues](https://img.shields.io/github/issues/dcog989/MarkdownRS.svg)](https://github.com/dcog989/MarkdownRS/issues) [![GitHub Stars](https://img.shields.io/github/stars/dcog989/MarkdownRS.svg)](https://github.com/dcog989/MarkdownRS/stargazers)
+[![License](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE) [![GitHub Issues](https://img.shields.io/github/issues/dcog989/Joto.svg)](https://github.com/dcog989/Joto/issues) [![GitHub Stars](https://img.shields.io/github/stars/dcog989/Joto.svg)](https://github.com/dcog989/Joto/stargazers)
 
 ![screenshot 1](assets/screen-1.webp) ![screenshot 2](assets/screen-2.webp) ![screenshot 3](assets/screen-3.webp) ![screenshot 4](assets/screen-4.webp) ![screenshot 5](assets/screen-5.webp) ![screenshot 6](assets/screen-6.webp) ![screenshot 7](assets/screen-7.webp) ![screenshot 8](assets/screen-8.webp) ![screenshot 9](assets/screen-9.webp)
 
@@ -67,18 +67,18 @@
 
 ## Install
 
-Download [GitHub Latest Release](https://github.com/dcog989/MarkdownRS/releases/latest):
+Download [GitHub Latest Release](https://github.com/dcog989/Joto/releases/latest):
 
-| Platform        | Format         | Install                                                     |
-| --------------- | -------------- | ----------------------------------------------------------- |
-| Arch / CachyOS  | `.pkg.tar.zst` | `sudo pacman -U MarkdownRS-*.pkg.tar.zst`                   |
-| Debian / Ubuntu | `.deb`         | `sudo apt install ./MarkdownRS_*.deb`                       |
-| Fedora / RHEL   | `.rpm`         | `sudo dnf install ./MarkdownRS-*.rpm`                       |
-| Linux           | AppImage       | `chmod +x MarkdownRS_*.AppImage && ./MarkdownRS_*.AppImage` |
-| Windows         | NSIS `.exe`    | run the `.exe`                                              |
+| Platform        | Format         | Install                                         |
+| --------------- | -------------- | ----------------------------------------------- |
+| Arch / CachyOS  | `.pkg.tar.zst` | `sudo pacman -U joto-*.pkg.tar.zst`             |
+| Debian / Ubuntu | `.deb`         | `sudo apt install ./Joto_*.deb`                 |
+| Fedora / RHEL   | `.rpm`         | `sudo dnf install ./Joto-*.rpm`                 |
+| Linux           | AppImage       | `chmod +x Joto_*.AppImage && ./Joto_*.AppImage` |
+| Windows         | NSIS `.exe`    | run the `.exe`                                  |
 
 > [!NOTE]
-> Copy the AppImage to a permanent directory; the first run adds MarkdownRS to the application menu, and makes it the default Markdown handler.
+> Copy the AppImage to a permanent directory; the first run adds Joto to the application menu, and makes it the default Markdown handler.
 
 ---
 

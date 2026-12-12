@@ -1,11 +1,11 @@
 export const en = {
   app: {
-    name: "MarkdownRS",
-    loading: "Loading MarkdownRS…",
+    name: "Joto",
+    loading: "Loading Joto…",
     titleWithApp: "{name} — {app}",
     tagline: "The only Markdown editor you need.",
     quote: "I didn't get where I am today... without knowing a damned fine editor when I see one.",
-    logoAlt: "MarkdownRS Logo",
+    logoAlt: "Joto Logo",
     newFileHint: "Ctrl+N to create a new file",
     startupFailed: "Startup failed: {error}",
   },
@@ -248,7 +248,7 @@ export const en = {
     bookmarks: "Bookmarks",
     fileHistory: "File History",
     settings: "Settings",
-    about: "About MarkdownRS",
+    about: "About Joto",
   },
   tabContextMenu: {
     save: "Save",
@@ -446,7 +446,7 @@ export const en = {
     harperMemoryWarning: "This feature consumes ~150 MB memory.",
     harperEnabledTooltip: "Enable Harper grammar checking. Rules can be set in settings.toml [harperLinters].",
     contextMenuEnabled: "Context Menu Enabled",
-    contextMenuEnabledTooltip: "Enable 'Open with MarkdownRS' in Windows Explorer context menu.",
+    contextMenuEnabledTooltip: "Enable 'Open with Joto' in Windows Explorer context menu.",
     noTemplateSelected: "No template selected",
     spellcheckSettingsUpdated: "Spellcheck settings updated",
     spellcheckSettingsFailed: "Spellcheck settings updated, but the dictionaries could not be loaded",
@@ -467,7 +467,7 @@ export const en = {
     none: "No shortcuts available",
   },
   about: {
-    title: "About MarkdownRS",
+    title: "About Joto",
     version: "Version",
     checkForUpdates: "Check for updates",
     checking: "Checking…",
@@ -489,7 +489,7 @@ export const en = {
     website: "Website",
     releases: "Releases",
     reportBug: "Report a bug",
-    copyright: "MarkdownRS © since 2025. GPL-3.0 License.",
+    copyright: "Joto © since 2025. GPL-3.0 License.",
   },
   bookmarks: {
     title: "Bookmarks",

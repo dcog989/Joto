@@ -2,7 +2,7 @@
 
 ## Project Specifics
 
-- Name: MarkdownRS
+- Name: Joto
 - Description: Tauri + Svelte 5 + Rust desktop Markdown editor focused on performance and clean UI.
 - Tech: Tauri v2, Rust (edition 2024), Svelte 5 (runes), TypeScript 6, CodeMirror 6, comrak (Markdown), rusqlite (SQLite), Biome, Vitest, Lefthook, Cocogitto
 
@@ -56,7 +56,7 @@
 
 ### File System Access
 
-- Allowed: `/home/bubba/Projects/MarkdownRS` and all contained directories + files; `/tmp/*`
+- Allowed: `/home/bubba/Projects/Joto` and all contained directories + files; `/tmp/*`
 - Read-Only: `.env*`, `.git/`, `node_modules/`, `.assets/`, `.docs`
 - Disallowed: everything not listed in 'Allowed' unless user grants permission.
 - Require confirmation: adding/removing dependencies, any operation outside project root

@@ -9,7 +9,7 @@ import { marked } from "marked";
 const SITE_ROOT = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(SITE_ROOT, "..");
 const PUBLIC_DIR = join(SITE_ROOT, "public", "assets");
-const REPO_URL = "https://github.com/dcog989/MarkdownRS/blob/main";
+const REPO_URL = "https://github.com/dcog989/Joto/blob/main";
 const REPO_ASSET = /!\[([^\]]*)\]\((?:assets|static)\/([^)]+)\)/g;
 // A line made of nothing but images: the README's screenshot run.
 const SCREENSHOT_LINE = /^(?:\s*!\[[^\]]*\]\([^)]+\))+\s*$/m;
@@ -122,7 +122,7 @@ function carousel(screenshots) {
     )
     .join("\n              ");
 
-  return `<div class="carousel" data-carousel role="group" aria-roledescription="carousel" aria-label="MarkdownRS screenshots">
+  return `<div class="carousel" data-carousel role="group" aria-roledescription="carousel" aria-label="Joto screenshots">
             <div class="carousel__viewport">
               <div class="carousel__track">
               ${slides}
@@ -198,7 +198,7 @@ export function renderReadme() {
 export function readmePlugin() {
   let rendered = null;
   return {
-    name: "markdownrs-readme",
+    name: "joto-readme",
     // Write the images before Vite copies public/, otherwise the copies that
     // happen during transformIndexHtml are too late for the build output.
     buildStart() {

@@ -7,7 +7,7 @@ pub(super) struct TabColumn {
 
 /// Single source of truth for the tab schema shared by the `tabs` and
 /// `closed_tabs` tables. All SQL (CREATE, SELECT, INSERT, upsert) is generated
-/// from this list, so it must remain append-only.
+/// from this list; a change that is not additive needs an explicit migration.
 pub(super) const TAB_COLUMNS: &[TabColumn] = &[
     TabColumn {
         name: "id",
@@ -150,8 +150,7 @@ pub(super) fn tab_column_name(name: &str) -> &'static str {
         .unwrap_or_else(|| panic!("unknown tab column: {name}"))
 }
 
-/// Column DDL for `bookmarks`, shared by `CREATE TABLE` and the `STRICT`
-/// rebuild.
+/// Column DDL for `bookmarks`.
 pub(super) const BOOKMARK_COLUMNS_DDL: &str = "id TEXT PRIMARY KEY,
         path TEXT NOT NULL UNIQUE,
         title TEXT NOT NULL,
@@ -159,23 +158,9 @@ pub(super) const BOOKMARK_COLUMNS_DDL: &str = "id TEXT PRIMARY KEY,
         created TEXT NOT NULL,
         last_accessed TEXT";
 
-/// `bookmarks` columns as (name, declared type), in DDL order. The type drives
-/// the cast the `STRICT` rebuild applies to every copied value.
-pub(super) const BOOKMARK_COLUMNS: &[(&str, &str)] = &[
-    ("id", "TEXT"),
-    ("path", "TEXT"),
-    ("title", "TEXT"),
-    ("tags", "TEXT"),
-    ("created", "TEXT"),
-    ("last_accessed", "TEXT"),
-];
-
-/// Column DDL for `file_history`, shared by `CREATE TABLE` and the `STRICT`
-/// rebuild.
+/// Column DDL for `file_history`.
 pub(super) const FILE_HISTORY_COLUMNS_DDL: &str = "path TEXT PRIMARY KEY,
         last_opened TEXT NOT NULL";
-
-pub(super) const FILE_HISTORY_COLUMNS: &[(&str, &str)] = &[("path", "TEXT"), ("last_opened", "TEXT")];
 
 /// Rows kept in `file_history`; older entries are pruned after every insert.
 pub(super) const FILE_HISTORY_LIMIT: i32 = 999;

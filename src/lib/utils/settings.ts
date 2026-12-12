@@ -72,35 +72,6 @@ export function coerceSettingValue(value: unknown, fallback: unknown): unknown {
   return fallback;
 }
 
-const MIN_OPACITY = 0;
-const MAX_OPACITY = 100;
-const LEGACY_TRANSPARENT_FIND_PANEL_OPACITY = 15;
-
-function clampOpacity(value: number): number {
-  return Math.min(MAX_OPACITY, Math.max(MIN_OPACITY, value));
-}
-
-/**
- * Applies settings written by older versions to `target`. Transparency used to
- * be stored where opacity is now stored, so older files need the inverse
- * conversion. Exposed for tests; `initSettings` is the only caller.
- */
-export function applyLegacySettingMappings(saved: Record<string, unknown>, target: Record<string, unknown>): void {
-  if (saved.enableAutocomplete === false) {
-    target.autocompleteDelay = -1;
-  }
-  if (!Object.hasOwn(saved, "statusBarOpacity") && typeof saved.statusBarTransparency === "number") {
-    target.statusBarOpacity = clampOpacity(100 - saved.statusBarTransparency);
-  }
-  if (!Object.hasOwn(saved, "findPanelOpacity")) {
-    if (typeof saved.findPanelTransparency === "number") {
-      target.findPanelOpacity = clampOpacity(100 - saved.findPanelTransparency);
-    } else if (saved.findPanelTransparent === true) {
-      target.findPanelOpacity = LEGACY_TRANSPARENT_FIND_PANEL_OPACITY;
-    }
-  }
-}
-
 /** Returns false when the file could not be read, so callers must not write the
  *  defaults back over it. A missing file is a successful load and yields `{}`. */
 export async function initSettings(): Promise<boolean> {
@@ -141,13 +112,8 @@ export async function initSettings(): Promise<boolean> {
     settingsState.locale = SYSTEM_LOCALE;
   }
 
-  const legacy = saved as Record<string, unknown> | null;
-  if (legacy) {
-    applyLegacySettingMappings(legacy, settingsState as unknown as Record<string, unknown>);
-  }
-
   // Delivered with the settings so the first frame is already themed.
-  const startupThemeCss = legacy?.themeCss;
+  const startupThemeCss = (saved as Record<string, unknown> | null)?.themeCss;
   if (typeof startupThemeCss === "string" && startupThemeCss) {
     applyThemeCss(settingsState.activeTheme, startupThemeCss);
   }
