@@ -1,7 +1,7 @@
 {
   "name": "joto",
   "description": "The only Markdown editor you need.",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "packageManager": "bun@1.4.5",
   "type": "module",

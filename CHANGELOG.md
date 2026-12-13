@@ -3,6 +3,20 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v2.1.0 - 2026-12-13
+#### Features
+- (**filetree**) add an option to collapse sibling folders on expand - (061b14f) - dcog989
+- (**filetree**) make the collapse-all button toggle to expand one level - (420c098) - dcog989
+- (**settings**) add a font picker for the editor and preview font families - (8b36ed0) - dcog989
+- (**statusbar**) show selected line and character counts - (61ff44d) - dcog989
+#### Bug Fixes
+- (**editor**) keep line numbers visible across a rendered table - (a80fefc) - dcog989
+#### Miscellaneous Chores
+- update screenshots - (34394a0) - dcog989
+- updates - (be4f6be) - dcog989
+
+- - -
+
 ## v2.0.0 - 2026-12-12
 #### Features
 - (**db**) store tables as STRICT and run PRAGMA optimize - (355c751) - dcog989
