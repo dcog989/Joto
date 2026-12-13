@@ -10,12 +10,12 @@ import Files from "lucide-svelte/icons/files";
 import Regex from "lucide-svelte/icons/regex";
 import Replace from "lucide-svelte/icons/replace";
 import ReplaceAll from "lucide-svelte/icons/replace-all";
-import Search from "lucide-svelte/icons/search";
 import WholeWord from "lucide-svelte/icons/whole-word";
 import X from "lucide-svelte/icons/x";
 import { onMount, tick, untrack } from "svelte";
 import { tooltip } from "$lib/actions/tooltip";
 import Input from "$lib/components/ui/Input.svelte";
+import SearchInput from "$lib/components/ui/SearchInput.svelte";
 import { t } from "$lib/i18n";
 import { appContext } from "$lib/stores/state.svelte";
 import { showToast } from "$lib/stores/toastStore.svelte";
@@ -334,72 +334,69 @@ onMount(() => {
   >
     <div class="find-row flex items-center gap-2 px-2 py-1">
       <div class="find-field relative min-w-0 flex-1">
-        <Input
+        <SearchInput
           bind:ref={searchInputRef}
-          type="text"
           bind:value={searchState.findText}
           aria-label={$t("findReplace.find")}
+          placeholder={$t("findReplace.find")}
           class={searchState.regexError || (searchState.findText && !hasMatches && !searchPending)
             ? "border-danger"
             : ""}
-          style={`padding-right: 8rem; background-color: ${inputBackground}`}
+          inputStyle={`padding-right: 8rem; background-color: ${inputBackground}`}
           oninput={onInput}
           spellcheck="false"
-        />
-        {#if !searchState.findText}
-          <div
-            class="text-fg-muted pointer-events-none absolute inset-0 flex items-center gap-1.5 px-3 text-ui opacity-60"
-          >
-            <Search size={14} class="shrink-0" />
-            <span class="truncate">{$t("findReplace.find")}</span>
-          </div>
-        {/if}
-        <div class="absolute top-0 right-0 bottom-0 flex items-center gap-0.5 pr-1">
-          <button
-            type="button"
-            class="btn-icon h-7 w-7"
-            aria-pressed={searchState.matchCase}
-            aria-label={$t("findReplace.matchCase")}
-            onclick={toggleMatchCase}
-            use:tooltip={$t("findReplace.matchCase")}
-          >
-            <CaseSensitive size={16} />
-          </button>
-          <button
-            type="button"
-            class="btn-icon h-7 w-7"
-            aria-pressed={searchState.matchWholeWord}
-            aria-label={$t("findReplace.wholeWord")}
-            onclick={toggleWholeWord}
-            use:tooltip={$t("findReplace.wholeWord")}
-          >
-            <WholeWord size={16} />
-          </button>
-          <button
-            type="button"
-            class="btn-icon h-7 w-7"
-            aria-pressed={searchState.useRegex}
-            aria-label={$t("findReplace.regex")}
-            onclick={toggleRegex}
-            use:tooltip={$t("findReplace.regex")}
-          >
-            <Regex size={16} />
-          </button>
-          <button
-            type="button"
-            class="btn-icon h-7 w-7"
-            aria-pressed={searchScope === "all"}
-            aria-label={$t("findReplace.allOpenDocuments")}
-            onclick={toggleScope}
-            use:tooltip={searchScope === "all" ? $t("findReplace.allOpenDocuments") : $t("findReplace.currentDocument")}
-          >
-            {#if searchScope === "all"}
-              <Files size={16} />
-            {:else}
-              <File size={16} />
-            {/if}
-          </button>
-        </div>
+        >
+          {#snippet trailing()}
+            <div class="flex items-center gap-0.5">
+              <button
+                type="button"
+                class="btn-icon h-7 w-7"
+                aria-pressed={searchState.matchCase}
+                aria-label={$t("findReplace.matchCase")}
+                onclick={toggleMatchCase}
+                use:tooltip={$t("findReplace.matchCase")}
+              >
+                <CaseSensitive size={16} />
+              </button>
+              <button
+                type="button"
+                class="btn-icon h-7 w-7"
+                aria-pressed={searchState.matchWholeWord}
+                aria-label={$t("findReplace.wholeWord")}
+                onclick={toggleWholeWord}
+                use:tooltip={$t("findReplace.wholeWord")}
+              >
+                <WholeWord size={16} />
+              </button>
+              <button
+                type="button"
+                class="btn-icon h-7 w-7"
+                aria-pressed={searchState.useRegex}
+                aria-label={$t("findReplace.regex")}
+                onclick={toggleRegex}
+                use:tooltip={$t("findReplace.regex")}
+              >
+                <Regex size={16} />
+              </button>
+              <button
+                type="button"
+                class="btn-icon h-7 w-7"
+                aria-pressed={searchScope === "all"}
+                aria-label={$t("findReplace.allOpenDocuments")}
+                onclick={toggleScope}
+                use:tooltip={searchScope === "all"
+                  ? $t("findReplace.allOpenDocuments")
+                  : $t("findReplace.currentDocument")}
+              >
+                {#if searchScope === "all"}
+                  <Files size={16} />
+                {:else}
+                  <File size={16} />
+                {/if}
+              </button>
+            </div>
+          {/snippet}
+        </SearchInput>
       </div>
 
       <div class="text-fg-muted min-w-8 text-center text-ui whitespace-nowrap {hasMatches ? "" : "opacity-50"}">

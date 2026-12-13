@@ -1,9 +1,8 @@
 <script lang="ts">
 import ArrowLeft from "lucide-svelte/icons/arrow-left";
-import Search from "lucide-svelte/icons/search";
 import X from "lucide-svelte/icons/x";
 import type { Snippet } from "svelte";
-import Input from "$lib/components/ui/Input.svelte";
+import SearchInput from "$lib/components/ui/SearchInput.svelte";
 import { t } from "$lib/i18n";
 
 let {
@@ -42,15 +41,14 @@ let {
     <h2 class="text-lg text-fg-default font-semibold">{title}</h2>
   </div>
 
-  <div class="relative flex-1 min-w-0">
-    <Input {focusDelay} bind:ref={inputRef} bind:value={searchValue} type="text" class="h-7" onkeydown={onKeydown} />
-
-    {#if !searchValue}
-      <div class="pointer-events-none absolute inset-0 flex items-center px-2 text-fg-muted opacity-50">
-        <Search size={16} class="mx-2 shrink-0" />
-        <span class="truncate text-ui">{searchPlaceholder}</span>
-      </div>
-    {/if}
+  <div class="flex-1 min-w-0">
+    <SearchInput
+      {focusDelay}
+      bind:ref={inputRef}
+      bind:value={searchValue}
+      placeholder={searchPlaceholder}
+      onkeydown={onKeydown}
+    />
   </div>
 
   <div class="flex shrink-0 items-center gap-2">
