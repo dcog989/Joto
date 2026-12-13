@@ -4,6 +4,8 @@ export type EditorMetrics = {
   cursorCol: number;
   currentLineLength: number;
   currentWordIndex: number;
+  selectedLines: number;
+  selectedChars: number;
   gutterWidth: number;
 };
 
@@ -14,6 +16,8 @@ export const editorMetrics = $state({
   cursorCol: 1,
   currentLineLength: 0,
   currentWordIndex: 0,
+  selectedLines: 0,
+  selectedChars: 0,
   gutterWidth: 0,
 });
 
@@ -24,5 +28,7 @@ export function updateMetrics(metrics: Partial<EditorMetrics>) {
   if (metrics.cursorCol !== undefined) editorMetrics.cursorCol = metrics.cursorCol;
   if (metrics.currentLineLength !== undefined) editorMetrics.currentLineLength = metrics.currentLineLength;
   if (metrics.currentWordIndex !== undefined) editorMetrics.currentWordIndex = metrics.currentWordIndex;
+  if (metrics.selectedLines !== undefined) editorMetrics.selectedLines = metrics.selectedLines;
+  if (metrics.selectedChars !== undefined) editorMetrics.selectedChars = metrics.selectedChars;
   if (metrics.gutterWidth !== undefined) editorMetrics.gutterWidth = metrics.gutterWidth;
 }

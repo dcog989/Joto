@@ -7,6 +7,7 @@ import {
   countWords,
   detectLineEnding,
   formatNumber,
+  measureSelection,
 } from "./textMetrics";
 
 describe("countWords", () => {
@@ -46,6 +47,16 @@ describe("calculateCursorMetrics", () => {
       const metrics = calculateCursorMetrics(doc, offset, line);
       expect(metrics.currentWordIndex).toBe(countWords(doc.sliceString(0, offset)));
     }
+  });
+});
+
+describe("measureSelection", () => {
+  it("counts the lines and characters a selection covers", () => {
+    const doc = Text.of(["alpha", "beta", "gamma"]);
+
+    expect(measureSelection(doc, 0, 0)).toEqual({ selectedLines: 0, selectedChars: 0 });
+    expect(measureSelection(doc, 0, 3)).toEqual({ selectedLines: 1, selectedChars: 3 });
+    expect(measureSelection(doc, 2, doc.line(3).from + 2)).toEqual({ selectedLines: 3, selectedChars: 11 });
   });
 });
 

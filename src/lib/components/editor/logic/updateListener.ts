@@ -1,7 +1,7 @@
 import { EditorView } from "@codemirror/view";
 import type { EditorMetrics } from "$lib/stores/editorMetrics.svelte";
 import { CONFIG } from "$lib/utils/config";
-import { calculateCursorMetrics } from "$lib/utils/textMetrics";
+import { calculateCursorMetrics, measureSelection } from "$lib/utils/textMetrics";
 
 export function createUpdateListener(
   getCurrentTabId: () => string | undefined,
@@ -30,13 +30,15 @@ export function createUpdateListener(
         onSelectionChange(sel.anchor, sel.head);
       }
       const line = state.doc.lineAt(state.selection.main.head);
-      onMetricsChange(
-        calculateCursorMetrics(state.doc, state.selection.main.head, {
+      const selection = state.selection.main;
+      onMetricsChange({
+        ...calculateCursorMetrics(state.doc, selection.head, {
           number: line.number,
           from: line.from,
           text: line.text,
         }),
-      );
+        ...measureSelection(state.doc, selection.from, selection.to),
+      });
     }, CONFIG.EDITOR.METRICS_DEBOUNCE_MS);
   };
 

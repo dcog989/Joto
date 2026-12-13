@@ -39,7 +39,7 @@ import { pasteFromClipboard } from "$lib/utils/imagePaste";
 import { searchState, updateSearchEditor } from "$lib/utils/searchManager.svelte";
 import { spellcheckState } from "$lib/utils/spellcheck.svelte";
 import { spellCheckKeymap, triggerImmediateLint } from "$lib/utils/spellcheckExtension.svelte";
-import { calculateCursorMetrics } from "$lib/utils/textMetrics";
+import { calculateCursorMetrics, measureSelection } from "$lib/utils/textMetrics";
 
 let { tabId }: { tabId: string } = $props();
 
@@ -100,13 +100,15 @@ $effect(() => {
   setActiveEditorView(cmView);
   const head = cmView.state.selection.main.head;
   const line = cmView.state.doc.lineAt(head);
-  updateMetrics(
-    calculateCursorMetrics(cmView.state.doc, head, {
+  const selection = cmView.state.selection.main;
+  updateMetrics({
+    ...calculateCursorMetrics(cmView.state.doc, head, {
       number: line.number,
       from: line.from,
       text: line.text,
     }),
-  );
+    ...measureSelection(cmView.state.doc, selection.from, selection.to),
+  });
 });
 
 $effect(() => {

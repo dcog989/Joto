@@ -13,7 +13,7 @@ import { logger } from "$lib/utils/logger";
 import { scrollSync } from "$lib/utils/scrollSync.svelte";
 import { spellcheckState } from "$lib/utils/spellcheck.svelte";
 import { triggerImmediateLint } from "$lib/utils/spellcheckExtension.svelte";
-import { calculateCursorMetrics } from "$lib/utils/textMetrics";
+import { calculateCursorMetrics, measureSelection } from "$lib/utils/textMetrics";
 import type { AppEditorView } from "../../../../global";
 
 export class TabSyncManager {
@@ -124,9 +124,11 @@ export class TabSyncManager {
     const cursorStart = performance.now();
     const cursorPos = Math.min(storeTab.cursor.head, storeContent.length);
     const line = newState.doc.lineAt(cursorPos);
-    onMetricsChange(
-      calculateCursorMetrics(newState.doc, cursorPos, { number: line.number, from: line.from, text: line.text }),
-    );
+    const selection = newState.selection.main;
+    onMetricsChange({
+      ...calculateCursorMetrics(newState.doc, cursorPos, { number: line.number, from: line.from, text: line.text }),
+      ...measureSelection(newState.doc, selection.from, selection.to),
+    });
     const cursorMs = performance.now() - cursorStart;
 
     // Restore the scroll synchronously in the same task as `setState`, so the

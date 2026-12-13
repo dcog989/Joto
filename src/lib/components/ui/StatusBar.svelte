@@ -147,6 +147,21 @@ async function copyAllStats() {
       <div class="flex items-center gap-1" use:tooltip={$t("statusBar.fileSize")}>
         <span class="inline-block min-w-[7ch] text-right font-mono">{fileSizeDisplay}</span>
       </div>
+
+      {#if appContext.metrics.selectedChars > 0}
+        <span class="opacity-40">|</span>
+
+        <span class="inline-block whitespace-nowrap" use:tooltip={$t("statusBar.selectionStatsTooltip")}>
+          {#if appContext.metrics.selectedLines > 1}
+            {$t("statusBar.selectionStats", {
+              lines: appContext.metrics.selectedLines,
+              chars: appContext.metrics.selectedChars,
+            })}
+          {:else}
+            {$t("statusBar.selectionChars", { chars: appContext.metrics.selectedChars })}
+          {/if}
+        </span>
+      {/if}
     </div>
 
     <div class="status-text text-fg-muted pointer-events-auto flex shrink-0 items-center gap-2 group-hover:opacity-100">

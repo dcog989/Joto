@@ -8,6 +8,20 @@ export interface CursorMetrics {
   currentWordIndex: number;
 }
 
+export interface SelectionMetrics {
+  selectedLines: number;
+  selectedChars: number;
+}
+
+/** Lines and characters the selection covers, both zero when it is empty. */
+export function measureSelection(doc: Text, from: number, to: number): SelectionMetrics {
+  if (from === to) return { selectedLines: 0, selectedChars: 0 };
+  return {
+    selectedLines: doc.lineAt(to).number - doc.lineAt(from).number + 1,
+    selectedChars: to - from,
+  };
+}
+
 const segmenter = new Intl.Segmenter(undefined, { granularity: "word" });
 
 // Intl.Segmenter is dictionary-aware (ideographs, abbreviations) but ~10x slower

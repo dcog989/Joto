@@ -575,6 +575,10 @@ export const en = {
     markdownFileType: "Markdown file type",
     textFileType: "Text file type",
     copyAllStats: "Copy all document stats",
+    selectionStatsTooltip: "Selection",
+    selectionStats:
+      "{lines, plural, one {# line} other {# lines}}, {chars, plural, one {# character} other {# characters}}",
+    selectionChars: "{chars, plural, one {# character} other {# characters}}",
     ln: "Ln",
     col: "Col",
     char: "Char",
