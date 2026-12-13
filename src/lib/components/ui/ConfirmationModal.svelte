@@ -15,7 +15,7 @@ const buttons = $derived.by(() => {
 
 <Modal isOpen={appContext.ui.dialog.isOpen} onClose={() => resolveDialog("cancel")} zIndex={200} position="center">
   {#snippet header()}
-    <span class="text-fg-default text-lg font-semibold">{appContext.ui.dialog.options.title}</span>
+    <span class="modal-title">{appContext.ui.dialog.options.title}</span>
   {/snippet}
 
   <div class="text-fg-default whitespace-pre-line p-4 text-ui leading-relaxed">

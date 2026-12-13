@@ -160,7 +160,7 @@ $effect(() => {
         </div>
       {:else if title}
         <div class="ui-header flex items-center justify-between">
-          <span class="text-fg-default text-lg font-semibold">{title}</span>
+          <span class="modal-title">{title}</span>
           <button type="button" class="btn-icon" onclick={onClose} aria-label={$t("common.close")}>
             <X size={18} />
           </button>

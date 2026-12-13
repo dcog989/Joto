@@ -1,12 +1,11 @@
 <script lang="ts">
-import ArrowDown from "lucide-svelte/icons/arrow-down";
-import ArrowUp from "lucide-svelte/icons/arrow-up";
 import Zap from "lucide-svelte/icons/zap";
 import { tick } from "svelte";
 import type { Command } from "$lib/commands/commands";
 import { commandLabel } from "$lib/commands/helpers";
 import Modal from "$lib/components/ui/Modal.svelte";
 import ModalSearchHeader from "$lib/components/ui/ModalSearchHeader.svelte";
+import SortSelect from "$lib/components/ui/SortSelect.svelte";
 import type { MessageKey } from "$lib/i18n";
 import { t } from "$lib/i18n";
 import { recordCommandUsage, settingsState } from "$lib/stores/settingsState.svelte";
@@ -37,6 +36,8 @@ let filteredCommands = $derived(
 );
 
 let sortDirection = $derived(settingsState.commandPaletteSortDirections[settingsState.commandPaletteSort] ?? "asc");
+
+const sortOptions = $derived(SORT_MODES.map((mode) => ({ value: mode, label: $t(SORT_LABEL_KEYS[mode]) })));
 
 let flatOps = $derived(
   sortCommands(
@@ -121,25 +122,13 @@ function toggleSortDirection() {
       onClose={close}
     >
       {#snippet extraActions()}
-        <div class="flex shrink-0 items-center gap-1">
-          <select bind:value={settingsState.commandPaletteSort} class="w-auto" title={$t("commandPalette.sortBy")}>
-            {#each SORT_MODES as mode (mode)}
-              <option value={mode}>{$t(SORT_LABEL_KEYS[mode])}</option>
-            {/each}
-          </select>
-          <button
-            type="button"
-            onclick={toggleSortDirection}
-            class="btn-icon outline-none"
-            title={sortDirection === "asc" ? $t("common.sortAscending") : $t("common.sortDescending")}
-          >
-            {#if sortDirection === "asc"}
-              <ArrowUp size={16} />
-            {:else}
-              <ArrowDown size={16} />
-            {/if}
-          </button>
-        </div>
+        <SortSelect
+          bind:value={settingsState.commandPaletteSort}
+          options={sortOptions}
+          direction={sortDirection}
+          onToggleDirection={toggleSortDirection}
+          title={$t("commandPalette.sortBy")}
+        />
       {/snippet}
     </ModalSearchHeader>
   {/snippet}
@@ -178,7 +167,7 @@ function toggleSortDirection() {
         </div>
       {/each}
     {:else}
-      <div class="text-fg-muted px-4 py-8 text-center">
+      <div class="empty-state">
         <Zap size={48} class="mx-auto mb-2 opacity-30" />
         <div>{$t("commandPalette.noMatch")}</div>
       </div>

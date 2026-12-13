@@ -219,7 +219,7 @@ function updateSetting(setting: SettingDef, value: unknown) {
         {/each}
       </div>
     {:else}
-      <div class="text-fg-muted px-4 py-8 text-center">{$t("settings.noMatch")}</div>
+      <div class="empty-state">{$t("settings.noMatch")}</div>
     {/if}
   </div>
 </Modal>

@@ -127,7 +127,7 @@ async function saveConfig() {
         <ArrowLeft size={16} />
       </button>
       <Settings2 size={16} class="text-accent-secondary" />
-      <h2 class="text-fg-default text-lg font-semibold">{$t("rumdlConfig.title")}</h2>
+      <h2 class="modal-title">{$t("rumdlConfig.title")}</h2>
     </div>
     <button type="button" class="btn-icon outline-none" onclick={requestClose} aria-label={$t("common.close")}>
       <X size={16} />

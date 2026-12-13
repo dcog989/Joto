@@ -520,7 +520,7 @@ let contextMenuY = $state(0);
         </div>
       </div>
       {#if filterActive && !contentSearchActive && !treeViewStore.filterLoading && allRows.length <= 1}
-        <div class="text-fg-muted flex h-12 items-center justify-center px-4 text-center text-ui-sm">
+        <div class="empty-state-row">
           {$t("fileTree.noFilterMatch")}
         </div>
       {/if}

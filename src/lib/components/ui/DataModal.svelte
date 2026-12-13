@@ -226,7 +226,7 @@ const actions = $derived<Action[]>([
         <ArrowLeft size={16} />
       </button>
       <Database size={16} class="text-accent-secondary" />
-      <h2 class="text-fg-default text-lg font-semibold">{$t("data.title")}</h2>
+      <h2 class="modal-title">{$t("data.title")}</h2>
     </div>
     <button type="button" class="btn-icon outline-none" onclick={onClose} aria-label={$t("common.close")}>
       <X size={16} />

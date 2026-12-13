@@ -84,7 +84,7 @@ function insertEmoji(char: string) {
       {/each}
     </div>
   {:else if dataReady}
-    <div class="text-fg-muted px-4 py-8 text-center">
+    <div class="empty-state">
       <SmilePlus size={48} class="mx-auto mb-2 opacity-30" />
       <div>{$t("emojiPicker.noMatch")}</div>
     </div>

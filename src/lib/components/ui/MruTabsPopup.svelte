@@ -48,7 +48,7 @@ let mruTabs = $derived(
     <div class="flex items-center gap-2">
       <History size={16} class="text-accent-secondary" />
       <div class="flex items-baseline gap-2">
-        <h3 class="text-fg-default text-lg font-semibold">{$t("mruTabs.title")}</h3>
+        <h3 class="modal-title">{$t("mruTabs.title")}</h3>
         <p class="text-ui-sm text-fg-muted">- {$t("mruTabs.hint")}</p>
       </div>
     </div>

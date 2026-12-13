@@ -57,7 +57,7 @@ const ctx = new TabContextMenuLogic(tabId, onClose);
         {/if}
       </button>
 
-      <div class="bg-border-primary my-1 h-px"></div>
+      <div class="menu-separator"></div>
 
       <button type="button" class="text-ui menu-item" onclick={ctx.handlePin}>
         {#if ctx.isPinned}
@@ -85,7 +85,7 @@ const ctx = new TabContextMenuLogic(tabId, onClose);
         {/if}
       </button>
 
-      <div class="bg-border-primary my-1 h-px"></div>
+      <div class="menu-separator"></div>
     </div>
 
     <Submenu
@@ -111,7 +111,7 @@ const ctx = new TabContextMenuLogic(tabId, onClose);
       {/each}
     </Submenu>
 
-    <div class="bg-border-primary my-1 h-px" onmouseenter={() => (ctx.activeSubmenu = null)} role="none"></div>
+    <div class="menu-separator" onmouseenter={() => (ctx.activeSubmenu = null)} role="none"></div>
 
     <div onmouseenter={() => (ctx.activeSubmenu = null)} role="none">
       <button
@@ -131,7 +131,7 @@ const ctx = new TabContextMenuLogic(tabId, onClose);
         <ArrowRight size={14} class="opacity-70" /><span>{$t("tabContextMenu.moveToEnd")}</span>
       </button>
 
-      <div class="bg-border-primary my-1 h-px"></div>
+      <div class="menu-separator"></div>
 
       <button
         type="button"
@@ -175,7 +175,7 @@ const ctx = new TabContextMenuLogic(tabId, onClose);
       {/each}
     </Submenu>
 
-    <div class="bg-border-primary my-1 h-px" onmouseenter={() => (ctx.activeSubmenu = null)} role="none"></div>
+    <div class="menu-separator" onmouseenter={() => (ctx.activeSubmenu = null)} role="none"></div>
 
     <div onmouseenter={() => (ctx.activeSubmenu = null)} role="none">
       <button
@@ -225,7 +225,7 @@ const ctx = new TabContextMenuLogic(tabId, onClose);
     </Submenu>
 
     <div onmouseenter={() => (ctx.activeSubmenu = null)} role="none">
-      <div class="bg-border-primary my-1 h-px"></div>
+      <div class="menu-separator"></div>
 
       <button type="button" class="text-ui menu-item" onclick={ctx.handleRename}>
         <FilePen size={14} class="opacity-70" /><span>{$t("tabContextMenu.rename")}</span>
@@ -250,7 +250,7 @@ const ctx = new TabContextMenuLogic(tabId, onClose);
         <FolderSearch size={14} class="opacity-70" /><span>{$t("tabContextMenu.revealInFileManager")}</span>
       </button>
 
-      <div class="bg-border-primary my-1 h-px"></div>
+      <div class="menu-separator"></div>
 
       <button
         type="button"

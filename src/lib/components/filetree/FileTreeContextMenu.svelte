@@ -41,7 +41,7 @@ const ctx = new FileTreeContextMenuLogic(directory, entry, onClose);
     </button>
 
     {#if entry}
-      <div class="bg-border-primary my-1 h-px"></div>
+      <div class="menu-separator"></div>
       {#if !entry.is_dir}
         <button type="button" class="text-ui menu-item" onclick={ctx.handleOpen}>
           <FolderOpen size={14} class="opacity-70" />
@@ -61,7 +61,7 @@ const ctx = new FileTreeContextMenuLogic(directory, entry, onClose);
         <span class="flex-1">{$t("fileTree.revealInFileManager")}</span>
       </button>
 
-      <div class="bg-border-primary my-1 h-px"></div>
+      <div class="menu-separator"></div>
 
       <button type="button" class="text-ui text-danger menu-item" onclick={ctx.handleDelete}>
         <Trash2 size={14} class="opacity-70" />

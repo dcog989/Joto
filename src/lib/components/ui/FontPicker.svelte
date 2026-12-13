@@ -102,7 +102,7 @@ function select(family: string | undefined) {
           {/each}
         </div>
       {:else}
-        <div class="text-fg-muted px-4 py-8 text-center">{$t("settings.noFonts")}</div>
+        <div class="empty-state">{$t("settings.noFonts")}</div>
       {/if}
     {/if}
   </div>

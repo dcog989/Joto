@@ -82,7 +82,7 @@ function formatTitle(title: string): string {
         {/if}
       </button>
 
-      <div class="bg-border-primary my-1 h-px"></div>
+      <div class="menu-separator"></div>
 
       <button type="button" class="text-ui menu-item" disabled={!hasUnsavedTabs} onclick={handleSaveAll}>
         <Save size={14} class="opacity-70" /><span class="flex-1">{$t("tabBarContextMenu.saveAll")}</span>
@@ -91,7 +91,7 @@ function formatTitle(title: string): string {
         {/if}
       </button>
 
-      <div class="bg-border-primary my-1 h-px"></div>
+      <div class="menu-separator"></div>
     </div>
 
     <Submenu
@@ -136,7 +136,7 @@ function formatTitle(title: string): string {
       </button>
     </Submenu>
 
-    <div class="bg-border-primary my-1 h-px"></div>
+    <div class="menu-separator"></div>
 
     <button type="button" class="text-ui menu-item" disabled={!hasClosedTabs} onclick={handleReopenLastClosed}>
       <History size={14} class="opacity-70" /><span class="flex-1">{$t("tabContextMenu.reopenLastClosed")}</span>

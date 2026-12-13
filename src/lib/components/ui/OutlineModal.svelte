@@ -66,7 +66,7 @@ function select(heading: OutlineHeading | undefined) {
 
   <div class="text-ui flex flex-col gap-1 p-4">
     {#if filtered.length === 0}
-      <div class="text-fg-muted px-2 py-8 text-center">
+      <div class="empty-state">
         {headings.length === 0 ? $t("outline.empty") : $t("outline.noMatch")}
       </div>
     {:else}

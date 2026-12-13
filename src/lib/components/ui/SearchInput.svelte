@@ -37,7 +37,7 @@ const fieldStyle = $derived(`padding-left: 1.75rem${inputStyle ? `; ${inputStyle
       <Search size={14} />
     {/if}
   </span>
-  <Input bind:ref bind:value type="text" class="h-7 {className}" {focusDelay} style={fieldStyle} {...rest} />
+  <Input bind:ref bind:value type="text" class={className} {focusDelay} style={fieldStyle} {...rest} />
   <div class="search-input-actions">
     {#if clearLabel && value}
       <button

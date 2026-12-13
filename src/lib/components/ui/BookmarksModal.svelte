@@ -381,9 +381,9 @@ function handleKeydown(e: KeyboardEvent) {
         </div>
       {/each}
     {:else if searchQuery}
-      <div class="text-fg-muted px-4 py-8 text-center">{$t("bookmarks.noMatch")}</div>
+      <div class="empty-state">{$t("bookmarks.noMatch")}</div>
     {:else if appContext.bookmarks.bookmarks.length === 0}
-      <div class="text-fg-muted px-4 py-8 text-center">
+      <div class="empty-state">
         <Bookmark size={48} class="mx-auto mb-2 opacity-30" />
         <div class="mb-1">{$t("bookmarks.none")}</div>
         <div class="text-ui-sm opacity-70">

@@ -257,7 +257,7 @@ async function handleSendToBrowser() {
         {/snippet}
         {#each ops as op, i (i)}
           {#if op.divider}
-            <div class="bg-border-primary my-1 h-px"></div>
+            <div class="menu-separator"></div>
           {:else}
             {@const id = op.id}
             <button type="button" class="text-ui menu-item" onclick={() => handleOp(id)}>
@@ -289,7 +289,7 @@ async function handleSendToBrowser() {
           </button>
         {/each}
         {#if canAddSingle}
-          <div class="bg-border-primary my-1 h-px"></div>
+          <div class="menu-separator"></div>
           <button
             type="button"
             class="text-ui menu-item"
@@ -309,7 +309,7 @@ async function handleSendToBrowser() {
           </button>
         {/if}
       {/if}
-      <div class="bg-border-primary my-1 h-px"></div>
+      <div class="menu-separator"></div>
     {/if}
 
     <div onmouseenter={() => (activeSubmenu = null)} role="none">
@@ -350,7 +350,7 @@ async function handleSendToBrowser() {
       </button>
     </div>
 
-    <div class="bg-border-primary my-1 h-px"></div>
+    <div class="menu-separator"></div>
 
     <button type="button" class="text-ui menu-item" onclick={() => handleOp("format-document")}>
       <WandSparkles size={14} />
@@ -363,7 +363,7 @@ async function handleSendToBrowser() {
     </button>
 
     {#if selectedText}
-      <div class="bg-border-primary my-1 h-px"></div>
+      <div class="menu-separator"></div>
       {@render opSubmenu(CaseSensitive, $t("editorContextMenu.changeCase"), "case", caseOps)}
       {@render opSubmenu(Hash, $t("editorContextMenu.markup"), "markup", markupOps)}
       {@render opSubmenu(TextAlignStart, $t("editorContextMenu.spacing"), "spacing", spacingOps)}
@@ -371,7 +371,7 @@ async function handleSendToBrowser() {
       {@render opSubmenu(ArrowUpDown, $t("editorContextMenu.sortLines"), "sort", sortOps)}
     {/if}
 
-    <div class="bg-border-primary my-1 h-px"></div>
+    <div class="menu-separator"></div>
 
     <button type="button" class="text-ui menu-item" onclick={() => handleOp("generate-toc")}>
       <List size={14} />
@@ -382,7 +382,7 @@ async function handleSendToBrowser() {
     </button>
 
     {#if selectedText}
-      <div class="bg-border-primary my-1 h-px"></div>
+      <div class="menu-separator"></div>
       <button type="button" class="text-ui menu-item" onclick={handleSendToBrowser}>
         <Search size={14} />
         <span>{$t("editorContextMenu.sendToBrowser")}</span>

@@ -75,7 +75,7 @@ function segments(text: string): { value: string; hit: boolean }[] {
   {/each}
 
   {#if !contentSearchStore.loading && contentSearchStore.matches.length === 0}
-    <div class="text-fg-muted flex h-12 items-center justify-center px-4 text-center text-ui-sm">
+    <div class="empty-state-row">
       {$t("fileTree.noContentMatch")}
     </div>
   {/if}

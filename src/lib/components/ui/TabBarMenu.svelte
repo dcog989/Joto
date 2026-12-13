@@ -136,7 +136,7 @@ function onMenuKeydown(event: KeyboardEvent) {
       ><span class="ml-auto text-ui-sm opacity-40">{shortcuts.fileHistory}</span>
     </button>
 
-    <div class="bg-border-primary my-1 h-px"></div>
+    <div class="menu-separator"></div>
 
     <button
       type="button"
@@ -201,7 +201,7 @@ function onMenuKeydown(event: KeyboardEvent) {
       ><span class="ml-auto text-ui-sm opacity-40">{shortcuts.writerMode}</span>
     </button>
 
-    <div class="bg-border-primary my-1 h-px"></div>
+    <div class="menu-separator"></div>
 
     <button
       type="button"

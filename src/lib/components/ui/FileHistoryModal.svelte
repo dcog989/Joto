@@ -147,9 +147,9 @@ function toggleSortDirection() {
         </div>
       {/each}
     {:else if searchQuery.length > 0}
-      <div class="text-fg-muted px-4 py-8 text-center">{$t("fileHistory.noMatch")}</div>
+      <div class="empty-state">{$t("fileHistory.noMatch")}</div>
     {:else}
-      <div class="text-fg-muted px-4 py-8 text-center">
+      <div class="empty-state">
         <Clock size={48} class="mx-auto mb-2 opacity-30" />
         <div class="mb-1">{$t("fileHistory.none")}</div>
         <div class="text-ui-sm opacity-70">{$t("fileHistory.helper")}</div>

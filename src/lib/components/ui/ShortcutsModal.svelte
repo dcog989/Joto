@@ -268,11 +268,11 @@ const flatShortcuts = $derived(categories.flatMap(([, defs]) => defs));
           </div>
         {/each}
       {:else if searchQuery.length >= 1}
-        <div class="text-fg-muted px-4 py-8 text-center">
+        <div class="empty-state">
           {$t("shortcuts.noMatch")}
         </div>
       {:else}
-        <div class="text-fg-muted px-4 py-8 text-center">
+        <div class="empty-state">
           <Keyboard size={48} class="mx-auto mb-2 opacity-30" />
           <div>{$t("shortcuts.none")}</div>
         </div>
