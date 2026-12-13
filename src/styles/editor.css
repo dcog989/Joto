@@ -326,6 +326,22 @@
   display: block;
 }
 
+.cm-lineNumber-number {
+  position: relative;
+  display: block;
+}
+
+/* A rendered table collapses its source lines into one line block. The marker
+   fills the block and flexbox spreads the collapsed line numbers down its
+   height, so the gutter keeps counting instead of skipping past the table. */
+.cm-lineNumber-stack {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
 /* Soft-wrapped lines show a corner-down-right icon on each continuation row,
    aligned under the line number. */
 .cm-wrap-indicator {

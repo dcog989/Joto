@@ -72,12 +72,43 @@ function measureWrapRows(view: EditorView, line: BlockInfo): WrapRows | null {
   }
 }
 
+/** A source line collapsed into a multi-line widget, with its change highlight. */
+interface HiddenLine {
+  lineNo: number;
+  alpha: number;
+  deletionAlpha: number;
+}
+
+/** Builds one number in the gutter, with its recent-change highlight. */
+function lineNumberElement(lineNo: number, alpha: number, deletionAlpha: number): HTMLSpanElement {
+  const span = document.createElement("span");
+  span.className = "cm-lineNumber-number";
+  span.textContent = String(lineNo);
+
+  if (alpha > 0) {
+    span.classList.add("cm-lineNumber-changed");
+    span.style.setProperty("--line-alpha", String(alpha));
+    const shadowAlpha = Math.round(alpha * 40);
+    span.style.setProperty("--line-shadow-alpha", String(shadowAlpha));
+  }
+
+  if (deletionAlpha > 0) {
+    const delMarker = document.createElement("div");
+    delMarker.className = "cm-deletion-marker";
+    delMarker.style.setProperty("--deletion-alpha", String(deletionAlpha));
+    span.appendChild(delMarker);
+  }
+
+  return span;
+}
+
 class LineNumberMarker extends GutterMarker {
   constructor(
     private lineNo: number,
     private alpha: number,
     private deletionAlpha: number,
     private wrap: WrapRows | null = null,
+    private hidden: readonly HiddenLine[] = [],
   ) {
     super();
   }
@@ -85,20 +116,16 @@ class LineNumberMarker extends GutterMarker {
   toDOM() {
     const span = document.createElement("span");
     span.className = "cm-lineNumber-marker";
-    span.textContent = String(this.lineNo);
+    span.appendChild(lineNumberElement(this.lineNo, this.alpha, this.deletionAlpha));
 
-    if (this.alpha > 0) {
-      span.classList.add("cm-lineNumber-changed");
-      span.style.setProperty("--line-alpha", String(this.alpha));
-      const shadowAlpha = Math.round(this.alpha * 40);
-      span.style.setProperty("--line-shadow-alpha", String(shadowAlpha));
-    }
-
-    if (this.deletionAlpha > 0) {
-      const delMarker = document.createElement("div");
-      delMarker.className = "cm-deletion-marker";
-      delMarker.style.setProperty("--deletion-alpha", String(this.deletionAlpha));
-      span.appendChild(delMarker);
+    // A rendered table replaces all its source lines with one line block, so the
+    // lines it hides have no gutter element. Stack their numbers in this marker;
+    // the stack's flexbox spreads them over the table's height.
+    if (this.hidden.length > 0) {
+      span.classList.add("cm-lineNumber-stack");
+      for (const line of this.hidden) {
+        span.appendChild(lineNumberElement(line.lineNo, line.alpha, line.deletionAlpha));
+      }
     }
 
     const wrap = this.wrap;
@@ -122,7 +149,16 @@ class LineNumberMarker extends GutterMarker {
       Math.abs(this.alpha - other.alpha) < 0.01 &&
       Math.abs(this.deletionAlpha - other.deletionAlpha) < 0.01 &&
       this.wrap?.count === other.wrap?.count &&
-      Math.abs((this.wrap?.height ?? 0) - (other.wrap?.height ?? 0)) < 0.5
+      Math.abs((this.wrap?.height ?? 0) - (other.wrap?.height ?? 0)) < 0.5 &&
+      this.hidden.length === other.hidden.length &&
+      this.hidden.every((line, index) => {
+        const otherLine = other.hidden[index];
+        return (
+          line.lineNo === otherLine.lineNo &&
+          Math.abs(line.alpha - otherLine.alpha) < 0.01 &&
+          Math.abs(line.deletionAlpha - otherLine.deletionAlpha) < 0.01
+        );
+      })
     );
   }
 }
@@ -253,24 +289,36 @@ export function createRecentChangesHighlighter(
     gutter({
       class: "cm-lineNumbers",
       lineMarker(view, line) {
-        const lineNo = view.state.doc.lineAt(line.from).number;
-        let alpha = 0;
-        let deletionAlpha = 0;
+        const { doc } = view.state;
+        const lineNo = doc.lineAt(line.from).number;
 
-        if (tracker) {
-          alpha = tracker.getLineAlpha(
-            lineNo,
-            appContext.settings.recentChangesTimespan,
-            appContext.settings.recentChangesCount,
-          );
-          deletionAlpha = tracker.getDeletionAlpha(
-            lineNo,
-            appContext.settings.recentChangesTimespan,
-            appContext.settings.recentChangesCount,
-          );
+        const highlight = (n: number) => {
+          if (!tracker) return { alpha: 0, deletionAlpha: 0 };
+          return {
+            alpha: tracker.getLineAlpha(
+              n,
+              appContext.settings.recentChangesTimespan,
+              appContext.settings.recentChangesCount,
+            ),
+            deletionAlpha: tracker.getDeletionAlpha(
+              n,
+              appContext.settings.recentChangesTimespan,
+              appContext.settings.recentChangesCount,
+            ),
+          };
+        };
+
+        const { alpha, deletionAlpha } = highlight(lineNo);
+
+        // A block that spans several source lines is a multi-line widget (a
+        // rendered table); the lines it collapses have no line block of their own.
+        const lastLineNo = doc.lineAt(line.to).number;
+        const hidden: HiddenLine[] = [];
+        for (let n = lineNo + 1; n <= lastLineNo; n++) {
+          hidden.push({ lineNo: n, ...highlight(n) });
         }
 
-        return new LineNumberMarker(lineNo, alpha, deletionAlpha, measureWrapRows(view, line));
+        return new LineNumberMarker(lineNo, alpha, deletionAlpha, measureWrapRows(view, line), hidden);
       },
       initialSpacer: (view) => new LineNumberMarker(Math.max(view.state.doc.lines, MIN_GUTTER_WIDTH_LINES), 0, 0),
       updateSpacer: (spacer, update) => {
