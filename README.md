@@ -4,7 +4,7 @@
 
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE) [![GitHub Issues](https://img.shields.io/github/issues/dcog989/Joto.svg)](https://github.com/dcog989/Joto/issues) [![GitHub Stars](https://img.shields.io/github/stars/dcog989/Joto.svg)](https://github.com/dcog989/Joto/stargazers)
 
-![screenshot 1](assets/screen-1.webp) ![screenshot 2](assets/screen-2.webp) ![screenshot 3](assets/screen-3.webp) ![screenshot 4](assets/screen-4.webp) ![screenshot 5](assets/screen-5.webp) ![screenshot 6](assets/screen-6.webp) ![screenshot 7](assets/screen-7.webp) ![screenshot 8](assets/screen-8.webp) ![screenshot 9](assets/screen-9.webp)
+![screenshot 1](assets/screen-1.webp) ![screenshot 2](assets/screen-2.webp) ![screenshot 3](assets/screen-3.webp) ![screenshot 4](assets/screen-4.webp) ![screenshot 5](assets/screen-5.webp) ![screenshot 6](assets/screen-6.webp) ![screenshot 7](assets/screen-7.webp)
 
 ## Features
 
