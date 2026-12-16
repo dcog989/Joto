@@ -20,17 +20,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
-    name: Deploy website
+  build:
+    name: Build website
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     permissions:
       contents: read # checkout needs it
-      pages: write # upload and deploy Pages artifacts need it
-      id-token: write # deploy-pages OIDC needs it
+      pages: write # upload-pages-artifact publishes to Pages
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -60,6 +56,38 @@ jobs:
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
         with:
           path: website/dist
+
+  deploy:
+    name: Deploy website
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      actions: read # list workflow artifacts before deploying
+      pages: write # deploy-pages publishes to Pages
+      id-token: write # deploy-pages OIDC needs it
+    steps:
+      # upload-pages-artifact can finalize before the artifacts API lists it;
+      # polling avoids deploy-pages seeing zero artifacts.
+      - name: Wait for Pages artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          attempt=0
+          while [ "$attempt" -lt 15 ]; do
+            attempt=$((attempt + 1))
+            count="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts" \
+              --jq '[.artifacts[] | select(.name == "github-pages")] | length')"
+            if [ "$count" -eq 1 ]; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "expected exactly one github-pages artifact" >&2
+          exit 1
 
       - name: Deploy to GitHub Pages
         id: deployment
