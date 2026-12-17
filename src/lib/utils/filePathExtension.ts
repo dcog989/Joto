@@ -1,3 +1,4 @@
+import { syntaxTree } from "@codemirror/language";
 import type { Extension } from "@codemirror/state";
 import {
   Decoration,
@@ -100,7 +101,12 @@ const pathMatcher = new MatchDecorator({
     const isUrl = raw.startsWith("http://") || raw.startsWith("https://") || raw.startsWith("www.");
     if (isUrl) {
       const clean = stripTrailingPunctuation(raw);
-      if (clean.length > 0) add(from, from + clean.length, urlMark);
+      if (clean.length === 0) return;
+      // Markdown's syntax tree already tags URL nodes; decorating them again
+      // nests two .cm-url spans for one URL.
+      const urlNode = syntaxTree(view.state).resolveInner(from + 1, 1);
+      if (urlNode.name === "URL" && urlNode.from <= from) return;
+      add(from, from + clean.length, urlMark);
       return;
     }
 
