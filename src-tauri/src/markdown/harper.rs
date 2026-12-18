@@ -169,3 +169,82 @@ fn rebuild_cached_group_if_needed(overrides: &HashMap<String, bool>) {
         _ => {},
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use harper_core::Span;
+
+    #[test]
+    fn line_index_maps_lines_and_unicode_scalars() {
+        let index = LineIndex::new("a😀\nb");
+        assert_eq!(index.position_of(0), (1, 1));
+        assert_eq!(index.position_of(2), (1, 3));
+        assert_eq!(index.position_of(3), (2, 1));
+    }
+
+    #[test]
+    fn spellcheck_stays_disabled_and_unknown_overrides_are_ignored() {
+        let base = build_config(&HashMap::new());
+        let mut with_spellcheck = HashMap::new();
+        with_spellcheck.insert("SpellCheck".to_string(), true);
+        let spellcheck = build_config(&with_spellcheck);
+        assert!(!spellcheck.is_rule_enabled("SpellCheck"));
+        assert_ne!(base, FlatConfig::new_curated());
+
+        let mut unknown = HashMap::new();
+        unknown.insert("NotARealRule".to_string(), true);
+        assert_eq!(base, build_config(&unknown));
+    }
+
+    #[test]
+    fn grammar_cache_tracks_requested_overrides() {
+        let mut first = HashMap::new();
+        first.insert("NotARealRule".to_string(), true);
+        let _ = lint_grammar("This is a test.", &first);
+        assert_eq!(
+            CACHE.lock_or_recover().as_ref().map(|cached| cached.overrides.clone()),
+            Some(first)
+        );
+
+        let mut second = HashMap::new();
+        second.insert("NotARealRule".to_string(), false);
+        let _ = lint_grammar("This is a test.", &second);
+        assert_eq!(
+            CACHE.lock_or_recover().as_ref().map(|cached| cached.overrides.clone()),
+            Some(second)
+        );
+    }
+
+    #[test]
+    fn map_lint_maps_span_columns_and_severity_boundary() {
+        let index = LineIndex::new("one\nthree");
+        let mut lint = Lint {
+            span: Span::new(4, 9),
+            message: "message".to_string(),
+            priority: WARNING_PRIORITY_BOUND,
+            ..Default::default()
+        };
+        let diagnostic = map_lint(&index, "Rule", &lint).expect("diagnostic");
+        assert_eq!(
+            (
+                diagnostic.line,
+                diagnostic.column,
+                diagnostic.end_line,
+                diagnostic.end_column
+            ),
+            (2, 1, 2, 6)
+        );
+        assert_eq!(diagnostic.severity, SEVERITY_WARNING);
+        assert_eq!(diagnostic.source, LINT_SOURCE_HARPER);
+
+        lint.priority = WARNING_PRIORITY_BOUND + 1;
+        assert_eq!(
+            map_lint(&index, "Rule", &lint).expect("diagnostic").severity,
+            SEVERITY_INFO
+        );
+
+        lint.span = Span::new(5, 5);
+        assert!(map_lint(&index, "Rule", &lint).is_none());
+    }
+}
