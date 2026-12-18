@@ -143,6 +143,7 @@ export function createAppInit() {
       if (editorStore.sessionDirty) await persistSession();
       if (settingsReady) await saveSettingsNow();
     } finally {
+      await logger.flush();
       await getCurrentWindow().destroy();
     }
   }

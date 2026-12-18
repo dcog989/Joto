@@ -110,7 +110,11 @@ export async function callBackendSafe<K extends CommandName>(
   } catch (err) {
     // Custom error handler if provided
     if (options.onError) {
-      await options.onError(err);
+      try {
+        await options.onError(err);
+      } catch (callbackErr) {
+        logger.app.error("ErrorHandlerFailed", { error: String(callbackErr) });
+      }
     }
 
     // Handle with AppError by default

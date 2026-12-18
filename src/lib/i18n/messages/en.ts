@@ -741,6 +741,7 @@ export const en = {
     generic: "An error occurred",
     failedToLoadTheme: "Failed to load theme “{theme}”",
     failedToGetAppInfo: "Failed to get app info",
+    failedToOpenLink: "Could not open link in the browser",
   },
   dictionary: {
     placeholder: "Select dictionaries",

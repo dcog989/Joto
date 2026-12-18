@@ -1,4 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
+import { translate } from "$lib/i18n";
+import { AppError } from "./errorHandling";
 
 /**
  * Open a URL in the user's browser.
@@ -8,5 +10,11 @@ import { invoke } from "@tauri-apps/api/core";
  * opens it unfocused.
  */
 export async function openExternalUrl(url: string): Promise<void> {
-  await invoke("open_external_url", { url });
+  try {
+    await invoke("open_external_url", { url });
+  } catch (err) {
+    AppError.handle("UI:ExternalLink", err, {
+      userMessage: translate("error.failedToOpenLink"),
+    });
+  }
 }

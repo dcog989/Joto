@@ -27,7 +27,7 @@ interface LogMetadata {
   [key: string]: string | number | boolean | undefined | null;
 }
 
-class Logger {
+export class Logger {
   private buffer: { level: LogLevel; message: string }[] = [];
   private flushTimer: number | null = null;
   private readonly MAX_BUFFER_SIZE = 50;
@@ -35,11 +35,15 @@ class Logger {
   // Startup logs bypass the buffer so their timestamps and cross-process
   // ordering are real; AppLifecycle enables batching once the app is ready.
   private batching = false;
-  private immediateQueue: Promise<void> = Promise.resolve();
+  // Every backend send goes through this chain so ordered flushes cannot
+  // overtake startup logs or another flush.
+  private sendQueue: Promise<void> = Promise.resolve();
 
   constructor() {
     if (typeof window !== "undefined") {
-      window.addEventListener("beforeunload", () => this.flush());
+      window.addEventListener("beforeunload", () => {
+        void this.flush();
+      });
     }
   }
 
@@ -82,7 +86,7 @@ class Logger {
     // Buffer for Backend Logger
     if (!this.batching) {
       // Chained so immediate logs keep their emission order.
-      this.immediateQueue = this.immediateQueue.then(() => logToBackend(level, message));
+      this.sendQueue = this.sendQueue.then(() => logToBackend(level, message));
       return;
     }
 
@@ -93,35 +97,37 @@ class Logger {
     if (level === "error" || this.buffer.length >= this.MAX_BUFFER_SIZE) {
       void this.flush();
     } else if (!this.flushTimer) {
-      this.flushTimer = window.setTimeout(() => this.flush(), this.FLUSH_INTERVAL_MS);
+      this.flushTimer = window.setTimeout(() => {
+        void this.flush();
+      }, this.FLUSH_INTERVAL_MS);
     }
   }
 
-  private async flush(): Promise<void> {
-    if (this.flushTimer) {
+  /** Sends buffered entries in emission order after earlier writes. Safe to await. */
+  flush(): Promise<void> {
+    if (this.flushTimer !== null) {
       clearTimeout(this.flushTimer);
       this.flushTimer = null;
     }
 
-    if (this.buffer.length === 0) return;
+    if (this.buffer.length === 0) return this.sendQueue;
 
-    const currentBuffer = [...this.buffer];
+    const currentBuffer = this.buffer;
     this.buffer = [];
-
-    // Group by level to send combined messages per level
-    const grouped = currentBuffer.reduce(
-      (acc, { level, message }) => {
-        if (!acc[level]) acc[level] = [];
-        acc[level].push(message);
-        return acc;
-      },
-      {} as Record<LogLevel, string[]>,
-    );
-
-    for (const [level, messages] of Object.entries(grouped)) {
-      const combined = messages.join("\n");
-      await logToBackend(level as LogLevel, combined);
-    }
+    this.sendQueue = this.sendQueue.then(async () => {
+      // Coalesce only adjacent entries of the same level so interleaved
+      // levels are never reordered.
+      for (let i = 0; i < currentBuffer.length; ) {
+        const { level } = currentBuffer[i];
+        const messages: string[] = [];
+        while (i < currentBuffer.length && currentBuffer[i].level === level) {
+          messages.push(currentBuffer[i].message);
+          i++;
+        }
+        await logToBackend(level, messages.join("\n"));
+      }
+    });
+    return this.sendQueue;
   }
 
   private ns(name: string) {

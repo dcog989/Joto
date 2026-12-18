@@ -36,4 +36,13 @@ describe("AppError friendly messages", () => {
   it("does not treat an unrelated 'not found' as a missing file", () => {
     expect(friendly("Config key not found")).toBe("error.failedToRead");
   });
+
+  it("matches stable codes only at the start of the message", () => {
+    const error = new AppError(
+      "File:Read",
+      "PERMISSION_DENIED: Failed to read file '/notes/NOT_FOUND.md': Zugriff verweigert",
+      { additionalInfo: { path: "/notes/NOT_FOUND.md" } },
+    );
+    expect(AppError.toUserMessage(error)).toBe("error.cannotAccess");
+  });
 });

@@ -23,6 +23,7 @@ export type ErrorContext =
   | "Transform:Text"
   | "Dictionary:Add"
   | "UI:DragDrop"
+  | "UI:ExternalLink"
   | "FileWatcher:Watch"
   | "FileWatcher:Unwatch"
   | "Export:PDF"
@@ -173,12 +174,13 @@ export class AppError extends Error {
 
   private getUserFriendlyMessage(): string {
     // Stable codes from `handle_io_error`; OS error text is localized and
-    // cannot be matched here.
-    if (this.message.includes("NOT_FOUND")) {
+    // cannot be matched here. Match the prefix so a path containing a code
+    // word cannot change which error is reported.
+    if (this.message.startsWith("NOT_FOUND:")) {
       return this.getFileNotFoundMessage();
     }
 
-    if (this.message.includes("PERMISSION_DENIED")) {
+    if (this.message.startsWith("PERMISSION_DENIED:")) {
       return this.getPermissionDeniedMessage();
     }
 
