@@ -23,12 +23,17 @@ export const bookmarkStore = $state({
 });
 
 // Logic functions (async actions)
-export async function loadBookmarks() {
-  const bookmarks = await callBackend("get_all_bookmarks", {}, "Database:Init", undefined, {
-    ignore: true,
-  });
-  bookmarkStore.bookmarks = bookmarks || [];
-  bookmarkStore.isLoaded = true;
+export async function loadBookmarks(): Promise<boolean> {
+  try {
+    const bookmarks = await callBackend("get_all_bookmarks", {}, "Database:Init");
+    bookmarkStore.bookmarks = bookmarks;
+    bookmarkStore.isLoaded = true;
+    return true;
+  } catch (err) {
+    // Keep the existing list and leave isLoaded false so opening bookmarks retries.
+    AppError.handle("Database:Init", err, { showToast: true });
+    return false;
+  }
 }
 
 export async function addBookmark(
@@ -52,9 +57,9 @@ export async function addBookmark(
   try {
     await callBackend("add_bookmark", { bookmark }, "Bookmark:Add");
   } catch (err) {
-    // The optimistic row never reached SQLite; reload instead of showing a
-    // bookmark that disappears on the next launch.
-    await loadBookmarks();
+    // The optimistic row never reached SQLite; remove just this row so
+    // concurrent changes stay intact.
+    bookmarkStore.bookmarks = bookmarkStore.bookmarks.filter((b) => b.id !== bookmark.id);
     AppError.handle("Bookmark:Add", err, { showToast: true });
     return { bookmark, isNew: false };
   }
@@ -62,12 +67,18 @@ export async function addBookmark(
 }
 
 export async function deleteBookmark(id: string) {
+  const index = bookmarkStore.bookmarks.findIndex((b) => b.id === id);
+  if (index === -1) return;
+  const removed = bookmarkStore.bookmarks[index];
   bookmarkStore.bookmarks = bookmarkStore.bookmarks.filter((b) => b.id !== id);
   try {
     await callBackend("delete_bookmark", { id }, "Bookmark:Remove");
   } catch (err) {
-    // A failed delete leaves the row in SQLite; re-read so the UI matches it.
-    await loadBookmarks();
+    if (!bookmarkStore.bookmarks.some((b) => b.id === id)) {
+      const restored = [...bookmarkStore.bookmarks];
+      restored.splice(Math.min(index, restored.length), 0, removed);
+      bookmarkStore.bookmarks = restored;
+    }
     AppError.handle("Bookmark:Remove", err, { showToast: true });
   }
 }
@@ -97,28 +108,26 @@ export async function retargetBookmarksUnder(oldPath: string, newPath: string): 
   );
 }
 
-export async function updateBookmark(id: string, title: string, tags: string[], path?: string) {
+export async function updateBookmark(id: string, title: string, tags: string[], path?: string): Promise<boolean> {
   const existing = bookmarkStore.bookmarks.find((b) => b.id === id);
-  if (!existing) return;
+  if (!existing) return false;
 
   const updated: Bookmark = { ...existing, title, tags, path: path ?? existing.path };
-
-  // A rename can land on a path another bookmark still holds. The UNIQUE path
-  // plus INSERT OR REPLACE makes the database drop that row, so only the local
-  // copy needs removing; deleting it first would lose both if the write fails.
-  bookmarkStore.bookmarks = bookmarkStore.bookmarks.filter((b) => b.id === id || b.path !== updated.path);
 
   try {
     await callBackend("add_bookmark", { bookmark: updated }, "Bookmark:Add");
   } catch (err) {
-    // The old row is still in SQLite and the new one was not written; reload
-    // rather than dropping the bookmark from the list for the whole session.
-    await loadBookmarks();
     AppError.handle("Bookmark:Add", err, { showToast: true });
-    return;
+    return false;
   }
-  const index = bookmarkStore.bookmarks.findIndex((b) => b.id === id);
-  if (index !== -1) bookmarkStore.bookmarks[index] = updated;
+
+  // A rename can land on a path another bookmark still holds. The UNIQUE path
+  // plus INSERT OR REPLACE makes the database drop that row, so mirror the
+  // replacement locally only after the write succeeded.
+  bookmarkStore.bookmarks = bookmarkStore.bookmarks
+    .filter((b) => b.id === id || b.path !== updated.path)
+    .map((b) => (b.id === id ? updated : b));
+  return true;
 }
 
 export async function updateAccessTime(id: string) {

@@ -6,8 +6,11 @@ vi.mock("$lib/utils/backend", () => ({
 
 import { callBackend } from "$lib/utils/backend";
 import {
+  addBookmark,
   type Bookmark,
   bookmarkStore,
+  deleteBookmark,
+  loadBookmarks,
   pruneBookmarksUnder,
   retargetBookmarksUnder,
   updateBookmark,
@@ -30,6 +33,7 @@ function makeBookmark(overrides: Partial<Bookmark>): Bookmark {
 describe("updateBookmark", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    bookmarkStore.isLoaded = false;
     bookmarkStore.bookmarks = [
       makeBookmark({ id: "b1", path: "/old.md" }),
       makeBookmark({ id: "b2", path: "/new.md" }),
@@ -53,6 +57,49 @@ describe("updateBookmark", () => {
 
     expect(mockedCallBackend.mock.calls.some(([command]) => command === "delete_bookmark")).toBe(false);
     expect(bookmarkStore.bookmarks).toHaveLength(2);
+  });
+
+  it("keeps the old rows and reports failure when the write fails", async () => {
+    mockedCallBackend.mockRejectedValueOnce(new Error("disk full"));
+
+    await expect(updateBookmark("b1", "Renamed", [], "/new.md")).resolves.toBe(false);
+    expect(bookmarkStore.bookmarks.map((b) => ({ id: b.id, path: b.path, title: b.title }))).toEqual([
+      { id: "b1", path: "/old.md", title: "A" },
+      { id: "b2", path: "/new.md", title: "A" },
+    ]);
+  });
+});
+
+describe("bookmark load and rollback", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    bookmarkStore.isLoaded = false;
+  });
+
+  it("keeps existing bookmarks loaded when a load fails and allows retry", async () => {
+    bookmarkStore.bookmarks = [makeBookmark({ id: "b1" })];
+    mockedCallBackend.mockRejectedValueOnce(new Error("database locked"));
+
+    await expect(loadBookmarks()).resolves.toBe(false);
+    expect(bookmarkStore.bookmarks.map((b) => b.id)).toEqual(["b1"]);
+    expect(bookmarkStore.isLoaded).toBe(false);
+  });
+
+  it("removes an optimistic add when the write fails", async () => {
+    bookmarkStore.bookmarks = [];
+    mockedCallBackend.mockRejectedValueOnce(new Error("disk full"));
+
+    const result = await addBookmark("/a.md", "A");
+    expect(result.isNew).toBe(false);
+    expect(bookmarkStore.bookmarks).toEqual([]);
+  });
+
+  it("restores a deleted bookmark in place when the backend delete fails", async () => {
+    bookmarkStore.bookmarks = [makeBookmark({ id: "b1", path: "/a.md" }), makeBookmark({ id: "b2", path: "/b.md" })];
+    mockedCallBackend.mockRejectedValueOnce(new Error("database locked"));
+
+    await deleteBookmark("b1");
+    expect(bookmarkStore.bookmarks.map((b) => b.id)).toEqual(["b1", "b2"]);
   });
 });
 

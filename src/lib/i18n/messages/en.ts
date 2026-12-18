@@ -504,6 +504,8 @@ export const en = {
     sortAlphabetical: "Alphabetical",
     sortLastAccessed: "Accessed",
     addBookmark: "Add Bookmark",
+    editBookmark: "Edit bookmark",
+    deleteBookmark: "Delete bookmark",
     filePathPlaceholder: "File path",
     bookmarkTitlePlaceholder: "Bookmark title",
     tagsPlaceholder: "Tags (comma-separated)",

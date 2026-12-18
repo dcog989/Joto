@@ -143,7 +143,7 @@ async function saveEdit(id: string) {
     .split(",")
     .map((t) => t.trim())
     .filter((t) => t.length > 0);
-  await updateBookmark(id, editTitle, tags);
+  if (!(await updateBookmark(id, editTitle, tags))) return;
   editingId = null;
   editTitle = "";
   editTags = "";
@@ -160,9 +160,6 @@ async function handleDelete(id: string, e: MouseEvent) {
 async function removeBookmark(id: string) {
   await deleteBookmark(id);
   deletingIds = new Set([...deletingIds].filter((deleted) => deleted !== id));
-  // A failed write leaves the row in SQLite only, so re-read instead of keeping
-  // a list that no longer matches the database.
-  await loadBookmarks();
 }
 
 function startAdd() {
@@ -206,7 +203,12 @@ async function handleAddBookmark() {
     .split(",")
     .map((t) => t.trim())
     .filter((t) => t.length > 0);
-  await addBookmark(addPath, addTitle, tags);
+  const { bookmark, isNew } = await addBookmark(addPath, addTitle, tags);
+  if (!appContext.bookmarks.bookmarks.some((b) => b.id === bookmark.id)) return;
+  if (!isNew) {
+    browseError = $t("bookmarks.alreadyBookmarked");
+    return;
+  }
   showAddForm = false;
   addPath = "";
   addTitle = "";
@@ -330,31 +332,33 @@ function handleKeydown(e: KeyboardEvent) {
               </div>
             </div>
           {:else}
-            <div
-              role="button"
-              tabindex="0"
-              class="flex items-start gap-3"
-              onclick={() => handleOpenBookmark(bookmark)}
-              onkeydown={(e) => {
-                if (e.key === "Enter") handleOpenBookmark(bookmark);
-              }}
-            >
-              <div class="min-w-0 flex-1">
-                <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                  <span class="min-w-0 truncate font-medium">{bookmark.title}</span>
-                  <span class="opacity-40">|</span>
-                  <span class="row-meta text-ui-sm">{formatDate(bookmark.created)}</span>
-                  {#if bookmark.tags.length > 0}
+            <div class="flex items-start gap-3">
+              <div
+                role="button"
+                tabindex="0"
+                class="flex min-w-0 flex-1 items-start gap-3"
+                onclick={() => handleOpenBookmark(bookmark)}
+                onkeydown={(e) => {
+                  if (e.target === e.currentTarget && e.key === "Enter") handleOpenBookmark(bookmark);
+                }}
+              >
+                <div class="min-w-0 flex-1">
+                  <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                    <span class="min-w-0 truncate font-medium">{bookmark.title}</span>
                     <span class="opacity-40">|</span>
-                  {/if}
-                  {#each bookmark.tags as tag (tag)}
-                    <span class="row-tag text-ui-sm rounded px-1.5 py-0.5">
-                      {tag}
-                    </span>
-                  {/each}
-                </div>
-                <div class="text-ui-sm mt-1 min-w-0 truncate opacity-60" use:tooltip={bookmark.path}>
-                  {bookmark.path}
+                    <span class="row-meta text-ui-sm">{formatDate(bookmark.created)}</span>
+                    {#if bookmark.tags.length > 0}
+                      <span class="opacity-40">|</span>
+                    {/if}
+                    {#each bookmark.tags as tag (tag)}
+                      <span class="row-tag text-ui-sm rounded px-1.5 py-0.5">
+                        {tag}
+                      </span>
+                    {/each}
+                  </div>
+                  <div class="text-ui-sm mt-1 min-w-0 truncate opacity-60" use:tooltip={bookmark.path}>
+                    {bookmark.path}
+                  </div>
                 </div>
               </div>
               <div class="flex shrink-0 gap-1">
@@ -365,6 +369,7 @@ function handleKeydown(e: KeyboardEvent) {
                     startEdit(bookmark);
                   }}
                   class="btn-icon p-1.5"
+                  aria-label={$t("bookmarks.editBookmark")}
                 >
                   <Pen size={14} />
                 </button>
@@ -372,6 +377,7 @@ function handleKeydown(e: KeyboardEvent) {
                   type="button"
                   onclick={(e) => handleDelete(bookmark.id, e)}
                   class="btn-icon btn-icon--danger p-1.5"
+                  aria-label={$t("bookmarks.deleteBookmark")}
                 >
                   <Trash2 size={14} />
                 </button>
