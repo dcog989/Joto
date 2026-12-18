@@ -40,6 +40,11 @@ describe("findColorLiterals", () => {
 
   it("ignores function names that are part of a longer identifier", () => {
     expect(findColorLiterals("myrgb(1 2 3)")).toEqual([]);
+    expect(findColorLiterals("my_rgb(1 2 3) set_hsl(120 100% 50%)")).toEqual([]);
+  });
+
+  it("ignores hex colors glued to underscore identifiers", () => {
+    expect(findColorLiterals("foo_#fff bar-#fff")).toEqual([]);
   });
 
   it("reports the index of each match", () => {

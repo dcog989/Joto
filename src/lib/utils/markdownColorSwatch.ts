@@ -57,7 +57,7 @@ class ColorSwatchWidget extends WidgetType {
 function hasValidBoundary(text: string, index: number, isHex: boolean): boolean {
   if (index === 0) return true;
   const prev = text[index - 1];
-  return isHex ? !/[0-9a-zA-Z#]/.test(prev) : !/[0-9a-zA-Z-]/.test(prev);
+  return isHex ? !/[\w#$-]/.test(prev) : !/[\w$-]/.test(prev);
 }
 
 /**

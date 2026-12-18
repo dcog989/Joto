@@ -1,7 +1,7 @@
 import { syntaxTree } from "@codemirror/language";
 import type { Extension, Line, Range } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, WidgetType } from "@codemirror/view";
-import type { SyntaxNodeRef } from "@lezer/common";
+import type { SyntaxNode, SyntaxNodeRef } from "@lezer/common";
 import {
   collectCalloutDecorations,
   collectCalloutLine,
@@ -19,7 +19,7 @@ import {
 } from "./markdownDecorationCore";
 import { imageWidgetDecoration } from "./markdownImageWidget";
 import { maskedLinkPointer, wrapBoundaryPointer } from "./markdownPointerResolvers";
-import { collectTableSpans, createTableWidgetField } from "./markdownTableWidget";
+import { createTableWidgetField, selectionTouchesTable } from "./markdownTableWidget";
 import { renderedPointerHandler, renderedWidgetPointer } from "./renderedPointer";
 import { resolveImageSrc } from "./resolveImagePath";
 
@@ -59,7 +59,7 @@ const HIDE_TRAILING_SPACE = new Set(["HeaderMark", "QuoteMark"]);
 /** Not markdown prose: raw HTML, link targets and image alt text. */
 const STRIKETHROUGH_SKIP_ANCESTORS = new Set(["URL", "Autolink", "Image", "HTMLBlock", "HTMLTag", "Comment"]);
 
-// Derived once: findHiddenMarkers runs on every decoration rebuild.
+// Derived once: decoration rebuilds run on every editor update.
 const MARKER_BY_NAME = new Map(MARKER_CONFIG.map((cfg) => [cfg.marker, cfg]));
 const MARKER_PARENTS = new Set(MARKER_CONFIG.flatMap((cfg) => [...cfg.parents]));
 
@@ -116,57 +116,6 @@ function collectCursorHeadingLines(walk: DecorationWalk, node: SyntaxNodeRef): v
   }
 }
 
-function findHiddenMarkers(
-  view: EditorView,
-  tree: ReturnType<typeof syntaxTree>,
-  ranges: Range<Decoration>[],
-  tableSpans: Array<{ from: number; to: number }>,
-) {
-  const hiddenStack: Array<{ from: number; to: number }> = [];
-  const isInTable = (from: number, to: number) => tableSpans.some((span) => from >= span.from && to <= span.to);
-
-  for (const { from, to } of view.visibleRanges) {
-    tree.iterate({
-      from,
-      to,
-      enter: (node) => {
-        if (MARKER_PARENTS.has(node.name)) {
-          if (isRevealed(view, node.from, node.to)) return false;
-          hiddenStack.push({ from: node.from, to: node.to });
-          return;
-        }
-        if (hiddenStack.length === 0) return;
-        const cfg = MARKER_BY_NAME.get(node.name);
-        if (!cfg) return;
-        const parent = hiddenStack[hiddenStack.length - 1];
-        if (node.from < parent.from || node.to > parent.to) return;
-        if (isInTable(node.from, node.to)) return;
-        let deco: typeof formattingMaskDeco;
-        if (cfg.marker === "LinkMark") {
-          deco = formattingMaskAutolinkDeco;
-        } else {
-          deco = formattingMaskDeco;
-        }
-        ranges.push(deco.range(node.from, node.to));
-        if (HIDE_TRAILING_SPACE.has(cfg.marker)) {
-          const after = view.state.doc.sliceString(node.to, node.to + 1);
-          if (after === " ") {
-            ranges.push(deco.range(node.to, node.to + 1));
-          }
-        }
-      },
-      leave: (node) => {
-        if (MARKER_PARENTS.has(node.name) && hiddenStack.length > 0) {
-          const top = hiddenStack[hiddenStack.length - 1];
-          if (top.from === node.from && top.to === node.to) {
-            hiddenStack.pop();
-          }
-        }
-      },
-    });
-  }
-}
-
 function collectFrontmatterLines(walk: DecorationWalk, node: SyntaxNodeRef): void {
   const doc = walk.view.state.doc;
   const startLine = doc.lineAt(node.from).number;
@@ -174,11 +123,6 @@ function collectFrontmatterLines(walk: DecorationWalk, node: SyntaxNodeRef): voi
   for (let i = startLine; i <= endLine; i++) {
     walk.frontmatterLines.add(i);
   }
-}
-
-/** Widget-rendered tables are skipped so their children aren't decorated. */
-function shouldSkipTable(walk: DecorationWalk, node: SyntaxNodeRef): boolean {
-  return walk.tableSpans.some((span) => node.from === span.from && node.to === span.to);
 }
 
 function collectCodeBlockLines(walk: DecorationWalk, node: SyntaxNodeRef, rangeFrom: number, rangeTo: number): void {
@@ -216,7 +160,6 @@ function collectBlockquoteLines(walk: DecorationWalk, node: SyntaxNodeRef): void
 /** Returns true when the node's subtree should be skipped. */
 function collectImageWidget(walk: DecorationWalk, node: SyntaxNodeRef): boolean {
   if (isRevealed(walk.view, node.from, node.to)) return false;
-  if (walk.tableSpans.some((span) => node.from >= span.from && node.to <= span.to)) return true;
   const urlNode = node.node.getChild("URL");
   if (!urlNode) return false;
   const linkMarks = node.node.getChildren("LinkMark");
@@ -262,8 +205,6 @@ function visitDecorationNode(walk: DecorationWalk, node: SyntaxNodeRef, rangeFro
     case "Frontmatter":
       collectFrontmatterLines(walk, node);
       return true;
-    case "Table":
-      return shouldSkipTable(walk, node);
     case "FencedCode":
       collectCodeBlockLines(walk, node, rangeFrom, rangeTo);
       return false;
@@ -329,6 +270,7 @@ function visitDecorationLine(walk: DecorationWalk, line: Line): void {
 function collectBlockquoteLine(walk: DecorationWalk, line: Line): void {
   const bqMatch = bqMatchRe.exec(line.text);
   if (!bqMatch) return;
+  if (isVisibleInCodeBlock(walk.tree, line.from + bqMatch[0].search(/\S/))) return;
   if (!walk.calloutLines.has(line.number)) {
     walk.ranges.push(blockquoteBgDeco.range(line.from));
   }
@@ -369,7 +311,7 @@ function collectStrikethrough(walk: DecorationWalk, line: Line): void {
 
 function collectHorizontalRule(walk: DecorationWalk, line: Line): void {
   if (isVisibleInCodeBlock(walk.tree, line.from)) return;
-  if (!walk.parserHrs.has(line.from) && line.text.trim() !== "---") return;
+  if (!walk.parserHrs.has(line.from)) return;
   const onLine = isHrLineRevealed(walk.view, line.from, line.to);
   walk.ranges.push((onLine ? horizontalRuleDeco : horizontalRuleMaskedDeco).range(line.from, line.to));
 }
@@ -377,7 +319,7 @@ function collectHorizontalRule(walk: DecorationWalk, line: Line): void {
 /** Raw mode shows the literal `---`, so the rule is always painted un-masked. */
 function collectRawHorizontalRule(walk: DecorationWalk, line: Line): void {
   if (isVisibleInCodeBlock(walk.tree, line.from)) return;
-  if (!walk.parserHrs.has(line.from) && line.text.trim() !== "---") return;
+  if (!walk.parserHrs.has(line.from)) return;
   walk.ranges.push(horizontalRuleDeco.range(line.from, line.to));
 }
 
@@ -475,7 +417,7 @@ function buildDecorations(
     getTabDirectory,
     calloutMarkers: [],
     calloutLines: new Map<number, string>(),
-    tableSpans: collectTableSpans(view.state, view.visibleRanges),
+    tableSpans: [],
     cursorHeadingLines: new Set<number>(),
     tableLines: new Set<number>(),
     frontmatterLines: new Set<number>(),
@@ -484,16 +426,37 @@ function buildDecorations(
     blockquoteLines: new Set<number>(),
     colorSwatches,
   };
-
-  findHiddenMarkers(view, tree, ranges, walk.tableSpans);
-  collectTableLines(walk);
+  const hiddenStack: Array<{ node: SyntaxNode; from: number; to: number }> = [];
 
   for (const { from, to } of view.visibleRanges) {
     tree.iterate({
       from,
       to,
       enter: (node) => {
+        if (node.name === "Table" && !selectionTouchesTable(view.state, node)) {
+          walk.tableSpans.push({ from: node.from, to: node.to });
+          return false;
+        }
+        if (MARKER_PARENTS.has(node.name) && !isRevealed(view, node.from, node.to)) {
+          hiddenStack.push({ node: node.node, from: node.from, to: node.to });
+        }
+        const cfg = MARKER_BY_NAME.get(node.name);
+        if (cfg && hiddenStack.length > 0) {
+          const parent = hiddenStack[hiddenStack.length - 1];
+          if (!(node.from < parent.from || node.to > parent.to)) {
+            const deco = cfg.marker === "LinkMark" ? formattingMaskAutolinkDeco : formattingMaskDeco;
+            ranges.push(deco.range(node.from, node.to));
+            if (HIDE_TRAILING_SPACE.has(cfg.marker)) {
+              const after = view.state.doc.sliceString(node.to, node.to + 1);
+              if (after === " ") ranges.push(deco.range(node.to, node.to + 1));
+            }
+          }
+        }
         if (visitDecorationNode(walk, node, from, to)) return false;
+      },
+      leave: (node) => {
+        const top = hiddenStack[hiddenStack.length - 1];
+        if (top && top.node === node.node) hiddenStack.pop();
       },
     });
   }
@@ -501,6 +464,7 @@ function buildDecorations(
   // Callout nodes were collected by the node pass above; the marker spans are
   // painted once that pass knows every callout line.
   collectCalloutDecorations(walk);
+  collectTableLines(walk);
 
   for (const { from, to } of view.visibleRanges) {
     for (let pos = from; pos <= to; ) {

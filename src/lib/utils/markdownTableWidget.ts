@@ -25,33 +25,51 @@ interface TableCellSpan {
   value: string;
   /** Offset of the trimmed cell content within the row string. */
   start: number;
+  /** Raw offset of each value character relative to the trimmed cell content. */
+  map: number[];
+}
+
+interface RawCell {
+  value: string;
+  start: number;
+  rawOffsets: number[];
 }
 
 function splitRowWithOffsets(row: string): TableCellSpan[] {
-  const cells: TableCellSpan[] = [];
+  const cells: RawCell[] = [];
   let current = "";
+  let currentOffsets: number[] = [];
   let currentStart = 0;
   for (let i = 0; i < row.length; i++) {
     const ch = row[i];
     if (ch === "\\" && row[i + 1] === "|") {
       current += "|";
+      // Map the unescaped pipe back to the pipe source character, not the backslash.
+      currentOffsets.push(i + 1);
       i += 1;
       continue;
     }
     if (ch === "|") {
-      cells.push({ value: current, start: currentStart });
+      cells.push({ value: current, start: currentStart, rawOffsets: currentOffsets });
       current = "";
+      currentOffsets = [];
       currentStart = i + 1;
       continue;
     }
     current += ch;
+    currentOffsets.push(i);
   }
-  cells.push({ value: current, start: currentStart });
+  cells.push({ value: current, start: currentStart, rawOffsets: currentOffsets });
   if (cells.length > 0 && cells[0].value.trim() === "") cells.shift();
   if (cells.length > 0 && cells[cells.length - 1].value.trim() === "") cells.pop();
-  return cells.map(({ value, start }) => {
+  return cells.map(({ value, start, rawOffsets }) => {
     const trimmed = value.trim();
-    return { value: trimmed, start: start + value.indexOf(trimmed) };
+    const trimmedStart = value.indexOf(trimmed);
+    const cellStart = start + trimmedStart;
+    const map = trimmed
+      ? rawOffsets.slice(trimmedStart, trimmedStart + trimmed.length).map((offset) => offset - cellStart)
+      : [];
+    return { value: trimmed, start: cellStart, map };
   });
 }
 
@@ -75,11 +93,16 @@ interface RenderedInline {
   map: number[];
 }
 
-const CODE_SPAN = /^(`+)([\s\S]*?)\1/;
-const IMAGE = /^!\[([^\]]*)\]\(([^\s)]+)\)/;
-const LINK_TARGET = /^\(([^\s)]+)\)/;
-const AUTOLINK = /^<((?:https?:\/\/)[^<>\s]+|[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})>/;
+const CODE_SPAN = /(`+)([\s\S]*?)\1/y;
+const IMAGE_STICKY = /!\[([^\]]*)\]\(([^\s)]+)\)/y;
+const LINK_TARGET = /\(([^\s)]+)\)/y;
+const AUTOLINK = /<((?:https?:\/\/)[^<>\s]+|[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})>/y;
 const EMAIL = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
+function matchAt(re: RegExp, source: string, index: number): RegExpExecArray | null {
+  re.lastIndex = index;
+  return re.exec(source);
+}
 
 interface EmphasisMarker {
   marker: string;
@@ -105,34 +128,37 @@ const isWordChar = (ch: string): boolean => /\w/.test(ch);
  * Inline HTML, bare URLs, math, footnotes and reference links are not part of
  * the subset.
  */
-function renderInline(source: string): RenderedInline {
+function renderInline(source: string, offsets?: readonly number[], base = 0): RenderedInline {
   const html: string[] = [];
   const map: number[] = [];
+  const offsetAt = (index: number) => (offsets ? (offsets[index] ?? base + index) : base + index);
 
   const text = (value: string, from: number) => {
     html.push(escapeHtml(value));
-    for (let i = 0; i < value.length; i++) map.push(from + i);
+    for (let i = 0; i < value.length; i++) map.push(offsetAt(from + i));
   };
   const inline = (value: string, from: number) => {
-    const rendered = renderInline(value);
+    const rendered = renderInline(
+      value,
+      offsets ? offsets.slice(from, from + value.length) : undefined,
+      offsets ? 0 : base + from,
+    );
     html.push(rendered.html);
-    for (const offset of rendered.map) map.push(from + offset);
+    for (const offset of rendered.map) map.push(offset);
   };
 
   let i = 0;
   while (i < source.length) {
-    const rest = source.slice(i);
-
-    const code = CODE_SPAN.exec(rest);
+    const code = matchAt(CODE_SPAN, source, i);
     if (code) {
       const content = code[2];
       html.push(`<code>${escapeHtml(content)}</code>`);
-      for (let k = 0; k < content.length; k++) map.push(i + code[1].length + k);
+      for (let k = 0; k < content.length; k++) map.push(offsetAt(i + code[1].length + k));
       i += code[0].length;
       continue;
     }
 
-    const image = IMAGE.exec(rest);
+    const image = matchAt(IMAGE_STICKY, source, i);
     if (image) {
       const [, alt, url] = image;
       // Same scheme gate as links: a cell must not be able to load its own URL scheme.
@@ -152,7 +178,7 @@ function renderInline(source: string): RenderedInline {
 
     if (source.charAt(i) === "[") {
       const labelEnd = source.indexOf("]", i + 1);
-      const target = labelEnd < 0 ? null : LINK_TARGET.exec(source.slice(labelEnd + 1));
+      const target = labelEnd < 0 ? null : matchAt(LINK_TARGET, source, labelEnd + 1);
       if (labelEnd >= 0 && target) {
         const end = labelEnd + 1 + target[0].length;
         const url = target[1];
@@ -171,20 +197,20 @@ function renderInline(source: string): RenderedInline {
       }
     }
 
-    const auto = AUTOLINK.exec(rest);
+    const auto = matchAt(AUTOLINK, source, i);
     if (auto) {
       const target = auto[1];
       const email = EMAIL.test(target);
       const href = email ? `mailto:${target}` : target;
       const attrs = email ? "" : ' target="_blank" rel="noreferrer"';
       html.push(`<a href="${escapeHtml(href)}"${attrs}>${escapeHtml(target)}</a>`);
-      for (let k = 0; k < target.length; k++) map.push(i + 1 + k);
+      for (let k = 0; k < target.length; k++) map.push(offsetAt(i + 1 + k));
       i += auto[0].length;
       continue;
     }
 
     const emphasis = EMPHASIS.find(
-      ({ marker, wordBound }) => rest.startsWith(marker) && (!wordBound || !isWordChar(source.charAt(i - 1))),
+      ({ marker, wordBound }) => source.startsWith(marker, i) && (!wordBound || !isWordChar(source.charAt(i - 1))),
     );
     if (emphasis) {
       const { marker, open, close, wordBound } = emphasis;
@@ -246,7 +272,7 @@ export function renderTable(source: string): RenderedTable {
     const prefix = (rows[rowIndex]?.length ?? 0) - row.length;
     return splitRowWithOffsets(row)
       .map((cell, index) => {
-        const rendered = renderInline(cell.value);
+        const rendered = renderInline(cell.value, cell.map);
         cells.push({ offset: lineStarts[rowIndex] + prefix + cell.start, map: rendered.map });
         return `<${tag}${alignAttr(alignment[index] ?? "none")}>${rendered.html}</${tag}>`;
       })
@@ -271,63 +297,39 @@ export interface TableWidgetRange {
   cells: RenderedCell[];
 }
 
-function findTableSpans(
-  state: EditorState,
-  ranges?: ReadonlyArray<{ from: number; to: number }>,
-): Array<{ from: number; to: number }> {
-  const spans: Array<{ from: number; to: number }> = [];
-  const tree = syntaxTree(state);
-  // Any caret or selection touching a table keeps it raw, so edits never land
-  // in replaced text. Checking only the main range hid the text of a table
-  // covered by a selection (or under an extra range).
-  const inTable = (from: number, to: number) =>
-    state.selection.ranges.some((range) =>
-      range.empty ? range.from >= from && range.from <= to : range.from < to && range.to > from,
-    );
-  const collect = (from: number, to: number) => {
-    tree.iterate({
-      from,
-      to,
-      enter: (node) => {
-        if (node.name !== "Table") return;
-        if (inTable(node.from, node.to)) return false;
-        spans.push({ from: node.from, to: node.to });
-        return false;
-      },
-    });
-  };
-  if (ranges) {
-    for (const range of ranges) collect(range.from, range.to);
-  } else {
-    collect(0, state.doc.length);
-  }
+interface TableSpan {
+  from: number;
+  to: number;
+}
+
+export function selectionTouchesTable(state: EditorState, span: { from: number; to: number }): boolean {
+  return state.selection.ranges.some((range) =>
+    range.empty ? range.from >= span.from && range.from <= span.to : range.from < span.to && range.to > span.from,
+  );
+}
+
+function collectTableSpans(state: EditorState): TableSpan[] {
+  const spans: TableSpan[] = [];
+  syntaxTree(state).iterate({
+    from: 0,
+    to: state.doc.length,
+    enter: (node) => {
+      if (node.name !== "Table") return;
+      spans.push({ from: node.from, to: node.to });
+      return false;
+    },
+  });
   return spans;
 }
 
 export function findTableWidgetRanges(state: EditorState): TableWidgetRange[] {
-  return findTableSpans(state).map(({ from, to }) => ({
-    from,
-    to,
-    ...renderTable(state.doc.sliceString(from, to)),
-  }));
-}
-
-export function collectTableSpans(
-  state: EditorState,
-  viewport?: ReadonlyArray<{ from: number; to: number }>,
-): Array<{ from: number; to: number }> {
-  return findTableSpans(state, viewport);
-}
-
-/**
- * Starts of the tables currently rendered as widgets. A selection-only update
- * only needs a rebuild when this set changes, i.e. when a caret enters or
- * leaves a table; moving the caret around elsewhere must not re-render tables.
- */
-function renderedTableKey(state: EditorState): string {
-  return findTableSpans(state)
-    .map((span) => span.from)
-    .join(",");
+  return collectTableSpans(state)
+    .filter((span) => !selectionTouchesTable(state, span))
+    .map(({ from, to }) => ({
+      from,
+      to,
+      ...renderTable(state.doc.sliceString(from, to)),
+    }));
 }
 
 class MarkdownTableWidget extends WidgetType {
@@ -407,13 +409,20 @@ class MarkdownTableWidget extends WidgetType {
   }
 }
 
-function buildTableDecorations(state: EditorState, getTabDirectory: GetTabDirectory): DecorationSet {
+function buildTableDecorations(
+  state: EditorState,
+  spans: readonly TableSpan[],
+  getTabDirectory: GetTabDirectory,
+): DecorationSet {
   const ranges: Range<Decoration>[] = [];
-  for (const table of findTableWidgetRanges(state)) {
-    ranges.push(tableWidgetDeco(table.from, table.to, table.html, table.cells, getTabDirectory));
-    const lineStart = state.doc.lineAt(table.from).from;
-    if (lineStart < table.from) {
-      ranges.push(Decoration.replace({}).range(lineStart, table.from));
+  for (const span of spans) {
+    if (selectionTouchesTable(state, span)) continue;
+    const { from, to } = span;
+    const { html, cells } = renderTable(state.doc.sliceString(from, to));
+    ranges.push(tableWidgetDeco(from, to, html, cells, getTabDirectory));
+    const lineStart = state.doc.lineAt(from).from;
+    if (lineStart < from) {
+      ranges.push(Decoration.replace({}).range(lineStart, from));
     }
   }
   return Decoration.set(ranges, true);
@@ -431,24 +440,38 @@ function tableWidgetDeco(
   }).range(from, to);
 }
 
-export function createTableWidgetField(getTabDirectory: GetTabDirectory): StateField<DecorationSet> {
-  return StateField.define<DecorationSet>({
+interface TableWidgetState {
+  decorations: DecorationSet;
+  spans: readonly TableSpan[];
+}
+
+export function createTableWidgetField(getTabDirectory: GetTabDirectory): StateField<TableWidgetState> {
+  return StateField.define<TableWidgetState>({
     create(state) {
-      return buildTableDecorations(state, getTabDirectory);
+      const spans = collectTableSpans(state);
+      return { spans, decorations: buildTableDecorations(state, spans, getTabDirectory) };
     },
-    update(decorations, tr) {
+    update(value, tr) {
       // The background parser grows the syntax tree asynchronously via
       // Language.setState transactions (no doc/selection change). A table
       // outside the initially-parsed region (first ~3000 chars) would stay
       // raw until the next click unless we also rebuild when the tree grows,
       // e.g. right after a tab switch restores a deep scroll position.
       if (!tr.docChanged && syntaxTree(tr.startState) === syntaxTree(tr.state)) {
-        if (renderedTableKey(tr.startState) === renderedTableKey(tr.state)) return decorations;
+        const touchesChanged = value.spans.some(
+          (span) => selectionTouchesTable(tr.startState, span) !== selectionTouchesTable(tr.state, span),
+        );
+        if (!touchesChanged) return value;
+        return {
+          spans: value.spans,
+          decorations: buildTableDecorations(tr.state, value.spans, getTabDirectory),
+        };
       }
       // shortcut: a doc change re-renders every table in the document, not only the
       // changed ones; add per-table HTML reuse if typing in table-heavy files lags.
-      return buildTableDecorations(tr.state, getTabDirectory);
+      const spans = collectTableSpans(tr.state);
+      return { spans, decorations: buildTableDecorations(tr.state, spans, getTabDirectory) };
     },
-    provide: (field) => EditorView.decorations.compute([field], (state) => state.field(field)),
+    provide: (field) => EditorView.decorations.compute([field], (state) => state.field(field).decorations),
   });
 }

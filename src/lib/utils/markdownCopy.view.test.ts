@@ -119,6 +119,22 @@ describe("code block copy handler", () => {
     view.destroy();
   });
 
+  it("copies a fenced block inside a blockquote without quote prefixes or its closing fence", async () => {
+    const doc = "> ~~~js\n> const x = 1;\n> ~~~\n";
+    const written: string[] = [];
+    const toasts: Array<[string, string]> = [];
+    const { view, parent } = createEditor(doc, createDeps(toasts));
+    stubClipboard(async (text) => {
+      written.push(text);
+    });
+
+    await clickCodeInfo(view, parent, doc.indexOf("js"));
+
+    expect(written).toEqual(["const x = 1;"]);
+    expect(toasts).toEqual([["success", TOAST_SUCCESS]]);
+    view.destroy();
+  });
+
   it("reports a clipboard failure", async () => {
     const doc = "Text\n\n~~~js\nconst x = 1;\n~~~\n";
     const written: string[] = [];

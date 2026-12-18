@@ -132,4 +132,9 @@ describe("renderTable", () => {
     const { cells } = renderTable("| A |\n| --- |\n| [`x`](#a) |");
     expect(cells[1].map).toEqual([2]);
   });
+
+  it("maps characters after an escaped pipe back to their raw offsets", () => {
+    const { cells } = renderTable("| A |\n| --- |\n| a \\| b |");
+    expect(cells[1].map).toEqual([0, 1, 3, 4, 5]);
+  });
 });

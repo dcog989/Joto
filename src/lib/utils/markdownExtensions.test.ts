@@ -206,6 +206,16 @@ describe("inline marker reveal", () => {
     expect(line?.textContent).toContain("Italics and more");
     view.destroy();
   });
+
+  it("keeps nested markers masked when the caret is elsewhere in a blockquote", async () => {
+    const doc = "> one\n> **bold** two\n";
+    const { view, parent } = createCalloutView(doc, true, 2);
+    await new Promise((r) => setTimeout(r, 50));
+    const boldLine = Array.from(parent.querySelectorAll(".cm-line")).find((line) => line.textContent?.includes("bold"));
+    expect(boldLine?.textContent).toContain("bold two");
+    expect(boldLine?.textContent).not.toContain("**");
+    view.destroy();
+  });
 });
 
 describe("bullet widgets", () => {
@@ -227,6 +237,14 @@ describe("bullet widgets", () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(parent.querySelector(".cm-bullet-widget")).toBeNull();
     expect(parent.textContent).toContain("- code");
+    view.destroy();
+  });
+
+  it("does not style an indented code line starting with > as a blockquote", async () => {
+    const { view, parent } = createCalloutView("Sample:\n\n    > code\n", true);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(parent.querySelector(".cm-blockquote-bg")).toBeNull();
+    expect(parent.textContent).toContain("> code");
     view.destroy();
   });
 });
@@ -318,6 +336,15 @@ describe("horizontal rule decorations", () => {
     view.destroy();
   });
 
+  it("shows a setext underline raw while the caret is in the heading", async () => {
+    const { view, parent } = createCalloutView("Title\n---\nBody\n", true, 2);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(parent.querySelector(".cm-hr")).toBeNull();
+    const underline = Array.from(parent.querySelectorAll(".cm-line")).find((line) => line.textContent === "---");
+    expect(underline).not.toBeUndefined();
+    view.destroy();
+  });
+
   it("does not mask a --- line inside a fenced code block", async () => {
     const { view, parent } = createCalloutView("```\n---\n```\n", true);
     await new Promise((r) => setTimeout(r, 50));
@@ -339,10 +366,10 @@ describe("horizontal rule decorations", () => {
     view.destroy();
   });
 
-  it("treats a --- line under text as a horizontal rule in raw mode", async () => {
+  it("treats a --- line under text as a setext heading, not a horizontal rule in raw mode", async () => {
     const { view, parent } = createCalloutView("Title\n---\nBody\n", false);
     await new Promise((r) => setTimeout(r, 50));
-    expect(lineWithText(parent, "---")?.querySelector(".cm-hr")).not.toBeNull();
+    expect(lineWithText(parent, "---")?.querySelector(".cm-hr")).toBeNull();
     view.destroy();
   });
 
