@@ -78,10 +78,11 @@ export function isThemeApplied(themeName: string): boolean {
 const ACCENT_DARK_SECONDARY_MIX = 0.3;
 const ACCENT_LIGHT_PRIMARY_MIX = 0.25;
 const ACCENT_LIGHT_SECONDARY_MIX = 0.15;
+const HEX_COLOR_RE = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 
 export function buildCustomAccentCss(color: string): string {
   const safe = color.trim();
-  if (!safe) return "";
+  if (!HEX_COLOR_RE.test(safe)) return "";
   return `
 :root {
   --accent-primary: ${safe} !important;
