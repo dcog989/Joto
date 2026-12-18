@@ -24,6 +24,33 @@ let lastSavedState: string = "";
 // Includes the runtime keys, so close-time force saves stay a no-op when
 // nothing changed since the last write.
 let lastSavedFullState: string = "";
+// False unless initSettings loaded the file (a missing file counts as loaded).
+// No caller may write defaults over a file whose read failed.
+let settingsLoaded = false;
+
+const RECORD_VALUE_CHECKERS: Record<string, (value: unknown) => boolean> = {
+  customShortcuts: (value) => typeof value === "string",
+  harperLinters: (value) => typeof value === "boolean",
+  commandUsage: (value) => typeof value === "number" && Number.isFinite(value),
+  commandUsageCounts: (value) => typeof value === "number" && Number.isFinite(value),
+  commandPaletteSortDirections: (value) => value === "asc" || value === "desc",
+};
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function coerceLoadedSetting(key: string, value: unknown, fallback: unknown): unknown {
+  const coerced = coerceSettingValue(value, fallback);
+  const checkRecordValue = RECORD_VALUE_CHECKERS[key];
+  if (checkRecordValue && isPlainRecord(coerced)) {
+    return Object.fromEntries(Object.entries(coerced).filter(([, item]) => checkRecordValue(item)));
+  }
+  if (Array.isArray(coerced) && Array.isArray(fallback) && fallback.every((item) => typeof item === "string")) {
+    return coerced.filter((item): item is string => typeof item === "string");
+  }
+  return coerced;
+}
 
 function getSettingsObject(includeRuntime: boolean): Record<string, unknown> {
   const settings: Record<string, unknown> = {};
@@ -100,7 +127,8 @@ export async function initSettings(): Promise<boolean> {
   if (saved && Object.keys(saved).length > 0) {
     Object.keys(saved).forEach((key) => {
       if (!SETTINGS_EXCLUDED_KEYS.has(key) && Object.hasOwn(settingsState, key)) {
-        (settingsState as Record<string, unknown>)[key] = coerceSettingValue(
+        (settingsState as Record<string, unknown>)[key] = coerceLoadedSetting(
+          key,
           saved[key],
           (settingsState as Record<string, unknown>)[key],
         );
@@ -120,15 +148,17 @@ export async function initSettings(): Promise<boolean> {
 
   syncThemeFromSystem();
 
+  settingsLoaded = saved !== null;
   lastSavedState = JSON.stringify(getSettingsObject(false));
   lastSavedFullState = JSON.stringify(getSettingsObject(true));
-  return saved !== null;
+  return settingsLoaded;
 }
 
 // Writes run one at a time so a slower, older snapshot cannot finish last.
 let saveInFlight: Promise<void> = Promise.resolve();
 
 async function writeSettings(force = false): Promise<void> {
+  if (!settingsLoaded) return;
   const settingsToSave = getSettingsObject(true);
   const serialized = JSON.stringify(settingsToSave);
   const comparable = JSON.stringify(getSettingsObject(false));

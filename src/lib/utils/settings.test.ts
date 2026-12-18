@@ -6,6 +6,8 @@ const backend = vi.hoisted(() => ({
   overlap: false,
   gate: Promise.resolve(),
   failSaves: false,
+  loadSucceeds: true,
+  savedSettings: {} as Record<string, unknown>,
 }));
 
 vi.mock("$lib/i18n", () => ({
@@ -16,7 +18,15 @@ vi.mock("$lib/i18n", () => ({
 vi.mock("./themes", () => ({ applyThemeCss: vi.fn() }));
 vi.mock("$lib/stores/appState.svelte", () => ({ appState: { osPlatform: "linux" } }));
 vi.mock("$lib/stores/settingsState.svelte", () => ({
-  settingsState: { activeTheme: "One X", splitView: true, editorFontSize: 14, locale: "system" },
+  settingsState: {
+    activeTheme: "One X",
+    splitView: true,
+    editorFontSize: 14,
+    locale: "system",
+    customShortcuts: {} as Record<string, string>,
+    languageDictionaries: ["en-US"] as string[],
+    harperLinters: {} as Record<string, boolean>,
+  },
   syncThemeFromSystem: vi.fn(),
 }));
 vi.mock("./backend", () => ({
@@ -27,6 +37,9 @@ vi.mock("./backend", () => ({
       _context: string,
       options?: { onError?: (err: unknown) => void },
     ) => {
+      if (command === "load_settings") {
+        return backend.loadSucceeds ? backend.savedSettings : null;
+      }
       if (command !== "save_settings") return null;
       if (backend.inFlight > 0) backend.overlap = true;
       backend.inFlight++;
@@ -52,11 +65,39 @@ describe("settings persistence", () => {
     backend.overlap = false;
     backend.gate = Promise.resolve();
     backend.failSaves = false;
+    backend.loadSucceeds = true;
+    backend.savedSettings = {};
 
     settingsState.splitView = true;
     settingsState.editorFontSize = 14;
+    settingsState.customShortcuts = {};
+    settingsState.languageDictionaries = ["en-US"];
+    settingsState.harperLinters = {};
 
     await initSettings();
+  });
+
+  it("does not write defaults after a failed settings load", async () => {
+    backend.loadSucceeds = false;
+    expect(await initSettings()).toBe(false);
+
+    settingsState.splitView = false;
+    await saveSettingsNow();
+
+    expect(backend.saves).toHaveLength(0);
+  });
+
+  it("drops invalid nested values instead of passing them to consumers", async () => {
+    backend.savedSettings = {
+      customShortcuts: { "file.save": 42, "file.open": "ctrl+o" },
+      languageDictionaries: ["en-US", 7],
+      harperLinters: { rule: "yes", checked: true },
+    };
+
+    expect(await initSettings()).toBe(true);
+    expect(settingsState.customShortcuts).toEqual({ "file.open": "ctrl+o" });
+    expect(settingsState.languageDictionaries).toEqual(["en-US"]);
+    expect(settingsState.harperLinters).toEqual({ checked: true });
   });
 
   it("retries a failed write instead of treating it as saved", async () => {
