@@ -36,6 +36,7 @@ const copyShortcut = shortcutManager.formatKeyDisplay("ctrl+c");
 const pasteShortcut = shortcutManager.formatKeyDisplay("ctrl+v");
 
 let {
+  tabId,
   x,
   y,
   selectedText = "",
@@ -47,6 +48,7 @@ let {
   onPaste,
   onReplaceWord,
 }: {
+  tabId: string;
   x: number;
   y: number;
   selectedText?: string;
@@ -204,7 +206,7 @@ function handleAddAll() {
 
 function handleOp(type: OperationId | undefined) {
   if (type) {
-    performTextTransform(type);
+    performTextTransform(type, tabId);
     recordCommandUsage(`textop.${type}`);
     onClose();
   }

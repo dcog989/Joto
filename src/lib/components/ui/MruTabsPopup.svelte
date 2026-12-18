@@ -1,6 +1,5 @@
 <script lang="ts">
 import History from "lucide-svelte/icons/history";
-import { tick } from "svelte";
 import { tooltip } from "$lib/actions/tooltip";
 import Modal from "$lib/components/ui/Modal.svelte";
 import TabIcon from "$lib/components/ui/TabIcon.svelte";
@@ -17,24 +16,6 @@ interface Props {
 }
 
 let { isOpen, onClose, onSelect, selectedId }: Props = $props();
-
-// Modal blurs the previously focused element on close; restore it so the
-// editor keeps keyboard focus after the popup is dismissed.
-let previouslyFocused: HTMLElement | null = null;
-
-$effect(() => {
-  if (isOpen) {
-    previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    return;
-  }
-  const el = previouslyFocused;
-  previouslyFocused = null;
-  if (el) {
-    tick().then(() => {
-      if (el.isConnected) el.focus();
-    });
-  }
-});
 
 let mruTabs = $derived(
   appContext.editor.mruStack
@@ -75,7 +56,7 @@ let mruTabs = $derived(
         <TabIcon {tab} variant="row" />
 
         <div class="flex min-w-0 flex-1 items-center gap-2">
-          <span class="min-w-0 truncate font-medium">{tab.title}</span>
+          <span class="min-w-0 truncate font-medium">{tab.customTitle || tab.title}</span>
           {#if tab.path}
             <span class="mru-path row-meta min-w-0 flex-1 truncate" use:tooltip={tab.path}>{tab.path}</span>
           {/if}

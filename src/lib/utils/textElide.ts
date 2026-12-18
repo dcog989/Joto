@@ -1,4 +1,5 @@
 export function elideMiddle(text: string, maxLength: number): string {
+  if (maxLength <= 0) return "";
   if (text.length <= maxLength) return text;
 
   const ellipsis = "…";
@@ -7,5 +8,6 @@ export function elideMiddle(text: string, maxLength: number): string {
 
   const headLen = Math.ceil(keep / 2);
   const tailLen = Math.floor(keep / 2);
-  return `${text.slice(0, headLen)}${ellipsis}${text.slice(-tailLen)}`;
+  const tail = tailLen > 0 ? text.slice(-tailLen) : "";
+  return `${text.slice(0, headLen)}${ellipsis}${tail}`;
 }

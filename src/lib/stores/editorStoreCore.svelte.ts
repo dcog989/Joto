@@ -49,12 +49,12 @@ export function updateTab(
   return true;
 }
 
-export function performTextTransform(operationId: OperationId) {
-  const activeId = appState.activeTabId;
+export function performTextTransform(operationId: OperationId, tabId?: string) {
+  const targetId = tabId ?? appState.activeTabId;
 
-  if (activeId) {
+  if (targetId) {
     editorStore.pendingTransform = {
-      tabId: activeId,
+      tabId: targetId,
       op: operationId,
       timestamp: Date.now(),
     };

@@ -10,6 +10,7 @@ import { tooltip } from "$lib/actions/tooltip";
 import ContextMenu from "$lib/components/ui/ContextMenu.svelte";
 import { t } from "$lib/i18n";
 import { appContext } from "$lib/stores/state.svelte";
+import { showToast } from "$lib/stores/toastStore.svelte";
 import { LINT_SOURCE_HARPER, type LintDiagnostic } from "$lib/types/api";
 import { callBackendSafe } from "$lib/utils/backend";
 import { getActiveEditorView } from "$lib/utils/editorCommands";
@@ -48,6 +49,7 @@ let grammarDiags = $derived(markdownLintState.diagnostics.filter((d) => d.source
 
 let configPath = $state<string | null>(null);
 let copied = $state(false);
+let configRequestId = 0;
 
 $effect(() => {
   const tabId = appContext.app.activeTabId;
@@ -57,11 +59,15 @@ $effect(() => {
 });
 
 $effect(() => {
-  if (showPopup) {
-    configPath = null;
-    copied = false;
-    fetchConfigPath();
+  const activeTabId = appContext.app.activeTabId;
+  if (!showPopup) {
+    configRequestId++;
+    return;
   }
+  const requestId = ++configRequestId;
+  configPath = null;
+  copied = false;
+  void untrack(() => fetchConfigPath(activeTabId, requestId));
 });
 
 function jumpToDiagnostic(diag: LintDiagnostic): void {
@@ -73,19 +79,26 @@ function jumpToDiagnostic(diag: LintDiagnostic): void {
   showPopup = false;
 }
 
-async function fetchConfigPath() {
-  const activeTab = appContext.editor.tabs.find((t) => t.id === appContext.app.activeTabId);
+async function fetchConfigPath(tabId: string | null, requestId: number) {
+  const activeTab = appContext.editor.tabs.find((t) => t.id === tabId);
   const filePath = activeTab?.path;
-  configPath = await callBackendSafe("get_rumdl_config_path", { filePath: filePath ?? undefined }, "Markdown:Lint", {
+  const result = await callBackendSafe("get_rumdl_config_path", { filePath: filePath ?? undefined }, "Markdown:Lint", {
     showToast: false,
   });
+  if (requestId === configRequestId && showPopup && appContext.app.activeTabId === tabId) {
+    configPath = result;
+  }
 }
 
 async function copyConfigPath() {
   if (!configPath) return;
-  await navigator.clipboard.writeText(configPath);
-  copied = true;
-  setTimeout(() => (copied = false), 1500);
+  try {
+    await navigator.clipboard.writeText(configPath);
+    copied = true;
+    setTimeout(() => (copied = false), 1500);
+  } catch {
+    showToast("error", $t("common.copyFailed"));
+  }
 }
 </script>
 

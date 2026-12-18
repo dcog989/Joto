@@ -22,7 +22,9 @@ describe("elideMiddle", () => {
   });
 
   it("handles a max length too small for the ellipsis", () => {
+    expect(elideMiddle("/long/path/to/template.md", 2)).toBe("/…");
     expect(elideMiddle("/long/path/to/template.md", 1)).toBe("/");
     expect(elideMiddle("/long/path/to/template.md", 0)).toBe("");
+    expect(elideMiddle("/long/path/to/template.md", -5)).toBe("");
   });
 });

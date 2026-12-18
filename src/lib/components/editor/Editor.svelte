@@ -347,6 +347,7 @@ let showEmptyState = $derived(activeTab && !activeTab.path && activeTab.content.
 
 {#if showContextMenu}
   <EditorContextMenu
+    {tabId}
     x={contextMenuX}
     y={contextMenuY}
     selectedText={contextSelectedText}
