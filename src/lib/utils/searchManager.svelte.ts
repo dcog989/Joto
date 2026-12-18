@@ -1,6 +1,7 @@
 import { SearchQuery, setSearchQuery } from "@codemirror/search";
 import type { EditorView } from "@codemirror/view";
 import { translate } from "$lib/i18n";
+import { waitForTabContentLoad } from "$lib/services/tabLoadStateMachine";
 import { updateContent, updateContentOnly } from "$lib/stores/editorStore.svelte";
 import { appContext } from "$lib/stores/state.svelte";
 import { searchState } from "./searchState.svelte";
@@ -145,16 +146,42 @@ export function countMatches(content: string, regex: RegExp): number {
   return count;
 }
 
-export function searchAllTabs() {
-  if (!searchState.findText) {
+let allTabsGeneration = 0;
+
+async function loadUnloadedTabs(): Promise<void> {
+  const unloaded = appContext.editor.tabs.filter((tab) => tab.contentLoaded === false);
+  if (unloaded.length === 0) return;
+  await Promise.all(unloaded.map((tab) => waitForTabContentLoad(tab.id)));
+}
+
+export async function searchAllTabs(): Promise<void> {
+  const generation = ++allTabsGeneration;
+  const findText = searchState.findText;
+  if (!findText) {
     searchState.allTabsResults.clear();
     return;
   }
 
+  const matchCase = searchState.matchCase;
+  const matchWholeWord = searchState.matchWholeWord;
+  const useRegex = searchState.useRegex;
   const regex = buildSearchRegex();
   if (!regex) {
     searchState.allTabsResults.clear();
     return;
+  }
+
+  if (appContext.editor.tabs.some((tab) => tab.contentLoaded === false)) {
+    await loadUnloadedTabs();
+    if (generation !== allTabsGeneration) return;
+    if (
+      searchState.findText !== findText ||
+      searchState.matchCase !== matchCase ||
+      searchState.matchWholeWord !== matchWholeWord ||
+      searchState.useRegex !== useRegex
+    ) {
+      return;
+    }
   }
 
   searchState.allTabsResults.clear();
@@ -164,23 +191,43 @@ export function searchAllTabs() {
   });
 }
 
-export function replaceAllInTabs(): number {
+export async function replaceAllInTabs(): Promise<number> {
+  const generation = ++allTabsGeneration;
+  const findText = searchState.findText;
+  const matchCase = searchState.matchCase;
+  const matchWholeWord = searchState.matchWholeWord;
+  const useRegex = searchState.useRegex;
+  const replaceText = searchState.replaceText;
   const regex = buildSearchRegex();
   if (!regex) return 0;
+
+  if (appContext.editor.tabs.some((tab) => tab.contentLoaded === false)) {
+    await loadUnloadedTabs();
+    if (generation !== allTabsGeneration) return 0;
+    if (
+      searchState.findText !== findText ||
+      searchState.matchCase !== matchCase ||
+      searchState.matchWholeWord !== matchWholeWord ||
+      searchState.useRegex !== useRegex ||
+      searchState.replaceText !== replaceText
+    ) {
+      return 0;
+    }
+  }
 
   let total = 0;
 
   appContext.editor.tabs.forEach((tab) => {
     const count = countMatches(tab.content, regex);
     if (count === 0) return;
-    const newContent = tab.content.replace(regex, searchState.replaceText);
+    const newContent = tab.content.replace(regex, replaceText);
     updateContent(tab.id, newContent, newContent.split("\n").length);
     // Mounted editors only pick up store content when forceSync advances.
     updateContentOnly(tab.id, newContent, true);
     total += count;
   });
 
-  searchAllTabs();
+  await searchAllTabs();
   return total;
 }
 

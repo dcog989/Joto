@@ -12,7 +12,7 @@ import Replace from "lucide-svelte/icons/replace";
 import ReplaceAll from "lucide-svelte/icons/replace-all";
 import WholeWord from "lucide-svelte/icons/whole-word";
 import X from "lucide-svelte/icons/x";
-import { onMount, tick, untrack } from "svelte";
+import { onDestroy, onMount, tick, untrack } from "svelte";
 import { tooltip } from "$lib/actions/tooltip";
 import Input from "$lib/components/ui/Input.svelte";
 import SearchInput from "$lib/components/ui/SearchInput.svelte";
@@ -20,6 +20,7 @@ import { t } from "$lib/i18n";
 import { appContext } from "$lib/stores/state.svelte";
 import { showToast } from "$lib/stores/toastStore.svelte";
 import { CONFIG } from "$lib/utils/config";
+import { runFlushFunctions } from "$lib/utils/editorCommands";
 import {
   clearSearch,
   replaceAllInTabs,
@@ -90,6 +91,7 @@ $effect(() => {
 
     tick().then(focusInput);
   } else if (!currentlyOpen && wasOpen) {
+    cancelPendingSearch();
     if (cmView) closeSearchPanel(cmView);
     wasOpen = false;
     clearSearch(cmView);
@@ -121,6 +123,7 @@ $effect(() => {
 });
 
 function close() {
+  cancelPendingSearch();
   isOpen = false;
   clearSearch(cmView);
   cmView?.focus();
@@ -134,8 +137,9 @@ function executeSearch(view: EditorView) {
       updateSearchEditor(view);
     }
   } else {
+    runFlushFunctions();
     clearSearch(view);
-    searchAllTabs();
+    void searchAllTabs();
   }
 }
 
@@ -147,6 +151,19 @@ const debouncedSearch = debounce((view: EditorView) => {
 const debouncedReplace = debounce((view: EditorView) => {
   updateSearchEditor(view);
 }, CONFIG.EDITOR.SEARCH_DEBOUNCE_MS);
+
+function cancelPendingSearch() {
+  debouncedSearch.clear();
+  debouncedReplace.clear();
+  searchPending = false;
+}
+
+/** Install the current query before a CodeMirror action, even if its debounce has not fired. */
+function syncSearchQuery(view: EditorView): boolean {
+  cancelPendingSearch();
+  updateSearchEditor(view);
+  return !searchState.regexError;
+}
 
 function onInput() {
   if (!cmView) return;
@@ -184,39 +201,41 @@ function onReplaceInput() {
 }
 
 function onFindNext() {
-  if (cmView && !searchState.regexError) {
-    findNext(cmView);
-    updateSearchEditor(cmView);
+  if (!cmView) return;
+  if (!syncSearchQuery(cmView)) {
     searchInputRef?.focus();
+    return;
   }
+  findNext(cmView);
+  updateSearchEditor(cmView);
+  searchInputRef?.focus();
 }
 
 function onFindPrevious() {
-  if (cmView && !searchState.regexError) {
-    findPrevious(cmView);
-    updateSearchEditor(cmView);
+  if (!cmView) return;
+  if (!syncSearchQuery(cmView)) {
     searchInputRef?.focus();
+    return;
   }
+  findPrevious(cmView);
+  updateSearchEditor(cmView);
+  searchInputRef?.focus();
 }
 
 function onReplace() {
-  if (cmView && !searchState.regexError) {
-    replaceNext(cmView);
-    updateSearchEditor(cmView);
-  }
+  if (!cmView || !syncSearchQuery(cmView)) return;
+  replaceNext(cmView);
+  updateSearchEditor(cmView);
 }
 
-function onReplaceAll() {
-  if (searchState.regexError) return;
-
+async function onReplaceAll(): Promise<void> {
   if (searchScope === "current") {
-    if (cmView) {
-      replaceAll(cmView);
-      updateSearchEditor(cmView);
-    }
+    if (!cmView || !syncSearchQuery(cmView)) return;
+    replaceAll(cmView);
+    updateSearchEditor(cmView);
   } else {
-    cmView?.flushPendingContent?.();
-    const count = replaceAllInTabs();
+    runFlushFunctions();
+    const count = await replaceAllInTabs();
     if (count > 0) {
       showToast("success", $t("findReplace.replacedCount", { count }));
     }
@@ -256,7 +275,7 @@ function handleKeydown(e: KeyboardEvent) {
     // Buttons need Enter for their own click; only the text fields act on it.
     if (isReplaceMode && e.ctrlKey) {
       e.preventDefault();
-      onReplaceAll();
+      void onReplaceAll();
     } else if (searchScope === "current") {
       e.preventDefault();
       if (e.shiftKey) {
@@ -317,6 +336,8 @@ onMount(() => {
     window.removeEventListener("keydown", handleGlobalKeydown, { capture: true });
   };
 });
+
+onDestroy(cancelPendingSearch);
 </script>
 
 {#if isOpen}
@@ -466,7 +487,7 @@ onMount(() => {
           <button
             type="button"
             class="btn-icon h-7 w-7"
-            onclick={onReplaceAll}
+            onclick={() => void onReplaceAll()}
             disabled={!!searchState.regexError}
             aria-label={$t("findReplace.replaceAll")}
             use:tooltip={$t("findReplace.replaceAll")}
