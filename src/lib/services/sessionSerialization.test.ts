@@ -8,7 +8,7 @@ import { getTransientState, initTransientState, updateTransientState } from "$li
 import type { EditorTab } from "$lib/stores/editorStore.svelte";
 import { closeTab, editorStore } from "$lib/stores/editorStore.svelte";
 import { callBackend } from "$lib/utils/backend";
-import { persistSession } from "./sessionSerialization";
+import { persistSession, persistSessionDebounced } from "./sessionSerialization";
 
 const mockedCallBackend = vi.mocked(callBackend);
 
@@ -177,6 +177,41 @@ describe("persistSession", () => {
       { activeTabs: Array<{ content: string | null }> },
     ];
     expect(payload.activeTabs[0].content).toBe("after");
+  });
+
+  it("reschedules a debounced save when an edit lands during a slow write", async () => {
+    vi.useFakeTimers();
+    try {
+      let resolveSave: () => void = () => {};
+      mockedCallBackend.mockImplementationOnce(
+        () =>
+          new Promise<undefined>((resolve) => {
+            resolveSave = () => resolve(undefined);
+          }),
+      );
+      editorStore.tabs = [makeTab({ id: "t1", content: "before", contentLoaded: true })];
+      initTransientState("t1", { contentChanged: true, isPersisted: false });
+
+      persistSessionDebounced();
+      await vi.advanceTimersByTimeAsync(500);
+
+      editorStore.tabs[0].content = "after";
+      updateTransientState("t1", { contentChanged: true });
+      editorStore.sessionDirty = true;
+      resolveSave();
+      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(500);
+
+      expect(mockedCallBackend).toHaveBeenCalledTimes(2);
+      const [, payload] = mockedCallBackend.mock.calls[1] as unknown as [
+        string,
+        { activeTabs: Array<{ content: string | null }> },
+      ];
+      expect(payload.activeTabs[0].content).toBe("after");
+    } finally {
+      persistSessionDebounced.clear();
+      vi.useRealTimers();
+    }
   });
 
   it("marks an unchanged tab persisted and omits its content next time", async () => {

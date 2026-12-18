@@ -353,4 +353,9 @@ export async function loadSession(): Promise<void> {
   }
 }
 
-export const persistSessionDebounced = debounce(persistSession, CONFIG.SESSION.SAVE_DEBOUNCE_MS);
+export const persistSessionDebounced = debounce(async () => {
+  await persistSession();
+  // The timer may have fired while an earlier save was still in flight;
+  // persistSession() then only awaited that save. Reschedule if edits landed.
+  if (editorStore.sessionDirty) persistSessionDebounced();
+}, CONFIG.SESSION.SAVE_DEBOUNCE_MS);
