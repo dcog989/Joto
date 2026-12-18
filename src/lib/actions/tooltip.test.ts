@@ -60,4 +60,18 @@ describe("tooltip action", () => {
     expect(tooltipStore.visible).toBe(true);
     action.destroy();
   });
+
+  it("keeps the visible tooltip when an unrelated node is destroyed", () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    const first = mountTooltip();
+    const second = mountTooltip();
+
+    hover(second.node);
+    vi.advanceTimersByTime(ADVANCE_PAST_DELAY_MS);
+    expect(tooltipStore.visible).toBe(true);
+
+    first.action.destroy();
+    expect(tooltipStore.visible).toBe(true);
+    second.action.destroy();
+  });
 });

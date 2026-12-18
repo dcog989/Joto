@@ -21,7 +21,10 @@ const autoSave = setupAutoSave();
 let isUnloading = false;
 let previousTabId = $state<string | null>(null);
 
-let activeTab = $derived(appContext.editor.tabs.find((t: EditorTab) => t.id === appContext.app.activeTabId));
+// Background saves temporarily repoint activeTabId while pane sync is
+// suspended; follow the focused pane so the title does not flicker.
+let displayedTabId = $derived(appContext.app.paneTabs[appContext.app.activePane] ?? appContext.app.activeTabId);
+let activeTab = $derived(appContext.editor.tabs.find((t: EditorTab) => t.id === displayedTabId));
 
 $effect(() => {
   const tab = activeTab;

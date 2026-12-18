@@ -80,8 +80,8 @@ export function tooltip(node: HTMLElement, param: TooltipParam) {
     clearTimer();
     if (activeNode === node) {
       activeNode = null;
+      hideTooltip();
     }
-    hideTooltip();
   }
 
   function handleMouseDown() {
@@ -97,7 +97,10 @@ export function tooltip(node: HTMLElement, param: TooltipParam) {
       clearTimer();
       applyParam(newParam);
       if (!content) {
-        hideTooltip();
+        if (activeNode === node) {
+          activeNode = null;
+          hideTooltip();
+        }
         return;
       }
       if (appContext.ui.tooltip.visible && activeNode === node) {

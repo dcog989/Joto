@@ -45,14 +45,20 @@ function handleToggleFileTree() {
   saveSettings();
 }
 
-let primaryTabId = $derived(appContext.app.paneTabs[0] ?? appContext.app.activeTabId ?? "");
+let panePrimaryTabId = $derived(appContext.app.paneTabs[0] ?? appContext.app.activeTabId ?? "");
 let secondaryTabId = $derived(appContext.app.paneTabs[1] ?? "");
 let splitPaneActive = $derived(
-  isSplitPaneActive() && !appContext.app.writerMode && primaryTabId !== "" && secondaryTabId !== "",
+  isSplitPaneActive() && !appContext.app.writerMode && panePrimaryTabId !== "" && secondaryTabId !== "",
 );
 
 // Pane sync is suspended while a background tab is saved, so the visible
-// document must follow the pane, not activeTabId.
+// document must follow the pane, not activeTabId. Writer mode hides the split,
+// so the single editor then shows the focused pane's tab.
+let primaryTabId = $derived(
+  splitPaneActive
+    ? panePrimaryTabId
+    : (appContext.app.paneTabs[appContext.app.activePane] ?? appContext.app.activeTabId ?? ""),
+);
 let activeTab = $derived(appContext.editor.tabs.find((t) => t.id === primaryTabId));
 
 let isMarkdown = $derived(isMarkdownTab(activeTab));
