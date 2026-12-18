@@ -8,18 +8,28 @@ let {
   options,
   direction,
   onToggleDirection,
+  onValueChange,
   title,
 }: {
   value: T;
   options: { value: T; label: string }[];
   direction: "asc" | "desc";
   onToggleDirection: () => void;
+  onValueChange?: (value: T) => void;
   title?: string;
 } = $props();
 </script>
 
 <div class="flex shrink-0 items-center gap-1">
-  <select bind:value class="w-auto" {title}>
+  <select
+    {value}
+    class="w-auto"
+    {title}
+    onchange={(e) => {
+      value = e.currentTarget.value as T;
+      onValueChange?.(value);
+    }}
+  >
     {#each options as option (option.value)}
       <option value={option.value}>{option.label}</option>
     {/each}

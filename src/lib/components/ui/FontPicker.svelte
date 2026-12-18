@@ -34,6 +34,11 @@ const nav = createListNavigation(
 );
 
 $effect(() => {
+  void query;
+  nav.reset();
+});
+
+$effect(() => {
   if (!isOpen) return;
   query = "";
   nav.reset();
@@ -43,11 +48,12 @@ $effect(() => {
     loading = true;
     void listFontFamilies()
       .then((list) => {
+        if (list === null) return;
         families = list;
+        loaded = true;
       })
       .finally(() => {
         loading = false;
-        loaded = true;
       });
   }
   tick().then(() => inputRef?.focus());

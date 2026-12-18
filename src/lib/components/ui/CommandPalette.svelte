@@ -12,6 +12,7 @@ import { recordCommandUsage, settingsState } from "$lib/stores/settingsState.sve
 import { SORT_LABEL_KEYS, SORT_MODES, sortCommands } from "$lib/utils/commandPaletteSort";
 import { createListNavigation } from "$lib/utils/listNavigation.svelte";
 import { scrollIntoView } from "$lib/utils/modalUtils";
+import { saveSettings } from "$lib/utils/settings";
 import { shortcutManager } from "$lib/utils/shortcuts";
 
 let {
@@ -86,6 +87,13 @@ $effect(() => {
 });
 
 $effect(() => {
+  void query;
+  void settingsState.commandPaletteSort;
+  void sortDirection;
+  nav.reset();
+});
+
+$effect(() => {
   const el = inputRef;
   if (!el) return;
   const handler = (e: KeyboardEvent) => nav.handleKeydown(e);
@@ -93,9 +101,10 @@ $effect(() => {
   return () => el.removeEventListener("keydown", handler);
 });
 
-function execute(command: Command) {
+async function execute(command: Command) {
   if (!command) return;
-  command.handler?.();
+  const result = await command.handler?.();
+  if (result === false) return;
   recordCommandUsage(command.id);
   close();
 }
@@ -108,6 +117,7 @@ function close() {
 function toggleSortDirection() {
   settingsState.commandPaletteSortDirections[settingsState.commandPaletteSort] =
     sortDirection === "asc" ? "desc" : "asc";
+  saveSettings();
 }
 </script>
 
@@ -124,6 +134,7 @@ function toggleSortDirection() {
       {#snippet extraActions()}
         <SortSelect
           bind:value={settingsState.commandPaletteSort}
+          onValueChange={() => saveSettings()}
           options={sortOptions}
           direction={sortDirection}
           onToggleDirection={toggleSortDirection}

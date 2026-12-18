@@ -5,13 +5,12 @@ import CircleX from "lucide-svelte/icons/circle-x";
 import Info from "lucide-svelte/icons/info";
 import X from "lucide-svelte/icons/x";
 import { onMount } from "svelte";
-import { SvelteSet } from "svelte/reactivity";
 import { fly } from "svelte/transition";
 import { t } from "$lib/i18n";
 import { appContext } from "$lib/stores/state.svelte";
 import { dismissToast, type ToastType } from "$lib/stores/toastStore.svelte";
 
-const activeTimers = new SvelteSet<string>();
+const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
 function getIcon(type: string) {
   switch (type) {
@@ -34,36 +33,32 @@ const TOAST_COLORS: Record<ToastType, { border: string; icon: string }> = {
 };
 
 function startDismissal(id: string, duration: number) {
-  if (activeTimers.has(id)) return;
-  activeTimers.add(id);
-
-  setTimeout(() => {
+  if (timers.has(id)) return;
+  const timer = setTimeout(() => {
+    timers.delete(id);
     dismissToast(id);
-    activeTimers.delete(id);
   }, duration);
+  timers.set(id, timer);
 }
 
-function handleInteraction() {
-  if (appContext.ui.toast.toasts.length === 0) return;
-
-  for (const toast of appContext.ui.toast.toasts) {
-    if (!activeTimers.has(toast.id) && toast.duration > 0) {
-      startDismissal(toast.id, toast.duration);
+$effect(() => {
+  const toasts = appContext.ui.toast.toasts;
+  const liveIds = new Set(toasts.map((toast) => toast.id));
+  for (const [id, timer] of timers) {
+    if (!liveIds.has(id)) {
+      clearTimeout(timer);
+      timers.delete(id);
     }
   }
-}
+  for (const toast of toasts) {
+    if (toast.duration > 0) startDismissal(toast.id, toast.duration);
+  }
+});
 
 onMount(() => {
-  const events = ["mousemove", "mousedown", "keydown", "touchstart", "scroll"];
-
-  events.forEach((event) => {
-    window.addEventListener(event, handleInteraction, { capture: true, passive: true });
-  });
-
   return () => {
-    events.forEach((event) => {
-      window.removeEventListener(event, handleInteraction, { capture: true });
-    });
+    for (const timer of timers.values()) clearTimeout(timer);
+    timers.clear();
   };
 });
 </script>

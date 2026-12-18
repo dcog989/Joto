@@ -96,11 +96,13 @@ export const viewCommands: Command[] = [
     handler: (e): boolean => {
       const tree = document.querySelector(".file-tree-root");
       if (!tree) return false;
-      const active = document.activeElement;
-      const isFocused = active instanceof HTMLElement && tree.contains(active);
-      const isHovered = tree.matches(":hover");
-      if (!isFocused && !isHovered) return false;
-      e?.preventDefault();
+      if (e) {
+        const active = document.activeElement;
+        const isFocused = active instanceof HTMLElement && tree.contains(active);
+        const isHovered = tree.matches(":hover");
+        if (!isFocused && !isHovered) return false;
+        e.preventDefault();
+      }
       void refreshTree();
       return true;
     },

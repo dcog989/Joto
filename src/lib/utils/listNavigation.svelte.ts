@@ -18,16 +18,19 @@ export function createListNavigation(
 
     e.preventDefault();
 
+    const current = Math.min(selectedIndex, len - 1);
+
     if (e.key === "ArrowDown") {
-      selectedIndex = (selectedIndex + 1) % len;
+      selectedIndex = (current + 1) % len;
     } else if (e.key === "ArrowUp") {
-      selectedIndex = (selectedIndex - 1 + len) % len;
+      selectedIndex = (current - 1 + len) % len;
     } else if (e.key === "PageDown") {
-      selectedIndex = Math.min(selectedIndex + pageSize, len - 1);
+      selectedIndex = Math.min(current + pageSize, len - 1);
     } else if (e.key === "PageUp") {
-      selectedIndex = Math.max(selectedIndex - pageSize, 0);
+      selectedIndex = Math.max(current - pageSize, 0);
     } else if (e.key === "Enter") {
-      onEnter(selectedIndex);
+      selectedIndex = current;
+      onEnter(current);
     }
   }
 
@@ -36,12 +39,14 @@ export function createListNavigation(
   }
 
   function select(index: number) {
-    selectedIndex = index;
+    const len = getLength();
+    selectedIndex = len > 0 ? Math.min(Math.max(index, 0), len - 1) : 0;
   }
 
   return {
     get selectedIndex() {
-      return selectedIndex;
+      const len = getLength();
+      return len > 0 ? Math.min(selectedIndex, len - 1) : 0;
     },
     handleKeydown,
     reset,

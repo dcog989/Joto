@@ -50,4 +50,20 @@ describe("createListNavigation", () => {
     expect(press(empty, "ArrowDown")).not.toHaveBeenCalled();
     expect(empty.selectedIndex).toBe(0);
   });
+
+  it("clamps the selection when the list shrinks", () => {
+    let list = ["a", "b", "c"];
+    const onEnter = vi.fn();
+    const nav = createListNavigation(() => list.length, onEnter);
+
+    press(nav, "ArrowDown");
+    press(nav, "ArrowDown");
+    expect(nav.selectedIndex).toBe(2);
+
+    list = ["x"];
+    expect(nav.selectedIndex).toBe(0);
+
+    press(nav, "Enter");
+    expect(onEnter).toHaveBeenCalledWith(0);
+  });
 });
