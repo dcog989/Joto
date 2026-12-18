@@ -66,16 +66,28 @@ impl FileHistoryStore {
         // cannot be upgraded to a writer, and busy_timeout does not apply to it.
         let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         tx.execute_batch("DROP TRIGGER IF EXISTS prune_file_history")?;
-        let mut written = 0;
+        let mut inserted = Vec::new();
         {
             let mut stmt =
                 tx.prepare_cached("INSERT OR IGNORE INTO file_history (path, last_opened) VALUES (?1, ?2)")?;
             for path in paths {
-                written += stmt.execute(rusqlite::params![path, &now])?;
+                if stmt.execute(rusqlite::params![path, &now])? > 0 {
+                    inserted.push(path.clone());
+                }
             }
         }
         tx.execute_batch(&schema::prune_file_history_ddl())?;
         tx.execute_batch(&schema::prune_file_history_trigger_ddl())?;
+        let written = if inserted.is_empty() {
+            0
+        } else {
+            let inserted_json = serde_json::to_string(&inserted)?;
+            tx.query_row(
+                "SELECT COUNT(*) FROM file_history WHERE path IN (SELECT value FROM json_each(?1))",
+                [&inserted_json],
+                |row| row.get::<_, i64>(0),
+            )? as usize
+        };
         tx.commit()?;
         Ok(written)
     }
@@ -145,7 +157,7 @@ mod tests {
         let limit = schema::FILE_HISTORY_LIMIT as usize;
 
         let paths: Vec<String> = (0..limit + 5).map(|i| format!("/f{i:04}.md")).collect();
-        store.import_file_history(&paths).unwrap();
+        assert_eq!(store.import_file_history(&paths).unwrap(), limit);
         assert_eq!(store.get_file_history().unwrap().len(), limit);
 
         // The trigger is dropped for the bulk insert; if it is not reinstalled,

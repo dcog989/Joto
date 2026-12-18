@@ -6,6 +6,8 @@ use std::path::Path;
 use std::path::PathBuf;
 use tauri::{Listener, Manager};
 
+const SQLITE_SIDECAR_SUFFIXES: &[&str] = &["-wal", "-shm", "-journal"];
+
 pub fn init(db_path: PathBuf, db_dir: &Path) -> Result<Database, String> {
     match Database::new(db_path.clone()) {
         Ok(db) => Ok(db),
@@ -47,7 +49,7 @@ fn recover_corrupt_database(db_path: PathBuf, db_dir: &Path) -> Result<Database,
     // Sidecar files belong to the failed DB whether or not the main
     // file still exists (it may have vanished since the failed open);
     // leaving them behind can break opening the fresh database.
-    remove_sidecar_files(&db_path, &["-wal", "-shm"]);
+    remove_sidecar_files(&db_path, SQLITE_SIDECAR_SUFFIXES);
 
     Database::new(db_path).map_err(|retry_err| {
         log::error!("Failed to initialize fresh database: {}", retry_err);
@@ -75,13 +77,15 @@ pub fn schedule_vacuum(app_handle: &tauri::AppHandle) {
     });
 }
 
-/// Remove SQLite WAL/SHM sidecar files for a database path.
+/// Remove SQLite WAL/SHM/journal sidecar files for a database path.
 /// They belong to the pre-recovery database and must not survive the
 /// main file being renamed away, or opening the fresh DB at the same
 /// path can hit `SQLITE_NOTADB` / mismatch errors.
 fn remove_sidecar_files(db_path: &Path, suffixes: &[&str]) {
     for suffix in suffixes {
-        let path = PathBuf::from(format!("{}{}", db_path.display(), suffix));
+        let mut sidecar = db_path.as_os_str().to_os_string();
+        sidecar.push(suffix);
+        let path = PathBuf::from(sidecar);
         if path.exists() {
             match fs::remove_file(&path) {
                 Ok(()) => log::info!("Removed orphaned sidecar file {:?}", path),
@@ -130,6 +134,35 @@ mod tests {
 
         assert_eq!(backup_count(&dir), 1, "corrupt database was not backed up");
         assert!(db_path.exists(), "no fresh database was created");
+        assert!(db.bookmarks().get_all_bookmarks().is_ok(), "fresh database is unusable");
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn corrupt_database_recovery_removes_all_sqlite_sidecars() {
+        let dir = make_temp_dir("db-sidecars");
+        let db_path = dir.join("session.db");
+        fs::write(&db_path, b"this file is not a sqlite database, only text").unwrap();
+        let stale = b"stale sidecar";
+        for suffix in SQLITE_SIDECAR_SUFFIXES {
+            let mut sidecar = db_path.as_os_str().to_os_string();
+            sidecar.push(suffix);
+            fs::write(PathBuf::from(sidecar), stale).unwrap();
+        }
+
+        let db = init(db_path.clone(), &dir).unwrap();
+
+        assert_eq!(backup_count(&dir), 1, "corrupt database was not backed up");
+        for suffix in SQLITE_SIDECAR_SUFFIXES {
+            let mut sidecar = db_path.as_os_str().to_os_string();
+            sidecar.push(suffix);
+            let content = fs::read(PathBuf::from(sidecar)).unwrap_or_default();
+            assert!(
+                !content.windows(stale.len()).any(|w| w == stale),
+                "stale sidecar {} survived recovery",
+                suffix
+            );
+        }
         assert!(db.bookmarks().get_all_bookmarks().is_ok(), "fresh database is unusable");
         fs::remove_dir_all(&dir).unwrap();
     }
