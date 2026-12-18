@@ -9,7 +9,16 @@ use tokio::fs;
 use tokio::sync::Mutex;
 
 /// Serializes the read-modify-write of the shared dictionary file.
-static USER_DICT_WRITE: Mutex<()> = Mutex::const_new(());
+pub(super) static USER_DICT_WRITE: Mutex<()> = Mutex::const_new(());
+
+/// Lower-cased unique words from a custom dictionary file.
+pub(super) fn parse_custom_words(content: &str) -> HashSet<String> {
+    content
+        .lines()
+        .map(|line| line.trim().to_lowercase())
+        .filter(|line| !line.is_empty())
+        .collect()
+}
 
 pub async fn add_words_to_dictionary_inner(app_handle: tauri::AppHandle, words: Vec<String>) -> Result<()> {
     let data_dir = utils::app_data_dir(&app_handle).map_err(|e| anyhow!("Failed to get app data directory: {}", e))?;
@@ -30,11 +39,7 @@ pub async fn add_words_to_dictionary_inner(app_handle: tauri::AppHandle, words: 
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
         Err(e) => return Err(anyhow!("Failed to read dictionary: {}", e)),
     };
-    let mut existing: HashSet<String> = existing_content
-        .lines()
-        .map(|l| l.trim().to_lowercase())
-        .filter(|l| !l.is_empty())
-        .collect();
+    let mut existing = parse_custom_words(&existing_content);
 
     let mut new_words: Vec<String> = Vec::new();
     for word in words {

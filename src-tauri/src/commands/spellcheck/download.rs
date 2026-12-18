@@ -85,7 +85,10 @@ async fn ensure_file_downloaded(
 ) -> Result<String> {
     if cache_path.exists() {
         log::debug!("Using cached {}: {:?}", label, cache_path);
-        return read_cache_or_delete(cache_path, label).await;
+        if let Ok(content) = read_cache_or_delete(cache_path, label).await {
+            return Ok(content);
+        }
+        // The bad cache file was deleted; fall through and fetch a fresh copy.
     }
 
     let mut last_error = None;
@@ -264,7 +267,10 @@ pub fn build_combined_dic_string(words: &HashSet<String>) -> Option<(String, usi
 
 #[cfg(test)]
 mod tests {
-    use super::{build_combined_dic_string, cache_content_is_usable, is_safe_language_code, read_cache_or_delete};
+    use super::{
+        build_combined_dic_string, cache_content_is_usable, ensure_file_downloaded, is_safe_language_code,
+        read_cache_or_delete,
+    };
     use std::collections::HashSet;
 
     #[test]
@@ -325,6 +331,26 @@ mod tests {
         assert!(read_cache_or_delete(&path, "en.dic").await.is_err());
         assert!(!path.exists(), "unusable cache file should be removed");
 
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn unusable_cached_file_falls_through_to_download() {
+        let dir = crate::utils::test_util::make_temp_dir("dict-cache-redownload");
+        let path = dir.join("x.v1.dic");
+        tokio::fs::write(&path, "<!doctype html>").await.unwrap();
+        let client = super::build_http_client();
+
+        let err = ensure_file_downloaded(&client, "http://127.0.0.1:1/x.dic", &path, "en.dic")
+            .await
+            .expect_err("connection is refused");
+        let message = format!("{:#}", err);
+
+        assert!(
+            message.contains("Network error downloading"),
+            "should have attempted a download, got: {message}"
+        );
+        assert!(!path.exists(), "unusable cache file should be removed");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

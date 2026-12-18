@@ -16,27 +16,27 @@ fn is_current_generation(state: &AppState, generation_id: u64) -> bool {
     state.spellcheck_init_gen.load(Ordering::SeqCst) == generation_id
 }
 
-/// Applies `status` unless a newer init request superseded this build.
-fn finish_init(app_handle: &tauri::AppHandle, state: &AppState, generation_id: u64, status: SpellcheckStatus) {
-    if !is_current_generation(state, generation_id) {
-        log::debug!("[SPELLCHECK-RUST] Init superseded, discarding result");
-        return;
-    }
-    set_spellcheck_status(app_handle, status);
-}
-
-fn set_spellcheck_status(app_handle: &tauri::AppHandle, status: SpellcheckStatus) {
-    let state = app_handle.state::<AppState>();
-    let mut guard = state.spellcheck_status.lock_or_recover();
-    *guard = status;
-    drop(guard);
-
+fn emit_spellcheck_status(app_handle: &tauri::AppHandle, status: SpellcheckStatus) {
     let status_str = match status {
         SpellcheckStatus::Ready => "ready",
         SpellcheckStatus::Failed => "failed",
         SpellcheckStatus::Loading | SpellcheckStatus::Uninitialized => return,
     };
     let _ = app_handle.emit(SPELLCHECK_STATUS_EVENT, status_str);
+}
+
+/// Applies `status` unless a newer init request superseded this build.
+/// The generation check and the write happen under the status lock that also
+/// guards generation bumps in `init_spellchecker`, so a stale task cannot win.
+fn finish_init(app_handle: &tauri::AppHandle, state: &AppState, generation_id: u64, status: SpellcheckStatus) {
+    let mut guard = state.spellcheck_status.lock_or_recover();
+    if !is_current_generation(state, generation_id) {
+        log::debug!("[SPELLCHECK-RUST] Init superseded, discarding result");
+        return;
+    }
+    *guard = status;
+    drop(guard);
+    emit_spellcheck_status(app_handle, status);
 }
 
 /// Build one `Dictionary` per language (each keeps its own affix rules)
@@ -88,6 +88,10 @@ async fn clear_language_cache(cache_dir: &Path) {
 }
 
 async fn load_custom_dictionary(store: &AppState, custom_path: &Path) {
+    // Serialize with add_words_to_dictionary_inner so an add that lands while
+    // this read is in flight is not overwritten by the older file content.
+    let _write_guard = super::user_dict::USER_DICT_WRITE.lock().await;
+
     // The file is the source of truth: replace the in-memory set so words
     // removed from it (or a deleted file) stop being accepted this session.
     let text = match tokio::fs::read_to_string(custom_path).await {
@@ -101,13 +105,7 @@ async fn load_custom_dictionary(store: &AppState, custom_path: &Path) {
 
     let mut custom = store.custom_dict.write_or_recover();
     let set = Arc::make_mut(&mut custom);
-    set.clear();
-    for line in text.lines() {
-        let w = line.trim();
-        if !w.is_empty() {
-            set.insert(w.to_lowercase());
-        }
-    }
+    *set = super::user_dict::parse_custom_words(&text);
 }
 
 async fn run_spellcheck_init(
@@ -172,20 +170,31 @@ async fn run_spellcheck_init(
             if failed_languages > 0 {
                 clear_language_cache(&cache_dir).await;
             }
+            // Hold the status lock across the generation check and commit so a
+            // newer init request cannot interleave with these writes.
+            let mut status = state.spellcheck_status.lock_or_recover();
+            if !is_current_generation(&state, generation_id) {
+                log::debug!("[SPELLCHECK-RUST] Init superseded, discarding dictionaries");
+                return;
+            }
             if failed_languages > 0 || downloaded_language_count < requested_language_count {
                 // Missing a requested language: do not let this set satisfy the
                 // "already loaded" guard, so the next init retries it.
                 *state.loaded_spellcheck_config.lock_or_recover() = None;
             }
             let dict_count = dictionaries.len();
-            let mut speller = state.speller.lock_or_recover();
-            *speller = Some(dictionaries);
+            {
+                let mut speller = state.speller.lock_or_recover();
+                *speller = Some(dictionaries);
+            }
+            *status = SpellcheckStatus::Ready;
+            drop(status);
+            emit_spellcheck_status(&app_handle, SpellcheckStatus::Ready);
             log::info!(
                 "Spellchecker ready: {} dictionaries, {} supplemental words",
                 dict_count,
                 supplemental_count
             );
-            set_spellcheck_status(&app_handle, SpellcheckStatus::Ready);
         },
         Ok(_) => {
             if is_current_generation(&state, generation_id) {
@@ -217,23 +226,25 @@ pub async fn init_spellchecker(
 
     let requested = SpellcheckConfig::new(&dict_codes, enable_technical, enable_science);
 
-    {
-        let status = state.spellcheck_status.lock_or_recover();
-        let loaded = state.loaded_spellcheck_config.lock_or_recover();
+    let cache_root = app_handle
+        .path()
+        .app_cache_dir()
+        .map_err(|e| utils::handle_error(None, "resolve spellcheck cache dir", e))?;
+    let data_dir =
+        utils::app_data_dir(&app_handle).map_err(|e| utils::handle_error(None, "resolve spellcheck data dir", e))?;
+
+    let generation_id = {
+        let mut status = state.spellcheck_status.lock_or_recover();
+        let mut loaded = state.loaded_spellcheck_config.lock_or_recover();
         if loaded.as_ref() == Some(&requested) && *status != SpellcheckStatus::Failed {
             log::debug!("[SPELLCHECK-RUST] Spellchecker already initializing or ready for requested dictionaries");
             return Ok(());
         }
-    }
-
-    let generation_id = state.spellcheck_init_gen.fetch_add(1, Ordering::SeqCst).wrapping_add(1);
-
-    {
-        let mut status = state.spellcheck_status.lock_or_recover();
-        let mut loaded = state.loaded_spellcheck_config.lock_or_recover();
+        let generation_id = state.spellcheck_init_gen.fetch_add(1, Ordering::SeqCst).wrapping_add(1);
         *loaded = Some(requested);
         *status = SpellcheckStatus::Loading;
-    }
+        generation_id
+    };
 
     log::info!(
         "Starting spellchecker initialization (gen {}). Langs: {:?}, Tech: {}, Sci: {}",
@@ -242,13 +253,6 @@ pub async fn init_spellchecker(
         enable_technical,
         enable_science
     );
-
-    let cache_root = app_handle
-        .path()
-        .app_cache_dir()
-        .map_err(|e| utils::handle_error(None, "resolve spellcheck cache dir", e))?;
-    let data_dir =
-        utils::app_data_dir(&app_handle).map_err(|e| utils::handle_error(None, "resolve spellcheck data dir", e))?;
 
     let handle = tauri::async_runtime::spawn(run_spellcheck_init(
         app_handle.clone(),
@@ -265,11 +269,16 @@ pub async fn init_spellchecker(
             log::error!("Spellchecker init task panicked: {:?}", e);
             let state = app_handle.state::<AppState>();
             let should_fail = {
-                let status = state.spellcheck_status.lock_or_recover();
-                *status == SpellcheckStatus::Loading && is_current_generation(&state, generation_id)
+                let mut status = state.spellcheck_status.lock_or_recover();
+                if *status == SpellcheckStatus::Loading && is_current_generation(&state, generation_id) {
+                    *status = SpellcheckStatus::Failed;
+                    true
+                } else {
+                    false
+                }
             };
             if should_fail {
-                set_spellcheck_status(&app_handle, SpellcheckStatus::Failed);
+                emit_spellcheck_status(&app_handle, SpellcheckStatus::Failed);
             }
         }
     });
