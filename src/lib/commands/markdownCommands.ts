@@ -5,7 +5,7 @@ import { extractSmartTitle } from "$lib/utils/smartTitle";
 import { isCurrentFileMarkdown } from "./helpers";
 import type { Command } from "./types";
 
-const FRONTMATTER_DELIMITERS = new Set(["---", "+++", ";;;"]);
+const FRONTMATTER_DELIMITERS = new Set(["---", "+++", ";;;", "{"]);
 
 function insertFrontmatter(): boolean {
   if (!isCurrentFileMarkdown()) return false;

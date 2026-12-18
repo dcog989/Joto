@@ -42,7 +42,7 @@ export const EDITOR_COMMAND_DEFS: EditorCommandDef[] = [
   { id: "editor.deleteLine", labelKey: "command.deleteLine", defaultKey: "ctrl+shift+k", run: deleteLine },
   { id: "editor.moveLineUp", labelKey: "command.moveLineUp", defaultKey: "alt+arrowup", run: moveLineUp },
   { id: "editor.moveLineDown", labelKey: "command.moveLineDown", defaultKey: "alt+arrowdown", run: moveLineDown },
-  { id: "editor.copyLineUp", labelKey: "command.copyLineUp", defaultKey: "shift+alt+arrowup", run: copyLineUp },
+  { id: "editor.copyLineUp", labelKey: "command.copyLineUp", defaultKey: "alt+shift+arrowup", run: copyLineUp },
   {
     id: "editor.addCursorAbove",
     labelKey: "command.addCursorAbove",

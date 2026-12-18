@@ -44,6 +44,19 @@ const RESERVED_CHORDS = new Set([
   "f12",
 ]);
 const MODIFIER_PARTS = new Set(["ctrl", "alt", "meta"]);
+const MODIFIER_ORDER = ["ctrl", "meta", "alt", "shift"] as const;
+
+function normalizeShortcutKey(key: string): string {
+  const modifiers = new Set<string>();
+  let rest = key.toLowerCase();
+  for (;;) {
+    const match = /^(ctrl|meta|alt|shift)\+/.exec(rest);
+    if (!match) break;
+    modifiers.add(match[1]);
+    rest = rest.slice(match[0].length);
+  }
+  return [...MODIFIER_ORDER.filter((modifier) => modifiers.has(modifier)), rest].join("+");
+}
 
 export function isReservedShortcut(key: string): boolean {
   if (RESERVED_CHORDS.has(key)) return true;
@@ -95,11 +108,11 @@ export class KeyboardShortcutManager {
 
   findCommandByShortcut(key: string, excludeId?: string): Command | undefined {
     const customShortcuts = appContext.settings.customShortcuts;
-    const normalizedKey = key.toLowerCase();
+    const normalizedKey = normalizeShortcutKey(key);
     for (const cmd of this.commands.values()) {
       if (cmd.id === excludeId) continue;
       const mappedKey = resolveShortcut(customShortcuts[cmd.id], cmd.defaultKey);
-      if (mappedKey && mappedKey.toLowerCase() === normalizedKey) {
+      if (mappedKey && normalizeShortcutKey(mappedKey) === normalizedKey) {
         return cmd;
       }
     }
@@ -131,7 +144,7 @@ export class KeyboardShortcutManager {
     for (const cmd of this.commands.values()) {
       const mappedKey = resolveShortcut(customShortcuts[cmd.id], cmd.defaultKey);
       if (!mappedKey || !cmd.handler) continue;
-      if (pressedKey === mappedKey.toLowerCase()) {
+      if (normalizeShortcutKey(pressedKey) === normalizeShortcutKey(mappedKey)) {
         // Custom keys obey the same input guard as defaults; the editor's own keymap
         // covers commands that must fire while the editor (a contenteditable) has focus.
         if (isInput && !cmd.global) {

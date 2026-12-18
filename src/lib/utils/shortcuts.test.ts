@@ -109,6 +109,15 @@ describe("KeyboardShortcutManager", () => {
     expect(event.defaultPrevented).toBe(false);
   });
 
+  it("matches a default chord regardless of modifier order and detects conflicts", async () => {
+    const handler = vi.fn();
+    manager.register(command("test.copyUp", { defaultKey: "shift+alt+arrowup", handler }));
+
+    await expect(manager.handleKeyEvent(keydown("ArrowUp", { altKey: true, shiftKey: true }))).resolves.toBe(true);
+    expect(handler).toHaveBeenCalledOnce();
+    expect(manager.findCommandByShortcut("alt+shift+arrowup")?.id).toBe("test.copyUp");
+  });
+
   it("spells named keys from the shared table", () => {
     expect(manager.formatKeyDisplay("alt+arrowup")).toBe("Alt+ArrowUp");
     expect(manager.formatKeyDisplay("ctrl+pagedown")).toContain("PageDown");
