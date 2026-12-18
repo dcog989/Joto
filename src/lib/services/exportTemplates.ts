@@ -1,10 +1,10 @@
 import { escapeHtml } from "$lib/utils/dom";
 
-// Sanitizes a CSS font-family value so it cannot break out of the declaration
-// with `;`, `{`, `}`, or a backslash escape. Quoted multi-word font names are
-// preserved.
+// Sanitizes a CSS font-family value so it cannot break out of the style
+// element with `</style>` or the declaration with `;`, `{`, `}`, or a
+// backslash escape. Quoted multi-word font names are preserved.
 function escapeCssUnity(value: string): string {
-  return value.replace(/[;{}\\]/g, "");
+  return value.replace(/[;{}\\<>]/g, "");
 }
 
 export function buildExportHtml(
@@ -15,7 +15,7 @@ export function buildExportHtml(
   baseVars: string,
 ): string {
   return `<!DOCTYPE html>
-<html lang="en" data-theme="${theme}">
+<html lang="en" data-theme="${escapeHtml(theme)}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">

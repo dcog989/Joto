@@ -43,4 +43,13 @@ describe("renderMarkdown", () => {
     expect(docs.html).toContain('src="/docs/pic.png"');
     expect(root.html).toContain('src="/pic.png"');
   });
+
+  it("marks the fallback block as a failed render", async () => {
+    mockedBackend.mockResolvedValueOnce(null);
+
+    const result = await renderMarkdown("ignored");
+
+    expect(result.failed).toBe(true);
+    expect(result.headings).toEqual([]);
+  });
 });

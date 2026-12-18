@@ -11,4 +11,6 @@ export interface HeadingEntry {
 export interface RenderResult {
   html: string;
   headings: HeadingEntry[];
+  /** True when the backend render failed and `html` is the fallback error block. */
+  failed?: boolean;
 }

@@ -23,6 +23,7 @@ export async function renderMarkdown(
     return {
       html: `<div class="p-4 border border-danger text-danger"><strong>${translate("preview.renderFailed")}:</strong><br/>${translate("preview.renderNull")}</div>`,
       headings: [],
+      failed: true,
     };
   }
 

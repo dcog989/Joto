@@ -7,6 +7,7 @@ import { showToast } from "$lib/stores/toastStore.svelte";
 import { callBackend } from "$lib/utils/backend";
 import { CONFIG } from "$lib/utils/config";
 import { AppError } from "$lib/utils/errorHandling";
+import { exportFileName, exportTitle } from "$lib/utils/fileValidation";
 import { logger } from "$lib/utils/logger";
 import { renderMarkdown } from "$lib/utils/markdownRust";
 import { buildExportHtml } from "./exportTemplates";
@@ -23,7 +24,12 @@ let screenshotPromise: Promise<ScreenshotModule> | null = null;
 
 /** Loads the capture library only when an image export actually starts. */
 function loadScreenshot(): Promise<ScreenshotModule> {
-  screenshotPromise ??= import("modern-screenshot");
+  if (!screenshotPromise) {
+    screenshotPromise = import("modern-screenshot").catch((err) => {
+      screenshotPromise = null;
+      throw err;
+    });
+  }
   return screenshotPromise;
 }
 
@@ -60,6 +66,7 @@ export class ExportService {
 
     try {
       const result = await renderMarkdown(tab.content, appContext.settings.markdownFlavor === "gfm", tab.path);
+      if (result.failed) throw new Error(translate("export.failedRender"));
       container.innerHTML = result.html;
     } catch (err) {
       AppError.handle("Export:HTML", err, {
@@ -101,7 +108,7 @@ export class ExportService {
 
     try {
       const path = await save({
-        defaultPath: await exportDefaultPath(`${tab.title.replace(/\.[^/.]+$/, "")}.html`),
+        defaultPath: await exportDefaultPath(exportFileName(tab.title, tab.path, "html")),
         filters: [{ name: translate("export.htmlFilter"), extensions: ["html"] }],
       });
 
@@ -109,6 +116,7 @@ export class ExportService {
 
       // Exported HTML is opened outside the app, where asset URLs do not resolve.
       const result = await renderMarkdown(tab.content, appContext.settings.markdownFlavor === "gfm", tab.path, false);
+      if (result.failed) throw new Error(translate("export.failedRender"));
 
       const baseVars = this.getComputedCssVariables();
       const html = buildExportHtml(
@@ -136,7 +144,7 @@ export class ExportService {
 
     try {
       const path = await save({
-        defaultPath: await exportDefaultPath(`${tab.title.replace(/\.[^/.]+$/, "")}.pdf`),
+        defaultPath: await exportDefaultPath(exportFileName(tab.title, tab.path, "pdf")),
         filters: [{ name: translate("export.pdfFilter"), extensions: ["pdf"] }],
       });
 
@@ -154,7 +162,7 @@ export class ExportService {
 
   private async saveDocumentPath(tab: EditorTab, extension: "docx" | "epub" | "tex"): Promise<string | null> {
     return save({
-      defaultPath: await exportDefaultPath(`${tab.title.replace(/\.[^/.]+$/, "")}.${extension}`),
+      defaultPath: await exportDefaultPath(exportFileName(tab.title, tab.path, extension)),
       filters: [{ name: translate(DOCUMENT_FILTER_KEYS[extension]), extensions: [extension] }],
     });
   }
@@ -196,7 +204,7 @@ export class ExportService {
         {
           path,
           content: tab.content,
-          title: tab.title.replace(/\.[^/.]+$/, ""),
+          title: exportTitle(tab.title, tab.path),
           flavor: appContext.settings.markdownFlavor,
         },
         "Export:Document",
@@ -246,7 +254,7 @@ export class ExportService {
 
     try {
       const path = await save({
-        defaultPath: await exportDefaultPath(`${tab.title.replace(/\.[^/.]+$/, "")}.${format}`),
+        defaultPath: await exportDefaultPath(exportFileName(tab.title, tab.path, format)),
         filters: [{ name: format.toUpperCase(), extensions: [format] }],
       });
 
