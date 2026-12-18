@@ -176,7 +176,10 @@ pub fn loaded_config_path(file_path: Option<&Path>, project_root: Option<&Path>)
             let pr = project_root.unwrap_or(file_dir);
             discover_config_path(file_dir, pr)
         },
-        None => discover_user_config_path(),
+        None => match project_root {
+            Some(root) => discover_config_path(root, root),
+            None => discover_user_config_path(),
+        },
     }
 }
 
@@ -216,10 +219,12 @@ pub fn load_rules_for_file(file_path: Option<&Path>, project_root: Option<&Path>
             let pr = project_root.unwrap_or(file_dir);
             load_rumdl_rules(file_dir, pr)
         },
-        None => {
-            let home = dirs::home_dir().unwrap_or_default();
-            let pr = project_root.unwrap_or(&home);
-            load_cached_rules(user_config_path(), pr)
+        None => match project_root {
+            Some(root) => load_rumdl_rules(root, root),
+            None => {
+                let home = dirs::home_dir().unwrap_or_default();
+                load_cached_rules(user_config_path(), &home)
+            },
         },
     }
 }
@@ -347,5 +352,52 @@ mod tests {
         assert!(result.is_err());
         assert!(!target.exists());
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn file_less_documents_use_the_workspace_config() {
+        let dir = make_temp_dir("fileless-workspace");
+        fs::write(dir.join(".rumdl.toml"), "[global]\ndisable = [\"all\"]\n").unwrap();
+
+        let (_, rules) = load_rules_for_file(None, Some(&dir)).unwrap();
+        assert!(rules.is_empty(), "workspace config should disable all rules");
+
+        assert_eq!(
+            loaded_config_path(None, Some(&dir)),
+            Some(dir.join(".rumdl.toml")),
+            "the workspace config should be the loaded config"
+        );
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn cached_rules_reload_when_config_content_or_path_changes() {
+        let first = make_temp_dir("cache-first");
+        let first_file = first.join("doc.md");
+        let first_config = first.join(".rumdl.toml");
+        fs::write(&first_config, "[global]\ndisable = [\"all\"]\n").unwrap();
+
+        let (_, rules) = load_rules_for_file(Some(&first_file), Some(&first)).unwrap();
+        assert!(rules.is_empty(), "disable-all config should produce no rules");
+
+        fs::write(&first_config, "[global]\n").unwrap();
+        let new_time = std::time::SystemTime::now() + std::time::Duration::from_secs(5);
+        fs::File::open(&first_config).unwrap().set_modified(new_time).unwrap();
+
+        let (_, reloaded) = load_rules_for_file(Some(&first_file), Some(&first)).unwrap();
+        assert!(!reloaded.is_empty(), "mtime change must invalidate the cached rules");
+
+        let second = make_temp_dir("cache-second");
+        let second_file = second.join("doc.md");
+        fs::write(second.join(".rumdl.toml"), "[global]\ndisable = [\"all\"]\n").unwrap();
+
+        let (_, switched) = load_rules_for_file(Some(&second_file), Some(&second)).unwrap();
+        assert!(
+            switched.is_empty(),
+            "config path change must invalidate the cached rules"
+        );
+
+        fs::remove_dir_all(&first).unwrap();
+        fs::remove_dir_all(&second).unwrap();
     }
 }
