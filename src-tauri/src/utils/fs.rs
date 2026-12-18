@@ -33,21 +33,27 @@ async fn sync_parent_dir(target: &Path) {
 
 pub async fn atomic_write(path: &Path, content: &[u8]) -> std::io::Result<()> {
     let target = resolve_symlink(path).await?;
-    let file_name = target
-        .file_name()
-        .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::InvalidInput, "Invalid path"))?
-        .to_string_lossy();
-    let temp_path = target.with_file_name(format!("{}.{}.tmp", file_name, uuid::Uuid::new_v4()));
+    if target.file_name().is_none() {
+        return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "Invalid path"));
+    }
+    // A short fixed temp name keeps valid long target names below NAME_MAX.
+    let temp_path = target.with_file_name(format!(".joto-{}.tmp", uuid::Uuid::new_v4()));
     // shortcut: a crash before the rename leaves this .tmp next to the target, with no startup sweep; add one if leftovers show up.
     let permissions = fs::metadata(&target).await.ok().map(|meta| meta.permissions());
 
-    {
-        let mut file = tokio::fs::File::create(&temp_path).await?;
-        file.write_all(content).await?;
+    let mut file = tokio::fs::File::create(&temp_path).await?;
+    let write_result = async {
         if let Some(permissions) = permissions {
             file.set_permissions(permissions).await?;
         }
-        file.sync_all().await?;
+        file.write_all(content).await?;
+        file.sync_all().await
+    }
+    .await;
+    drop(file);
+    if let Err(e) = write_result {
+        let _ = fs::remove_file(&temp_path).await;
+        return Err(e);
     }
 
     if let Err(e) = fs::rename(&temp_path, &target).await {
@@ -99,6 +105,36 @@ mod tests {
     async fn atomic_write_rejects_paths_without_a_file_name() {
         let result = atomic_write(Path::new("/"), b"x").await;
         assert!(result.is_err());
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn atomic_write_cleans_temp_file_when_rename_fails() {
+        let dir = make_temp_dir("rename-fail");
+        let target = dir.join("notes.md");
+        std::fs::create_dir(&target).unwrap();
+
+        let result = atomic_write(&target, b"content").await;
+
+        assert!(result.is_err());
+        let leftover: Vec<_> = std::fs::read_dir(&dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .filter(|n| n.to_string_lossy().ends_with(".tmp"))
+            .collect();
+        assert!(leftover.is_empty(), "temp files left behind: {:?}", leftover);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[tokio::test(flavor = "current_thread")]
+    async fn atomic_write_handles_long_file_names() {
+        let dir = make_temp_dir("long-name");
+        let target = dir.join(format!("{}.md", "a".repeat(240)));
+
+        atomic_write(&target, b"content").await.unwrap();
+
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), "content");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[cfg(unix)]
