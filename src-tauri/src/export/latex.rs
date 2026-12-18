@@ -26,7 +26,7 @@ pub fn markdown_to_latex(content: &str, flavor: MarkdownFlavor) -> String {
     let arena = Arena::new();
     let root = parse_document(&arena, &body, &options);
     let mut out = String::with_capacity(body.len() * 2);
-    render_blocks(root, &mut out);
+    render_blocks(root, &mut out, &mut Vec::new());
 
     format!(
         "{PREAMBLE}\n\\begin{{document}}\n\n{}\n\\end{{document}}\n",
@@ -34,16 +34,16 @@ pub fn markdown_to_latex(content: &str, flavor: MarkdownFlavor) -> String {
     )
 }
 
-fn render_blocks<'a>(parent: &'a AstNode<'a>, out: &mut String) {
+fn render_blocks<'a>(parent: &'a AstNode<'a>, out: &mut String, active_footnotes: &mut Vec<String>) {
     for node in parent.children() {
-        render_block(node, out);
+        render_block(node, out, active_footnotes);
     }
 }
 
-fn render_block<'a>(node: &'a AstNode<'a>, out: &mut String) {
+fn render_block<'a>(node: &'a AstNode<'a>, out: &mut String, active_footnotes: &mut Vec<String>) {
     match &node.data.borrow().value {
         NodeValue::Paragraph => {
-            render_inlines(node, out);
+            render_inlines(node, out, active_footnotes);
             out.push_str("\n\n");
         },
         NodeValue::Heading(heading) => {
@@ -57,12 +57,12 @@ fn render_block<'a>(node: &'a AstNode<'a>, out: &mut String) {
             out.push('\\');
             out.push_str(command);
             out.push('{');
-            render_inlines(node, out);
+            render_inlines(node, out, active_footnotes);
             out.push_str("}\n\n");
         },
         NodeValue::BlockQuote | NodeValue::MultilineBlockQuote(_) => {
             out.push_str("\\begin{quote}\n");
-            render_blocks(node, out);
+            render_blocks(node, out, active_footnotes);
             out.push_str("\\end{quote}\n\n");
         },
         NodeValue::List(list) => {
@@ -91,24 +91,24 @@ fn render_block<'a>(node: &'a AstNode<'a>, out: &mut String) {
                 out.push_str(&format!("\\setcounter{{{}}}{{{}}}\n", COUNTERS[depth], list.start - 1));
             }
 
-            render_blocks(node, out);
+            render_blocks(node, out, active_footnotes);
             out.push_str("\\end{");
             out.push_str(environment);
             out.push_str("}\n\n");
         },
         NodeValue::Item(_) => {
             out.push_str("\\item ");
-            render_blocks(node, out);
+            render_blocks(node, out, active_footnotes);
         },
         NodeValue::TaskItem(task) => {
-            out.push_str("\\item ");
+            // `\item{}` keeps the leading `[` from being parsed as a custom item label.
+            out.push_str("\\item{} ");
             out.push_str(if task.symbol.is_some() {
                 "[x] "
             } else {
                 "[ ] "
             });
-            render_inlines(node, out);
-            out.push('\n');
+            render_blocks(node, out, active_footnotes);
         },
         NodeValue::CodeBlock(code) => {
             let literal = code.literal.trim_end_matches('\n');
@@ -125,7 +125,7 @@ fn render_block<'a>(node: &'a AstNode<'a>, out: &mut String) {
             out.push_str(&format!("\n\\end{{{environment}}}\n\n"));
         },
         NodeValue::ThematicBreak(_) => out.push_str("\\par\\noindent\\rule{\\linewidth}{0.4pt}\\par\n\n"),
-        NodeValue::Table(_) => render_table(node, out),
+        NodeValue::Table(_) => render_table(node, out, active_footnotes),
         NodeValue::MathBlock(math) => {
             out.push_str("\\[\n");
             // TeX rejects a paragraph break inside display math, so blank lines
@@ -142,12 +142,12 @@ fn render_block<'a>(node: &'a AstNode<'a>, out: &mut String) {
             out.push_str("\n\\]\n\n");
         },
         NodeValue::DescriptionTerm => {
-            render_inlines(node, out);
+            render_inlines(node, out, active_footnotes);
             out.push_str("\n\n");
         },
-        NodeValue::DescriptionDetails => render_blocks(node, out),
+        NodeValue::DescriptionDetails => render_blocks(node, out, active_footnotes),
         NodeValue::HtmlBlock(_) | NodeValue::FrontMatter(_) | NodeValue::FootnoteDefinition(_) => {},
-        _ => render_blocks(node, out),
+        _ => render_blocks(node, out, active_footnotes),
     }
 }
 
@@ -155,7 +155,7 @@ fn has_terminator_line(literal: &str, terminator: &str) -> bool {
     literal.lines().any(|line| line.trim_end() == terminator)
 }
 
-fn render_table<'a>(node: &'a AstNode<'a>, out: &mut String) {
+fn render_table<'a>(node: &'a AstNode<'a>, out: &mut String, active_footnotes: &mut Vec<String>) {
     let data = node.data.borrow();
     let NodeValue::Table(table) = &data.value else { return };
     let columns: String = table
@@ -178,7 +178,7 @@ fn render_table<'a>(node: &'a AstNode<'a>, out: &mut String) {
             if index > 0 {
                 out.push_str(" & ");
             }
-            render_inlines(cell, out);
+            render_inlines(cell, out, active_footnotes);
         }
         out.push_str(" \\\\\n");
         if is_header {
@@ -189,13 +189,13 @@ fn render_table<'a>(node: &'a AstNode<'a>, out: &mut String) {
     out.push_str("\\end{tabular}\n\\end{table}\n\n");
 }
 
-fn render_inlines<'a>(parent: &'a AstNode<'a>, out: &mut String) {
+fn render_inlines<'a>(parent: &'a AstNode<'a>, out: &mut String, active_footnotes: &mut Vec<String>) {
     for node in parent.children() {
-        render_inline(node, out);
+        render_inline(node, out, active_footnotes);
     }
 }
 
-fn render_inline<'a>(node: &'a AstNode<'a>, out: &mut String) {
+fn render_inline<'a>(node: &'a AstNode<'a>, out: &mut String, active_footnotes: &mut Vec<String>) {
     match &node.data.borrow().value {
         NodeValue::Text(text) => out.push_str(&escape_text(text)),
         NodeValue::SoftBreak => out.push('\n'),
@@ -205,29 +205,29 @@ fn render_inline<'a>(node: &'a AstNode<'a>, out: &mut String) {
             out.push_str(&escape_text(&code.literal));
             out.push('}');
         },
-        NodeValue::Emph(_) => wrap(node, out, "\\emph{"),
-        NodeValue::Strong(_) => wrap(node, out, "\\textbf{"),
-        NodeValue::Strikethrough(_) => wrap(node, out, "\\sout{"),
-        NodeValue::Underline => wrap(node, out, "\\underline{"),
-        NodeValue::Superscript => wrap(node, out, "\\textsuperscript{"),
-        NodeValue::Subscript => wrap(node, out, "\\textsubscript{"),
+        NodeValue::Emph(_) => wrap(node, out, "\\emph{", active_footnotes),
+        NodeValue::Strong(_) => wrap(node, out, "\\textbf{", active_footnotes),
+        NodeValue::Strikethrough(_) => wrap(node, out, "\\sout{", active_footnotes),
+        NodeValue::Underline => wrap(node, out, "\\underline{", active_footnotes),
+        NodeValue::Superscript => wrap(node, out, "\\textsuperscript{", active_footnotes),
+        NodeValue::Subscript => wrap(node, out, "\\textsubscript{", active_footnotes),
         NodeValue::Link(link) => {
             out.push_str("\\href{");
             out.push_str(&escape_url(&link.url));
             out.push_str("}{");
-            render_inlines(node, out);
+            render_inlines(node, out, active_footnotes);
             out.push('}');
         },
         NodeValue::WikiLink(link) if !link.embed => {
             out.push_str("\\href{");
             out.push_str(&escape_url(&link.url));
             out.push_str("}{");
-            render_inlines(node, out);
+            render_inlines(node, out, active_footnotes);
             out.push('}');
         },
         NodeValue::Image(link) => {
             out.push_str("\\includegraphics[width=\\linewidth]{\\detokenize{");
-            out.push_str(&link.url);
+            out.push_str(&encode_latex_path(&link.url));
             out.push_str("}}");
         },
         NodeValue::Math(math) if math.display_math => {
@@ -240,26 +240,34 @@ fn render_inline<'a>(node: &'a AstNode<'a>, out: &mut String) {
             out.push_str(&math.literal);
             out.push('$');
         },
-        NodeValue::FootnoteReference(reference) => match footnote_body(node, &reference.name) {
-            Some(body) => {
-                out.push_str("\\footnote{");
-                out.push_str(&body);
-                out.push('}');
-            },
-            None => {
+        NodeValue::FootnoteReference(reference) => {
+            if active_footnotes.contains(&reference.name) {
                 out.push_str("\\textsuperscript{");
                 out.push_str(&escape_text(&reference.name));
                 out.push('}');
-            },
+            } else {
+                match footnote_body(node, &reference.name, active_footnotes) {
+                    Some(body) => {
+                        out.push_str("\\footnote{");
+                        out.push_str(&body);
+                        out.push('}');
+                    },
+                    None => {
+                        out.push_str("\\textsuperscript{");
+                        out.push_str(&escape_text(&reference.name));
+                        out.push('}');
+                    },
+                }
+            }
         },
         NodeValue::HtmlInline(_) | NodeValue::Raw(_) => {},
-        _ => render_inlines(node, out),
+        _ => render_inlines(node, out, active_footnotes),
     }
 }
 
 /// Renders the definition of a footnote reference as LaTeX, so it can be emitted
 /// inline as `\footnote{}` at the reference (LaTeX has no separate footnote body).
-fn footnote_body<'a>(node: &'a AstNode<'a>, name: &str) -> Option<String> {
+fn footnote_body<'a>(node: &'a AstNode<'a>, name: &str, active_footnotes: &mut Vec<String>) -> Option<String> {
     let mut root = node;
     while let Some(parent) = root.parent() {
         root = parent;
@@ -273,13 +281,15 @@ fn footnote_body<'a>(node: &'a AstNode<'a>, name: &str) -> Option<String> {
     })?;
 
     let mut body = String::new();
-    render_blocks(definition, &mut body);
+    active_footnotes.push(name.to_string());
+    render_blocks(definition, &mut body, active_footnotes);
+    active_footnotes.pop();
     Some(body.trim().to_string())
 }
 
-fn wrap<'a>(node: &'a AstNode<'a>, out: &mut String, open: &str) {
+fn wrap<'a>(node: &'a AstNode<'a>, out: &mut String, open: &str, active_footnotes: &mut Vec<String>) {
     out.push_str(open);
-    render_inlines(node, out);
+    render_inlines(node, out, active_footnotes);
     out.push('}');
 }
 
@@ -293,10 +303,19 @@ fn escape_url(url: &str) -> String {
                 out.push('\\');
                 out.push(character);
             },
+            '{' => out.push_str("\\%7B"),
+            '}' => out.push_str("\\%7D"),
+            '\\' => out.push_str("\\%5C"),
             _ => out.push(character),
         }
     }
     out
+}
+
+/// Percent-encodes characters that would unbalance the argument of
+/// `\detokenize{...}` in `\includegraphics{...}`.
+fn encode_latex_path(url: &str) -> String {
+    url.replace('\\', "%5C").replace('{', "%7B").replace('}', "%7D")
 }
 
 fn escape_text(text: &str) -> String {
@@ -417,5 +436,38 @@ mod tests {
             "latex was: {latex}"
         );
         assert!(latex.contains("\\usepackage{fancyvrb}"), "latex was: {latex}");
+    }
+
+    #[test]
+    fn renders_a_cyclic_footnote_without_recursing() {
+        let latex = markdown_to_latex("Text[^1].\n\n[^1]: see [^1]\n", MarkdownFlavor::Gfm);
+
+        assert!(
+            latex.contains("\\footnote{see \\textsuperscript{1}}"),
+            "latex was: {latex}"
+        );
+    }
+
+    #[test]
+    fn task_items_keep_their_marker_and_nested_blocks() {
+        let latex = markdown_to_latex("- [x] done\n  - child\n", MarkdownFlavor::Gfm);
+
+        assert!(latex.contains("\\item{} [x] done"), "latex was: {latex}");
+        assert!(latex.contains("\\begin{itemize}"), "nested list lost: {latex}");
+        assert!(latex.contains("\\item child"), "nested item lost: {latex}");
+    }
+
+    #[test]
+    fn escapes_braces_and_backslashes_in_urls() {
+        let latex = markdown_to_latex("[x](https://example.com/a}b)\n\n![x](pic}a.png)\n", MarkdownFlavor::Gfm);
+
+        assert!(
+            latex.contains("\\href{https://example.com/a\\%7Db}{x}"),
+            "latex was: {latex}"
+        );
+        assert!(
+            latex.contains("\\includegraphics[width=\\linewidth]{\\detokenize{pic%7Da.png}}"),
+            "latex was: {latex}"
+        );
     }
 }
