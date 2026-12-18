@@ -9,8 +9,8 @@ static TOC_END_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)<!--\s*(?:tocstop|/toc)\s*-->").expect("Invalid TOC_END_RE"));
 static H1_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?m)^#[\t ].*$").expect("Invalid H1_RE"));
 
-/// Leading whitespace (in bytes; a leading tab counts as 1) that makes a line
-/// an indented code block.
+/// Leading whitespace columns (a tab advances to the next multiple of 4) that
+/// make a line an indented code block.
 const INDENTED_CODE_INDENT: usize = 4;
 
 /// Per-line view of `content` (split on `\n`) with code tracking.
@@ -73,8 +73,22 @@ fn mark_code_lines(content: &str) -> Vec<bool> {
     let mut prev_code = false;
     for line in content.split_inclusive('\n') {
         let in_fence = open.is_some();
-        let stripped = line.trim_start_matches(['\r', '\n']).trim_start();
-        let indent = line.len() - stripped.len();
+        let mut indent = 0;
+        let mut text_start = 0;
+        for (index, c) in line.char_indices() {
+            match c {
+                ' ' => {
+                    indent += 1;
+                    text_start = index + 1;
+                },
+                '\t' => {
+                    indent += INDENTED_CODE_INDENT - (indent % INDENTED_CODE_INDENT);
+                    text_start = index + 1;
+                },
+                _ => break,
+            }
+        }
+        let stripped = &line[text_start..];
         let indented = !in_fence && indent >= INDENTED_CODE_INDENT && (prev_blank || prev_code);
         let is_code = in_fence || indented;
         code.push(is_code);
@@ -93,7 +107,7 @@ fn mark_code_lines(content: &str) -> Vec<bool> {
             }
         }
 
-        prev_blank = stripped.is_empty();
+        prev_blank = stripped.trim().is_empty();
         prev_code = is_code;
     }
     code
@@ -229,7 +243,8 @@ fn find_marker_on_line_after<'a>(
         .find(|m| m.start() >= from && !is_in_code(content, lines, m.start()))
 }
 
-fn replace_toc_region(content: &str, toc_markdown: &str) -> String {
+fn replace_toc_region(content: &str, entries: &[HeadingEntry]) -> String {
+    let toc_markdown = generate_toc_markdown(entries);
     let lines = LineMap::new(content);
     let start = find_marker_on_line(content, &lines, &TOC_START_RE);
 
@@ -263,47 +278,37 @@ fn replace_toc_region(content: &str, toc_markdown: &str) -> String {
             if toc_markdown.is_empty() {
                 return content.to_string();
             }
-            let insert_at = find_after_first_h1(content, &lines);
+            let first_h1 = entries.iter().find(|entry| entry.level == 1);
+            let insert_at = match first_h1 {
+                None => 0,
+                Some(entry) => match entry.end_line {
+                    Some(end_line) => lines
+                        .ends
+                        .get(end_line.saturating_sub(1))
+                        .copied()
+                        .map(|end| end + content[end..].chars().take_while(|c| *c == '\n' || *c == '\r').count())
+                        .unwrap_or_else(|| find_after_first_h1(content, &lines)),
+                    None => find_after_first_h1(content, &lines),
+                },
+            };
             let (before, after) = content.split_at(insert_at);
             let before = before.trim_end_matches(['\n', '\r']);
-            format!(
-                "{}\n\n<!-- toc -->\n\n{}\n\n<!-- tocstop -->\n\n{}",
-                before, toc_markdown, after
-            )
+            if before.is_empty() {
+                format!("<!-- toc -->\n\n{}\n\n<!-- tocstop -->\n\n{}", toc_markdown, after)
+            } else {
+                format!(
+                    "{}\n\n<!-- toc -->\n\n{}\n\n<!-- tocstop -->\n\n{}",
+                    before, toc_markdown, after
+                )
+            }
         },
     }
 }
 
-/// Inserts a TOC generated from the given headings into `content`.
-/// No markdown parsing happens here; the caller supplies headings already
-/// extracted (e.g. by `render_markdown`), so no redundant comrak parse occurs.
-/// With no headings an existing region is emptied instead of left stale.
-fn insert_toc(content: &str, entries: &[HeadingEntry]) -> String {
-    replace_toc_region(content, &generate_toc_markdown(entries))
-}
-
-/// Runs `insert` on `content` with any leading frontmatter blanked out, then
-/// restores the original frontmatter block. Blanking keeps frontmatter content
-/// (e.g. `#` comments inside YAML) from being chosen as the TOC insertion
-/// anchor, which would corrupt the block.
-fn insert_toc_around_frontmatter(content: &str, insert: impl FnOnce(&str) -> String) -> String {
-    let frontmatter = frontmatter::extract_frontmatter(content);
-    let body = frontmatter
-        .map(|fm| frontmatter::blank_out(content, &fm))
-        .unwrap_or_else(|| content.to_string());
-
-    let result = insert(&body);
-
-    match frontmatter {
-        Some(fm) => {
-            let blanked = "\n".repeat(fm.line_count);
-            if let Some(rest) = result.strip_prefix(&blanked) {
-                format!("{}{}", &content[..fm.end_offset], rest)
-            } else {
-                format!("{}{}", &content[..fm.end_offset], result)
-            }
-        },
-        None => result,
+fn split_frontmatter(content: &str) -> (&str, &str, usize) {
+    match frontmatter::extract_frontmatter(content) {
+        Some(fm) => (&content[..fm.end_offset], &content[fm.end_offset..], fm.line_count),
+        None => ("", content, 0),
     }
 }
 
@@ -312,10 +317,9 @@ pub fn generate_document_toc(content: &str) -> String {
         return content.to_string();
     }
 
-    insert_toc_around_frontmatter(content, |body| {
-        let entries = extract_headings(body);
-        insert_toc(body, &entries)
-    })
+    let (prefix, body, _) = split_frontmatter(content);
+    let entries = extract_headings(body);
+    format!("{}{}", prefix, replace_toc_region(body, &entries))
 }
 
 /// Like [`generate_document_toc`], but reuses headings provided by the caller
@@ -323,7 +327,15 @@ pub fn generate_document_toc(content: &str) -> String {
 /// re-parsing the document. Falls back to a full parse when `headings` is `None`.
 pub fn generate_document_toc_with_headings(content: &str, headings: Option<Vec<HeadingEntry>>) -> String {
     match headings {
-        Some(entries) => insert_toc_around_frontmatter(content, |body| insert_toc(body, &entries)),
+        Some(mut entries) => {
+            let (prefix, body, frontmatter_lines) = split_frontmatter(content);
+            if frontmatter_lines > 0 {
+                for entry in &mut entries {
+                    entry.end_line = entry.end_line.map(|line| line.saturating_sub(frontmatter_lines));
+                }
+            }
+            format!("{}{}", prefix, replace_toc_region(body, &entries))
+        },
         None => generate_document_toc(content),
     }
 }
@@ -475,11 +487,13 @@ mod tests {
                 level: 1,
                 text: "Title".to_string(),
                 anchor_id: "title".to_string(),
+                end_line: None,
             },
             HeadingEntry {
                 level: 2,
                 text: "Section One".to_string(),
                 anchor_id: "section-one".to_string(),
+                end_line: None,
             },
         ];
 
@@ -547,11 +561,13 @@ mod tests {
                 level: 1,
                 text: "Title".to_string(),
                 anchor_id: "title".to_string(),
+                end_line: None,
             },
             HeadingEntry {
                 level: 2,
                 text: "Section".to_string(),
                 anchor_id: "section".to_string(),
+                end_line: None,
             },
         ]);
         let result = generate_document_toc_with_headings(content, headings);
@@ -607,11 +623,13 @@ mod tests {
                 level: 1,
                 text: "a]b".to_string(),
                 anchor_id: "ab".to_string(),
+                end_line: None,
             },
             HeadingEntry {
                 level: 2,
                 text: r"C:\temp\file[1]".to_string(),
                 anchor_id: "ctempfile1".to_string(),
+                end_line: None,
             },
         ];
         let result = generate_document_toc_with_headings("# a]b\n\nBody.", Some(headings));
@@ -630,5 +648,89 @@ mod tests {
 
         assert!(!result.contains("Stale"), "stale region must be replaced: {result}");
         assert!(result.contains("- [Section](#section)"), "result was: {result}");
+    }
+
+    #[test]
+    fn toc_marker_in_a_tab_indented_code_block_is_not_a_marker() {
+        let content = "# Title\n\n\t<!-- toc -->\n\n## Section\n\nBody.";
+        let result = generate_document_toc(content);
+
+        assert!(
+            result.contains("\t<!-- toc -->"),
+            "code sample must be left alone: {result}"
+        );
+        assert!(
+            result.starts_with("# Title\n\n<!-- toc -->\n\n- [Title](#title)"),
+            "TOC must be inserted after the H1: {result}"
+        );
+        assert_eq!(result.matches("<!-- toc -->").count(), 2);
+    }
+
+    #[test]
+    fn inserts_toc_after_a_setext_h1() {
+        let content = "Title\n===\n\n## Section\n\nBody.";
+        let result = generate_document_toc(content);
+
+        assert!(
+            result.starts_with("Title\n===\n\n<!-- toc -->"),
+            "TOC must follow the setext H1: {result}"
+        );
+    }
+
+    #[test]
+    fn heading_like_line_inside_an_html_comment_is_not_the_toc_anchor() {
+        let content = "<!--\n# Hidden\n-->\n\n# Real\n\n## Section\n\nBody.";
+        let result = generate_document_toc(content);
+
+        assert!(
+            result.starts_with("<!--\n# Hidden\n-->\n\n# Real\n\n<!-- toc -->"),
+            "TOC must follow the real H1, not the commented line: {result}"
+        );
+    }
+
+    #[test]
+    fn frontmatter_document_without_h1_inserts_toc_after_frontmatter() {
+        let content = "---\ntitle: X\n---\n## Section\n\nBody.";
+        let result = generate_document_toc(content);
+
+        assert!(
+            result.starts_with("---\ntitle: X\n---\n<!-- toc -->\n\n  - [Section](#section)"),
+            "TOC must follow the frontmatter: {result}"
+        );
+        assert!(
+            result.contains("<!-- tocstop -->\n\n## Section"),
+            "frontmatter placeholder lines must not leak into the body: {result}"
+        );
+    }
+
+    #[test]
+    fn toc_at_document_start_has_no_leading_blank_lines() {
+        let content = "## Section\n\nBody.";
+        let result = generate_document_toc(content);
+
+        assert!(
+            result.starts_with("<!-- toc -->\n\n  - [Section](#section)\n\n<!-- tocstop -->\n\n## Section"),
+            "TOC must start at the top without leading blank lines: {result}"
+        );
+    }
+
+    #[test]
+    fn fallback_toc_anchor_matches_the_rendered_heading() {
+        let content = "# See [[notes/foo]]\n\nBody.";
+        let rendered = crate::markdown::renderer::render_markdown(
+            content,
+            crate::markdown::renderer::MarkdownOptions {
+                flavor: MarkdownFlavor::default(),
+                ..Default::default()
+            },
+        )
+        .expect("render should succeed");
+        let heading = &rendered.headings[0];
+        let result = generate_document_toc(content);
+
+        assert!(
+            result.contains(&format!("- [{}](#{})", heading.text, heading.anchor_id)),
+            "fallback TOC must match rendered headings: {result}"
+        );
     }
 }

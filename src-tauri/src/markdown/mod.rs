@@ -18,12 +18,17 @@ pub struct HeadingEntry {
     pub level: u8,
     pub text: String,
     pub anchor_id: String,
+    /// 1-based line where the heading ends (the underline for setext headings).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end_line: Option<usize>,
 }
 
 pub(crate) fn parse_headings(content: &str, flavor: config::MarkdownFlavor) -> Vec<HeadingEntry> {
     let comrak_options = flavor.to_comrak_options();
     let arena = Arena::new();
     let root = parse_document(&arena, content, &comrak_options);
+    linkify::linkify_wikilinks_ast(&arena, root, true);
+    linkify::linkify_file_paths_ast(&arena, root, true);
     extract_headings_from_ast(root)
 }
 
@@ -41,10 +46,12 @@ pub(crate) fn extract_headings_from_ast<'a>(root: &'a AstNode<'a>) -> Vec<Headin
                 // spans (e.g. the anchors linkify injects) keep their labels.
                 let anchor_id = anchorizer.anchorize(&node.collect_text());
                 let text = collect_heading_display_text(node);
+                let end_line = Some(node.data.borrow().sourcepos.end.line).filter(|&line| line > 0);
                 Some(HeadingEntry {
                     level: heading.level,
                     text,
                     anchor_id,
+                    end_line,
                 })
             } else {
                 None

@@ -4,6 +4,8 @@ export interface HeadingEntry {
   level: number;
   text: string;
   anchor_id: string;
+  /** 1-based line where the heading ends (underline for setext headings). */
+  end_line?: number;
 }
 
 export interface RenderResult {
