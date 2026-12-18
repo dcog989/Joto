@@ -4,6 +4,13 @@
 
 use std::path::Path;
 
+#[cfg(target_os = "linux")]
+use std::io::Read;
+#[cfg(target_os = "linux")]
+use std::process::Stdio;
+#[cfg(target_os = "linux")]
+use std::time::{Duration, Instant};
+
 /// Hardware, OS and app details, one per line. Blocking: it may run `glxinfo`.
 pub fn summary() -> String {
     let mut lines = vec![format!(
@@ -150,12 +157,52 @@ fn graphics() -> Option<String> {
 }
 
 #[cfg(target_os = "linux")]
+const GPU_PROBE_TIMEOUT: Duration = Duration::from_secs(2);
+
+#[cfg(target_os = "linux")]
 fn command_output(command: &str, args: &[&str]) -> Option<String> {
-    let output = std::process::Command::new(command).args(args).output().ok()?;
-    output
-        .status
-        .success()
-        .then(|| String::from_utf8_lossy(&output.stdout).into_owned())
+    command_output_with_timeout(command, args, GPU_PROBE_TIMEOUT)
+}
+
+/// Runs a probe and kills it after `timeout` so a hung driver cannot block the
+/// caller or hold the `OnceLock` in `graphics` forever.
+#[cfg(target_os = "linux")]
+fn command_output_with_timeout(command: &str, args: &[&str], timeout: Duration) -> Option<String> {
+    let mut child = std::process::Command::new(command)
+        .args(args)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .ok()?;
+    let stdout = child.stdout.take()?;
+    let reader = std::thread::spawn(move || {
+        let mut stdout = stdout;
+        let mut output = Vec::new();
+        let _ = stdout.read_to_end(&mut output);
+        output
+    });
+
+    let deadline = Instant::now() + timeout;
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(20)),
+            Ok(None) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                log::warn!("{} timed out after {:?}", command, timeout);
+                return None;
+            },
+            Err(_) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            },
+        }
+    };
+
+    let output = reader.join().ok()?;
+    status.success().then(|| String::from_utf8_lossy(&output).into_owned())
 }
 
 /// `    Device: AMD Radeon RX 7900 XT (radeonsi, navi31, ...) (0x744c)`.
@@ -182,7 +229,10 @@ fn vulkan_device_name(text: &str) -> Option<String> {
 
 #[cfg(all(test, target_os = "linux"))]
 mod tests {
-    use super::{cpu_name, gl_device_name, mem_total_kib, pretty_os_name, vulkan_device_name};
+    use super::{
+        command_output_with_timeout, cpu_name, gl_device_name, mem_total_kib, pretty_os_name, vulkan_device_name,
+    };
+    use std::time::{Duration, Instant};
 
     #[test]
     fn parses_the_pretty_os_name() {
@@ -209,5 +259,25 @@ mod tests {
         assert_eq!(vulkan_device_name(vulkan).as_deref(), Some("AMD Radeon RX 7900 XT"));
         assert_eq!(gl_device_name("no device here"), None);
         assert_eq!(vulkan_device_name("apiVersion = 1.3"), None);
+    }
+
+    #[test]
+    fn command_output_kills_a_hung_probe() {
+        let started = Instant::now();
+        let output = command_output_with_timeout("sh", &["-c", "sleep 5; echo late"], Duration::from_millis(50));
+
+        assert_eq!(output, None);
+        assert!(
+            started.elapsed() < Duration::from_secs(2),
+            "probe was not killed at the deadline"
+        );
+    }
+
+    #[test]
+    fn command_output_reads_a_successful_probe() {
+        assert_eq!(
+            command_output_with_timeout("sh", &["-c", "printf hello"], Duration::from_secs(2)),
+            Some("hello".to_owned())
+        );
     }
 }
