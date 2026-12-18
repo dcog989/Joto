@@ -1,26 +1,58 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { normalizePath } from "./path";
 
-/**
- * Normalizes a relative path against a base directory, collapsing '.' and '..'
- * segments. The result is always an absolute path with forward slashes.
- */
-function joinAndNormalize(baseDir: string, relativePath: string): string {
-  const parts = [...normalizePath(baseDir).split("/"), ...normalizePath(relativePath).split("/")].filter(
-    (p) => p && p !== ".",
-  );
+interface SplitPath {
+  root: string;
+  segments: string[];
+}
 
+function splitPath(path: string): SplitPath {
+  const normalized = normalizePath(path);
+  let root = "/";
+  let rest = normalized;
+
+  if (/^[A-Za-z]:\//.test(normalized)) {
+    root = normalized.slice(0, 3);
+    rest = normalized.slice(3);
+  } else if (normalized.startsWith("//")) {
+    const parts = normalized.slice(2).split("/").filter(Boolean);
+    if (parts.length >= 2) {
+      root = `//${parts[0]}/${parts[1]}/`;
+      rest = parts.slice(2).join("/");
+    } else {
+      root = "//";
+      rest = parts.join("/");
+    }
+  } else {
+    rest = normalized.replace(/^\/+/, "");
+  }
+
+  return { root, segments: rest.split("/") };
+}
+
+function normalizeSegments(parts: string[]): string[] {
   const resolved: string[] = [];
   for (const part of parts) {
+    if (!part || part === ".") continue;
     if (part === "..") {
       resolved.pop();
     } else {
       resolved.push(part);
     }
   }
+  return resolved;
+}
 
-  const result = resolved.join("/");
-  return /^[a-zA-Z]:/.test(result) ? result : `/${result}`;
+/**
+ * Normalizes a relative path against a base directory, collapsing '.' and '..'
+ * segments while preserving the root (`/`, `C:/`, or `//server/share/`).
+ */
+function joinAndNormalize(baseDir: string, relativePath: string): string {
+  const base = baseDir ? splitPath(baseDir) : null;
+  const rel = splitPath(relativePath);
+  const root = base ? base.root : rel.root;
+  const result = normalizeSegments([...(base ? base.segments : []), ...rel.segments]).join("/");
+  return result ? `${root}${result}` : root;
 }
 
 function isTauriRuntime(): boolean {
@@ -35,6 +67,8 @@ function decodePath(src: string): string {
   }
 }
 
+const STATIC_PATH_RE = /(?:^|\/)(?:\.\.?\/)+static\/(.+)$/;
+
 /**
  * Resolves an image `src` attribute from markdown to a value usable in an
  * `<img>` tag. Remote/data URIs pass through unchanged, `static/` references
@@ -42,13 +76,14 @@ function decodePath(src: string): string {
  * converted to a Tauri asset URL.
  */
 export function resolveImageSrc(src: string, baseDir: string): string {
-  if (!src || /^(https?|data|blob|asset|tauri):/i.test(src)) return src;
+  if (!src || /^(?:(?:https?|data|blob|asset|tauri):|\/\/)/i.test(src)) return src;
 
   // comrak percent-encodes spaces and non-ASCII characters in hrefs.
   const clean = decodePath(src).replace(/\\/g, "/");
 
-  if (clean.includes("../static/") || clean.includes("./static/")) {
-    return `/${clean.split("/").pop()}`;
+  const staticMatch = STATIC_PATH_RE.exec(clean);
+  if (staticMatch) {
+    return `/${staticMatch[1]}`;
   }
 
   const isAbsolute = clean.startsWith("/") || /^[a-zA-Z]:/.test(clean);

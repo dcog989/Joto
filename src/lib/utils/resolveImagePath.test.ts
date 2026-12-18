@@ -17,6 +17,16 @@ describe("resolveImageSrc", () => {
     expect(resolveImageSrc("../static/logo.png", "/home/user/docs")).toBe("/logo.png");
   });
 
+  it("keeps nested folders under static", () => {
+    expect(resolveImageSrc("./static/img/logo.png", "/home/user/docs")).toBe("/img/logo.png");
+    expect(resolveImageSrc("../../static/a/b/logo.png", "/home/user/docs")).toBe("/a/b/logo.png");
+  });
+
+  it("passes through protocol-relative URLs", () => {
+    expect(resolveImageSrc("//cdn.example.com/pic.png", "/home/user/docs")).toBe("//cdn.example.com/pic.png");
+    expect(resolveImageSrc("//cdn.example.com/pic.png", "")).toBe("//cdn.example.com/pic.png");
+  });
+
   it("resolves a relative path against the base directory", () => {
     expect(resolveImageSrc("img/photo.png", "/home/user/docs")).toBe("/home/user/docs/img/photo.png");
   });
@@ -34,6 +44,12 @@ describe("resolveImageSrc", () => {
   it("keeps absolute paths as-is", () => {
     expect(resolveImageSrc("/abs/pic.png", "/home/user/docs")).toBe("/abs/pic.png");
     expect(resolveImageSrc("C:\\pics\\pic.png", "/home/user/docs")).toBe("C:/pics/pic.png");
+  });
+
+  it("preserves UNC and drive roots when resolving parent segments", () => {
+    expect(resolveImageSrc("img/photo.png", "//server/share/docs")).toBe("//server/share/docs/img/photo.png");
+    expect(resolveImageSrc("../../pic.png", "C:/docs")).toBe("C:/pic.png");
+    expect(resolveImageSrc("img/photo.png", "C:/")).toBe("C:/img/photo.png");
   });
 
   it("leaves a relative path unchanged when there is no base directory", () => {
