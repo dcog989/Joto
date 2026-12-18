@@ -51,7 +51,16 @@ function closeMenu() {
 }
 
 $effect(() => {
-  if (showMenu) void tick().then(() => menuItems()[0]?.focus());
+  if (!showMenu) return;
+  const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  void tick().then(() => {
+    if (showMenu) menuItems()[0]?.focus();
+  });
+  return () => {
+    if (previouslyFocused?.isConnected) {
+      previouslyFocused.focus({ preventScroll: true });
+    }
+  };
 });
 
 function menuItems(): HTMLElement[] {

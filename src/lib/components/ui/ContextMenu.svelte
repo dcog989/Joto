@@ -26,6 +26,8 @@ let resizeObserver: ResizeObserver | null = null;
 let focusedIndex = $state(-1);
 let menuItems = $state<HTMLElement[]>([]);
 let isKeyboardNav = $state(true); // Start with keyboard mode for initial focus
+let previouslyFocused: HTMLElement | null = null;
+let focusTimer: number | undefined;
 
 function updatePosition() {
   if (!menuEl) return;
@@ -77,6 +79,27 @@ function handleMouseMove() {
   isKeyboardNav = false;
 }
 
+function openSubmenuFor(item: HTMLElement | undefined): boolean {
+  if (!item) return false;
+  const submenuContainer = item.closest(".submenu-container");
+  if (!submenuContainer || item.closest('[data-submenu="true"]')) return false;
+
+  // Open submenu by triggering mouseenter on its container, which calls Submenu's onOpen.
+  const mouseEnterEvent = new MouseEvent("mouseenter", { bubbles: true });
+  submenuContainer.dispatchEvent(mouseEnterEvent);
+  setTimeout(() => {
+    const submenuItems = submenuContainer.querySelectorAll('[data-submenu="true"] button:not([disabled])');
+    if (submenuItems.length > 0) {
+      const firstSubmenu = asHTMLElement(submenuItems[0]);
+      if (firstSubmenu) firstSubmenu.focus();
+      updateMenuItems();
+      const firstEl = submenuItems[0] ? asHTMLElement(submenuItems[0]) : null;
+      focusedIndex = firstEl ? menuItems.indexOf(firstEl) : -1;
+    }
+  }, 50);
+  return true;
+}
+
 function handleKeydown(e: KeyboardEvent) {
   updateMenuItems();
 
@@ -103,31 +126,15 @@ function handleKeydown(e: KeyboardEvent) {
     case " ":
       e.preventDefault();
       if (focusedIndex >= 0 && focusedIndex < menuItems.length) {
-        menuItems[focusedIndex]?.click();
+        const item = menuItems[focusedIndex];
+        if (!openSubmenuFor(item)) item?.click();
       }
       break;
 
     case "ArrowRight":
       e.preventDefault();
       if (focusedIndex >= 0 && focusedIndex < menuItems.length) {
-        const item = menuItems[focusedIndex];
-        const submenuContainer = item?.closest(".submenu-container");
-        if (submenuContainer) {
-          // Open submenu by triggering mouseenter
-          const mouseEnterEvent = new MouseEvent("mouseenter", { bubbles: true });
-          submenuContainer.dispatchEvent(mouseEnterEvent);
-          // Focus first item in submenu
-          setTimeout(() => {
-            const submenuItems = submenuContainer.querySelectorAll('[data-submenu="true"] button:not([disabled])');
-            if (submenuItems.length > 0) {
-              const firstSubmenu = asHTMLElement(submenuItems[0]);
-              if (firstSubmenu) firstSubmenu.focus();
-              updateMenuItems();
-              const firstEl = submenuItems[0] ? asHTMLElement(submenuItems[0]) : null;
-              focusedIndex = firstEl ? menuItems.indexOf(firstEl) : -1;
-            }
-          }, 50);
-        }
+        openSubmenuFor(menuItems[focusedIndex]);
       }
       break;
 
@@ -177,10 +184,11 @@ onMount(() => {
     resizeObserver.observe(menuEl);
   }
 
+  previouslyFocused = getActiveHTMLElement();
   updatePosition();
 
   // Focus first menu item after render
-  setTimeout(() => {
+  focusTimer = window.setTimeout(() => {
     updateMenuItems();
     if (menuItems.length > 0) {
       focusItem(0);
@@ -189,6 +197,10 @@ onMount(() => {
 
   return () => {
     resizeObserver?.disconnect();
+    if (focusTimer !== undefined) window.clearTimeout(focusTimer);
+    if (previouslyFocused?.isConnected) {
+      previouslyFocused.focus({ preventScroll: true });
+    }
   };
 });
 

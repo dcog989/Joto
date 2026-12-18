@@ -40,6 +40,15 @@ describe("TabButton", () => {
     expect(screen.queryByText("README.md")).toBeNull();
   });
 
+  it("does not activate the tab when Space is pressed on the close button", async () => {
+    const onclick = vi.fn();
+    render(TabButton, { tab: tab(), isActive: false, onclick });
+
+    await fireEvent.keyDown(screen.getByLabelText("Close README.md"), { key: " " });
+
+    expect(onclick).not.toHaveBeenCalled();
+  });
+
   it("fires onclose with the event and tab id, stopping propagation", async () => {
     const onclose = vi.fn();
     render(TabButton, { tab: tab(), isActive: false, onclose });
@@ -62,6 +71,26 @@ describe("TabButton", () => {
     const [event, id] = oncontextmenu.mock.calls[0];
     expect(id).toBe("t1");
     expect(event.defaultPrevented).toBe(true);
+  });
+
+  it("activates the tab on Enter and Space when the tab itself is focused", async () => {
+    const onclick = vi.fn();
+    render(TabButton, { tab: tab(), isActive: false, onclick });
+    const tabEl = screen.getByRole("tab");
+
+    await fireEvent.keyDown(tabEl, { key: "Enter" });
+    await fireEvent.keyDown(tabEl, { key: " " });
+
+    expect(onclick).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not activate the tab when Enter is pressed on the close button", async () => {
+    const onclick = vi.fn();
+    render(TabButton, { tab: tab(), isActive: false, onclick });
+
+    await fireEvent.keyDown(screen.getByLabelText("Close README.md"), { key: "Enter" });
+
+    expect(onclick).not.toHaveBeenCalled();
   });
 
   it("shows a missing-file warning indicator for failed file checks", () => {

@@ -142,8 +142,10 @@ export class TabContextMenuLogic {
   };
 
   handleCloseMany = async (mode: "right" | "left" | "others" | "saved" | "unsaved" | "all") => {
-    await closeManyTabs(mode, this.tabId);
+    const tabId = this.tabId;
+    // Close the menu first so its backdrop cannot cover the confirmation dialog.
     this.onClose();
+    await closeManyTabs(mode, tabId);
   };
 
   handleMoveTab = async (to: "start" | "end") => {

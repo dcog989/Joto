@@ -39,8 +39,9 @@ let hasUnpinnedTabs = $derived(appContext.editor.tabs.some((t) => !t.isPinned));
 let hasClosedTabs = $derived(appContext.editor.closedTabsHistory.length > 0);
 
 async function handleCloseMany(mode: "saved" | "unsaved" | "all" | "unpinned") {
-  await closeManyTabs(mode);
+  // Close the menu first so its backdrop cannot cover the confirmation dialog.
   onClose();
+  await closeManyTabs(mode);
 }
 
 async function handleSaveAll() {

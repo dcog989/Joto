@@ -10,6 +10,7 @@ import { t } from "$lib/i18n";
 import { togglePreferredExtension, updateTabFields } from "$lib/stores/editorStore.svelte";
 import { toggleViewMode } from "$lib/stores/settingsState.svelte";
 import { appContext } from "$lib/stores/state.svelte";
+import { showToast } from "$lib/stores/toastStore.svelte";
 import { formatFileSize, isMarkdownTab } from "$lib/utils/fileValidation";
 import { saveSettings } from "$lib/utils/settings";
 import { formatNumber } from "$lib/utils/textMetrics";
@@ -75,7 +76,11 @@ async function copyAllStats() {
     `${$t("statusBar.encoding")}: ${encoding}`,
   ].join("\n");
 
-  await navigator.clipboard.writeText(stats);
+  try {
+    await navigator.clipboard.writeText(stats);
+  } catch {
+    showToast("error", $t("common.copyFailed"));
+  }
 }
 </script>
 
@@ -94,15 +99,7 @@ async function copyAllStats() {
     <ClipboardCopy size={14} />
   </button>
 
-  <div
-    role="button"
-    tabindex="0"
-    aria-label={$t("statusBar.options")}
-    class="flex w-full flex-1 items-center justify-between"
-    onkeydown={(e) => {
-      if (e.key === "Enter" || e.key === " ") e.preventDefault();
-    }}
-  >
+  <div class="flex w-full flex-1 items-center justify-between">
     <div class="status-text text-fg-muted pointer-events-auto flex shrink-0 items-center gap-2 group-hover:opacity-100">
       <div class="flex items-center gap-1" use:tooltip={$t("statusBar.linePosition")}>
         <span class="font-mono opacity-70">{$t("statusBar.ln")}</span>

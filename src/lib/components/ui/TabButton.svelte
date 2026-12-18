@@ -47,6 +47,7 @@ let tooltipContent = $derived.by(() =>
     oncontextmenu?.(e, tab.id);
   }}
   onkeydown={(e) => {
+    if (e.target !== e.currentTarget) return;
     if (e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault();
     onclick?.(tab.id);
@@ -76,7 +77,6 @@ let tooltipContent = $derived.by(() =>
             e.stopPropagation();
             onclose?.(e, tab.id);
           }}
-          onkeydown={(e) => e.key === "Enter" && onclose?.(e, tab.id)}
           use:tooltip={$t("tabButton.closeTab", { title: tab.title })}
         >
           <X size={14} class="transition-colors" />
