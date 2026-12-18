@@ -10,6 +10,7 @@ import {
   getEditorKeymap,
 } from "$lib/components/editor/codemirror/config";
 import type { ContextMenuCallback } from "$lib/components/editor/codemirror/events";
+import { prefetchHoverHandler } from "$lib/components/editor/codemirror/handlers";
 import {
   type Compartments,
   createBaseExtensions,
@@ -210,8 +211,11 @@ $effect(() => {
   if (!view) return;
   const dictLoaded = spellcheckState.dictionaryLoaded;
   tabId;
-  if (!dictLoaded) return;
-  view.dispatch({ effects: comps.spellComp.reconfigure(isLargeFile ? [] : createSpellCheckLinter()) });
+  view.dispatch({
+    effects: comps.spellComp.reconfigure(
+      !dictLoaded || isLargeFile ? [] : [createSpellCheckLinter(), prefetchHoverHandler],
+    ),
+  });
 });
 
 $effect(() => {

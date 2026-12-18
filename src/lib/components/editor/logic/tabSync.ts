@@ -4,7 +4,13 @@ import { EditorState, Transaction } from "@codemirror/state";
 import { initializeTabFileState } from "$lib/services/tabFileStateInit";
 import type { EditorMetrics } from "$lib/stores/editorMetrics.svelte";
 import type { EditorTab } from "$lib/stores/editorStore.svelte";
-import { getHistoryState, getTransientState, updateContent, updateHistoryState } from "$lib/stores/editorStore.svelte";
+import {
+  getHistoryState,
+  getTransientState,
+  updateContent,
+  updateCursor,
+  updateHistoryState,
+} from "$lib/stores/editorStore.svelte";
 import { appContext } from "$lib/stores/state.svelte";
 import { restoreScrollByTopLine } from "$lib/utils/cmScroll";
 import { CONFIG } from "$lib/utils/config";
@@ -89,6 +95,10 @@ export class TabSyncManager {
         updateContent(oldTabId, view.state.doc.toString(), view.state.doc.lines);
       }
       saveOldMs = performance.now() - s;
+    }
+    if (oldTabId) {
+      const selection = view.state.selection.main;
+      updateCursor(oldTabId, selection.anchor, selection.head);
     }
     if (this.timerRefs.metrics) {
       clearTimeout(this.timerRefs.metrics);

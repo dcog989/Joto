@@ -19,21 +19,58 @@ import { KEY_NAMES, resolveShortcut } from "$lib/utils/shortcuts";
 
 // CodeMirror compares key names case-sensitively against `event.key` ("ArrowUp",
 // "PageDown", ...), so title-casing only works for single-word names.
+// Recorded Shift+symbol chords keep the shifted character as the key (for
+// example Ctrl+Shift+1 is "!"), while CodeMirror matches them by their unshifted
+// keyCode with Shift; map the shifted symbol back so the binding resolves.
+const SHIFTED_BASE_KEY: Record<string, string> = {
+  "!": "1",
+  "@": "2",
+  "#": "3",
+  $: "4",
+  "%": "5",
+  "^": "6",
+  "&": "7",
+  "*": "8",
+  "(": "9",
+  ")": "0",
+  _: "-",
+  "+": "=",
+  "{": "[",
+  "}": "]",
+  "|": "\\",
+  ":": ";",
+  '"': "'",
+  "<": ",",
+  ">": ".",
+  "?": "/",
+  "~": "`",
+};
+
 export function toCmKey(registryKey: string): string {
-  const parts = registryKey.split("+").map((p) => p.toLowerCase());
+  let rest = registryKey.toLowerCase();
   const mods: string[] = [];
-  let keyPart = "";
-  for (const p of parts) {
-    if (p === "ctrl" || p === "meta") {
-      mods.push("Mod");
-    } else if (p === "shift") {
+  let hasShift = false;
+  for (;;) {
+    const match = /^(ctrl|meta|alt|shift)\+/.exec(rest);
+    if (!match) break;
+    const mod = match[1];
+    if (mod === "shift") {
       mods.push("Shift");
-    } else if (p === "alt") {
+      hasShift = true;
+    } else if (mod === "alt") {
       mods.push("Alt");
     } else {
-      keyPart = p.length === 1 ? p : (KEY_NAMES[p] ?? p[0].toUpperCase() + p.slice(1));
+      mods.push("Mod");
     }
+    rest = rest.slice(match[0].length);
   }
+  if (!rest) return "";
+  const keyPart =
+    rest.length === 1
+      ? hasShift
+        ? (SHIFTED_BASE_KEY[rest] ?? rest)
+        : rest
+      : (KEY_NAMES[rest] ?? rest[0].toUpperCase() + rest.slice(1));
   return [...mods, keyPart].join("-");
 }
 
@@ -185,9 +222,11 @@ export function getEditorKeymap(customKeymap: KeyBinding[] = []) {
     if (customKey && defaultKey) addFilteredKey(filteredKeys, toCmKey(defaultKey));
   }
 
+  // Command bindings (including user shortcuts) come before the fixed
+  // spellcheck keymap so an explicit shortcut on F8/Ctrl+F8 still wins.
   return keymap.of([
-    ...customKeymap,
     ...cmBindings,
+    ...customKeymap,
     ...(completionKeymap as KeyBinding[]),
     ...(historyKeymap.filter((binding) => !filteredKeys.has(canonicalKey(binding.key ?? ""))) as KeyBinding[]),
     ...(closeBracketsKeymap as KeyBinding[]),

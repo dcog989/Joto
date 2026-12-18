@@ -23,8 +23,7 @@ export const smartBacktickHandler = EditorView.inputHandler.of((view, from, to, 
     const before = state.sliceDoc(Math.max(0, from - 2), from);
     const after = state.sliceDoc(from, from + 1);
 
-    // Skip over closing backtick if it exists
-    if (after === "`" && state.sliceDoc(Math.max(0, from - 1), from) === "`") {
+    if (after === "`") {
       view.dispatch({ selection: { anchor: from + 1 } });
       return true;
     }

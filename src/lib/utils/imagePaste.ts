@@ -1,3 +1,4 @@
+import type { Text } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import type { Image } from "@tauri-apps/api/image";
 import { readImage, readText } from "@tauri-apps/plugin-clipboard-manager";
@@ -54,18 +55,28 @@ export function createImagePasteExtension() {
   });
 }
 
+function isSamePasteTarget(view: EditorView, doc: Text, tabId: string | undefined): boolean {
+  return view.dom.isConnected && view.state.doc === doc && (view as AppEditorView)._currentTabId === tabId;
+}
+
 export async function pasteFromClipboard(view: EditorView, clipboardText = ""): Promise<void> {
+  const tabId = (view as AppEditorView)._currentTabId;
+  const docAtStart = view.state.doc;
+  const stillSameTarget = () => isSamePasteTarget(view, docAtStart, tabId);
+
   let image: Image | null = null;
   try {
     image = await readImage();
   } catch {
     // Clipboard has no image; fall back to text below.
   }
+  if (!stillSameTarget()) return;
 
   if (image) {
     const tabPath = getActiveTabPath(view);
     if (!tabPath) {
       const text = clipboardText || (await safeReadText());
+      if (!stillSameTarget()) return;
       if (text.length > 0) {
         dispatchPastedText(view, text);
         return;
@@ -76,6 +87,7 @@ export async function pasteFromClipboard(view: EditorView, clipboardText = ""): 
 
     try {
       const relativeRef = await savePastedImage(tabPath, image);
+      if (!stillSameTarget()) return;
       if (relativeRef) insertImageMarkdown(view, relativeRef);
     } catch (err) {
       handlePasteError(err);
@@ -84,6 +96,7 @@ export async function pasteFromClipboard(view: EditorView, clipboardText = ""): 
   }
 
   const text = clipboardText || (await safeReadText());
+  if (!stillSameTarget()) return;
   if (!text) {
     handlePasteError(new Error("Clipboard has neither text nor an image"));
     return;
@@ -91,10 +104,12 @@ export async function pasteFromClipboard(view: EditorView, clipboardText = ""): 
 
   const sourcePath = imagePathFromClipboard(text);
   if (sourcePath && (await pathExists(sourcePath))) {
-    insertImagePath(view, sourcePath);
+    if (!stillSameTarget()) return;
+    insertImagePath(view, sourcePath, getActiveTabPath(view));
     return;
   }
 
+  if (!stillSameTarget()) return;
   dispatchPastedText(view, text);
 }
 
@@ -121,8 +136,7 @@ async function pathExists(path: string): Promise<boolean> {
   return exists === true;
 }
 
-function insertImagePath(view: EditorView, sourcePath: string): void {
-  const tabPath = getActiveTabPath(view);
+function insertImagePath(view: EditorView, sourcePath: string, tabPath: string | undefined): void {
   const directory = tabPath ? dirname(tabPath) : "";
   insertImageMarkdown(view, directory ? relativeTo(sourcePath, directory) : sourcePath);
 }

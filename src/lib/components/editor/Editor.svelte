@@ -112,9 +112,11 @@ $effect(() => {
 });
 
 $effect(() => {
-  if (appContext.interface.showFind) {
+  const showFind = appContext.interface.showFind;
+  const replaceMode = appContext.interface.isReplaceMode;
+  if (showFind) {
     tick().then(() => {
-      findReplacePanel?.setReplaceMode(appContext.interface.isReplaceMode);
+      findReplacePanel?.setReplaceMode(replaceMode);
       findReplacePanel?.focusInput();
     });
   }
@@ -195,7 +197,7 @@ function onContextMenu(event: MouseEvent, view: CM6EditorView) {
     if (range) {
       from = range.from;
       to = range.to;
-      word = view.state.sliceDoc(from, to).replace(/[^a-zA-Z']/g, "");
+      word = view.state.sliceDoc(from, to).replace(/^[^\p{L}']+|[^\p{L}']+$/gu, "");
     }
   }
   contextSelectedText = selectedText;
@@ -246,6 +248,7 @@ $effect(() => {
 let isLargeFile = $derived(
   !!activeTab && activeTab.sizeBytes > CONFIG.PERFORMANCE.LARGE_FILE_SIMPLE_MODE_BYTES && !forceFullFeatures,
 );
+let activeCustomKeymap = $derived(isLargeFile ? [] : spellCheckKeymap);
 let showEmptyState = $derived(activeTab && !activeTab.path && activeTab.content.trim() === "");
 </script>
 
@@ -267,7 +270,7 @@ let showEmptyState = $derived(activeTab && !activeTab.path && activeTab.content.
     {initialSelection}
     {initialHistoryState}
     {lineChangeTracker}
-    customKeymap={spellCheckKeymap}
+    customKeymap={activeCustomKeymap}
     {eventHandlers}
     {onContextMenu}
     {findBarHeight}

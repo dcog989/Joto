@@ -1,6 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const fakeDisk = vi.hoisted(() => ({ existing: new Set<string>() }));
+const clipboard = vi.hoisted(() => ({
+  readImage: vi.fn(async (): Promise<unknown> => null),
+  readText: vi.fn(async () => ""),
+}));
 
 vi.mock("$lib/utils/backend", () => ({
   callBackend: vi.fn(async (command: string, args: { path: string }) => {
@@ -10,7 +14,18 @@ vi.mock("$lib/utils/backend", () => ({
   callBackendSafe: vi.fn(async () => null),
 }));
 
-import { buildFileName, extractImagePath, imagePathFromClipboard, relativeTo, uniqueFileName } from "./imagePaste";
+vi.mock("@tauri-apps/plugin-clipboard-manager", () => clipboard);
+
+import type { EditorView } from "@codemirror/view";
+import { appContext } from "$lib/stores/state.svelte";
+import {
+  buildFileName,
+  extractImagePath,
+  imagePathFromClipboard,
+  pasteFromClipboard,
+  relativeTo,
+  uniqueFileName,
+} from "./imagePaste";
 
 describe("extractImagePath", () => {
   it("decodes file:// URIs, including percent escapes and Windows drives", () => {
@@ -74,5 +89,43 @@ describe("uniqueFileName", () => {
 
   it("keeps a single separator when the note sits in the filesystem root", async () => {
     await expect(uniqueFileName("/", "shot.png")).resolves.toBe("/assets/shot.png");
+  });
+});
+
+describe("pasteFromClipboard", () => {
+  const originalTabs = appContext.editor.tabs;
+
+  beforeEach(() => {
+    clipboard.readImage.mockReset();
+    clipboard.readText.mockReset();
+    appContext.editor.tabs = [{ id: "t1", path: "/docs/note.md" } as never];
+  });
+
+  afterEach(() => {
+    appContext.editor.tabs = originalTabs;
+  });
+
+  it("drops an image paste when the tab switched while the clipboard read was pending", async () => {
+    let resolveImage: (image: unknown) => void = () => {};
+    clipboard.readImage.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveImage = resolve;
+        }),
+    );
+    const dispatch = vi.fn();
+    const view = {
+      _currentTabId: "t1",
+      dom: { isConnected: true },
+      state: { doc: {} },
+      dispatch,
+    } as unknown as EditorView;
+
+    const pending = pasteFromClipboard(view);
+    (view as unknown as { _currentTabId: string })._currentTabId = "t2";
+    resolveImage({});
+    await pending;
+
+    expect(dispatch).not.toHaveBeenCalled();
   });
 });

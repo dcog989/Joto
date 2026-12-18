@@ -16,7 +16,7 @@ import {
 } from "@codemirror/view";
 import { createWrapExtension, getEditorKeymap } from "$lib/components/editor/codemirror/config";
 import type { ContextMenuCallback } from "$lib/components/editor/codemirror/events";
-import { prefetchHoverHandler, smartBacktickHandler } from "$lib/components/editor/codemirror/handlers";
+import { smartBacktickHandler } from "$lib/components/editor/codemirror/handlers";
 import { translate } from "$lib/i18n";
 import { appContext } from "$lib/stores/state.svelte";
 import { showToast } from "$lib/stores/toastStore.svelte";
@@ -115,7 +115,6 @@ export function createBaseExtensions(config: ExtensionsConfig): Extension[] {
     c.recentComp.of(createRecentChangesHighlighter(config.lineChangeTracker, config.onContextMenu)),
     closeBrackets(),
     smartBacktickHandler,
-    prefetchHoverHandler,
     createCodeBlockCopyHandler({ translate, showToast }),
 
     // Links are clickable (Ctrl+Click) in every file type, so the highlight

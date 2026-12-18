@@ -37,6 +37,7 @@ export function createSplitResize({
   }
 
   function startResize(e: PointerEvent) {
+    if (isDragging) return;
     e.preventDefault();
     isDragging = true;
     dragStart = e[clientAxis];
@@ -50,6 +51,7 @@ export function createSplitResize({
 
     window.addEventListener("pointermove", _boundHandleResize);
     window.addEventListener("pointerup", _boundStopResize);
+    window.addEventListener("pointercancel", _boundStopResize);
     document.body.style.cursor = resizeCursor;
   }
 
@@ -67,7 +69,10 @@ export function createSplitResize({
     if (!isDragging) return;
     isDragging = false;
     if (_boundHandleResize) window.removeEventListener("pointermove", _boundHandleResize);
-    if (_boundStopResize) window.removeEventListener("pointerup", _boundStopResize);
+    if (_boundStopResize) {
+      window.removeEventListener("pointerup", _boundStopResize);
+      window.removeEventListener("pointercancel", _boundStopResize);
+    }
     _boundHandleResize = null;
     _boundStopResize = null;
     document.body.style.cursor = "default";
@@ -104,7 +109,10 @@ export function createSplitResize({
   function cleanup() {
     isDragging = false;
     if (_boundHandleResize) window.removeEventListener("pointermove", _boundHandleResize);
-    if (_boundStopResize) window.removeEventListener("pointerup", _boundStopResize);
+    if (_boundStopResize) {
+      window.removeEventListener("pointerup", _boundStopResize);
+      window.removeEventListener("pointercancel", _boundStopResize);
+    }
     _boundHandleResize = null;
     _boundStopResize = null;
     document.body.style.cursor = "default";

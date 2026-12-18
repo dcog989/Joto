@@ -43,6 +43,14 @@ describe("toCmKey", () => {
     expect(toCmKey("f8")).toBe("F8");
     expect(toCmKey("ctrl+space")).toBe("Mod-Space");
   });
+
+  it("keeps a plus key and maps shifted symbols to their unshifted base key", () => {
+    expect(toCmKey("ctrl+shift++")).toBe("Mod-Shift-=");
+    expect(toCmKey("ctrl+shift+!")).toBe("Mod-Shift-1");
+    expect(toCmKey("ctrl+shift+1")).toBe("Mod-Shift-1");
+    expect(toCmKey("ctrl++")).toBe("Mod-+");
+    expect(toCmKey("ctrl+")).toBe("");
+  });
 });
 
 describe("canonicalKey", () => {
