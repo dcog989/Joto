@@ -25,7 +25,7 @@ const MAX_FILE_BYTES: u64 = 2 * 1024 * 1024;
 const MAX_DEPTH_LIMIT: usize = 64;
 
 /// Stops a pathological tree from freezing the search instead of returning.
-const MAX_FILES_SCANNED: usize = 20_000;
+const MAX_ENTRIES_SCANNED: usize = 20_000;
 
 /// The walk rules the file tree owns (`src/lib/utils/searchScope.ts`), sent with
 /// every query so the tree filter and this scan cannot drift apart.
@@ -120,7 +120,7 @@ pub fn search_file_contents_sync(
         visited.insert(canonical);
     }
     let mut stack: Vec<(PathBuf, usize)> = vec![(root_path.to_path_buf(), 0)];
-    let mut scanned = 0;
+    let mut scanned_entries = 0;
 
     while let Some((dir, depth)) = stack.pop() {
         if result.matches.len() >= MAX_MATCHES {
@@ -133,10 +133,15 @@ pub fn search_file_contents_sync(
         let Ok(entries) = fs::read_dir(&dir) else {
             continue;
         };
-        let mut paths: Vec<PathBuf> = entries
-            .filter_map(|entry| entry.ok())
-            .map(|entry| entry.path())
-            .collect();
+        let mut paths: Vec<PathBuf> = Vec::new();
+        for entry in entries.filter_map(|entry| entry.ok()) {
+            if scanned_entries >= MAX_ENTRIES_SCANNED {
+                result.truncated = true;
+                return Ok(result);
+            }
+            scanned_entries += 1;
+            paths.push(entry.path());
+        }
         paths.sort();
 
         for path in paths {
@@ -175,11 +180,6 @@ pub fn search_file_contents_sync(
             if markdown_only && !is_markdown(name, &markdown_extensions) {
                 continue;
             }
-            if scanned >= MAX_FILES_SCANNED {
-                result.truncated = true;
-                return Ok(result);
-            }
-            scanned += 1;
 
             let Ok(bytes) = fs::read(&path) else {
                 continue;
@@ -188,14 +188,17 @@ pub fn search_file_contents_sync(
                 continue;
             }
             let (text, _, _) = decode_text(bytes);
-            scan_text(&path, &text, &pattern, &mut result.matches);
+            if scan_text(&path, &text, &pattern, &mut result.matches) {
+                result.truncated = true;
+            }
         }
     }
 
     Ok(result)
 }
 
-fn scan_text(path: &Path, text: &str, pattern: &Regex, matches: &mut Vec<ContentMatch>) {
+/// Returns true when a per-file or total match cap stopped the scan.
+fn scan_text(path: &Path, text: &str, pattern: &Regex, matches: &mut Vec<ContentMatch>) -> bool {
     let path_string = path.to_string_lossy();
     let mut per_file = 0;
 
@@ -212,9 +215,10 @@ fn scan_text(path: &Path, text: &str, pattern: &Regex, matches: &mut Vec<Content
         });
         per_file += 1;
         if per_file >= MAX_MATCHES_PER_FILE || matches.len() >= MAX_MATCHES {
-            return;
+            return true;
         }
     }
+    false
 }
 
 /// The match with a fixed window of surrounding text, ellipsised on either side
@@ -335,6 +339,7 @@ mod tests {
         let result = search(&dir, "needle");
 
         assert_eq!(result.matches.len(), MAX_MATCHES_PER_FILE);
+        assert!(result.truncated, "hitting the per-file cap must be reported");
         fs::remove_dir_all(&dir).unwrap();
     }
 
