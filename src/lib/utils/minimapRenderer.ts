@@ -54,9 +54,10 @@ interface CachedContent {
 
 /**
  * Scroll frames redraw the same document at the same layout, so the per-line
- * scan is kept until the document, syntax tree, font or box size changes.
+ * scan is kept per editor view until the document, syntax tree, font or box
+ * size changes.
  */
-let cachedContent: CachedContent | null = null;
+const contentCache = new WeakMap<EditorView, CachedContent>();
 
 function buildCompressedBars(doc: Text, totalLines: number, linesPerBar: number, totalBars: number): CachedBar[] {
   const bars: CachedBar[] = [];
@@ -173,7 +174,7 @@ function getContent(view: EditorView, totalLines: number, layout: MinimapLayout)
   const tree = compressed ? null : syntaxTree(view.state);
   const fontFamily = compressed ? null : getComputedStyle(view.contentDOM).fontFamily || "monospace";
 
-  const cached = cachedContent;
+  const cached = contentCache.get(view);
   if (
     cached &&
     cached.doc === doc &&
@@ -205,7 +206,7 @@ function getContent(view: EditorView, totalLines: number, layout: MinimapLayout)
   } else if (tree) {
     content.lines = buildLineRuns(doc, totalLines, tree);
   }
-  cachedContent = content;
+  contentCache.set(view, content);
   return content;
 }
 
@@ -261,8 +262,10 @@ export function renderMinimap(
   ctx.fillRect(0, 0, width, contentH);
 
   const scrollDOM = view.scrollDOM;
-  const topLine = doc.lineAt(view.lineBlockAtHeight(scrollDOM.scrollTop).from).number - 1;
-  const bottomLine = doc.lineAt(view.lineBlockAtHeight(scrollDOM.scrollTop + scrollDOM.clientHeight).from).number - 1;
+  const paddingTop = view.documentPadding.top;
+  const topLine = doc.lineAt(view.lineBlockAtHeight(scrollDOM.scrollTop - paddingTop).from).number - 1;
+  const bottomLine =
+    doc.lineAt(view.lineBlockAtHeight(scrollDOM.scrollTop + scrollDOM.clientHeight - paddingTop).from).number - 1;
   const viewportTop = lineToY(layout, topLine);
   const viewportBottom = lineToY(layout, bottomLine) + minimapLineHeight(layout);
 

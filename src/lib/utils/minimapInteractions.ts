@@ -27,9 +27,11 @@ export function handleTrackPointerDown(
   // Keep the grabbed point of the viewport rect under the cursor: record where
   // the pointer sits inside the rect (in minimap coordinates) and preserve it
   // while dragging.
-  const startTopLine = doc.lineAt(view.lineBlockAtHeight(sd.scrollTop).from).number - 1;
+  const paddingTop = view.documentPadding.top;
+  const startTopLine = doc.lineAt(view.lineBlockAtHeight(sd.scrollTop - paddingTop).from).number - 1;
   const grabOffset = e.clientY - canvasRect.top - lineToY(layout, startTopLine);
-  const startBottomLine = doc.lineAt(view.lineBlockAtHeight(sd.scrollTop + sd.clientHeight).from).number - 1;
+  const startBottomLine =
+    doc.lineAt(view.lineBlockAtHeight(sd.scrollTop + sd.clientHeight - paddingTop).from).number - 1;
   const viewportHeightPx = lineToY(layout, startBottomLine) + minimapLineHeight(layout) - lineToY(layout, startTopLine);
   let moved = false;
 

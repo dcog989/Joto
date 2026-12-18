@@ -68,10 +68,6 @@ export class ScrollSyncManager {
     this.boundOnPreviewScroll = this.onPreviewScroll.bind(this);
   }
 
-  markMapDirty() {
-    this.lineMapTracker.markDirty();
-  }
-
   /**
    * Single editor scroll listener: fans out to (a) recording the editor's
    * position into the store (throttled) and (b) driving the preview sync.
@@ -125,7 +121,7 @@ export class ScrollSyncManager {
       const max = dom.scrollHeight - dom.clientHeight;
       const percentage = max > 0 ? dom.scrollTop / max : 0;
       const scrollTop = dom.scrollTop;
-      const lineBlock = view.lineBlockAtHeight(scrollTop);
+      const lineBlock = view.lineBlockAtHeight(scrollTop - view.documentPadding.top);
       const docLine = view.state.doc.lineAt(lineBlock.from);
       options.onScrollChange(percentage, scrollTop, docLine.number);
     }, PERSIST_SCROLL_THROTTLE_MS);
@@ -242,7 +238,7 @@ export class ScrollSyncManager {
       const targetMax = target.scrollHeight - target.clientHeight;
       targetY = pct * targetMax;
     } else if (direction === "editor-to-preview") {
-      const lineBlock = editor.lineBlockAtHeight(scrollTop);
+      const lineBlock = editor.lineBlockAtHeight(scrollTop - editor.documentPadding.top);
       const docLine = editor.state.doc.lineAt(lineBlock.from);
       const fraction = (scrollTop - lineBlock.top) / Math.max(1, lineBlock.height);
       const currentLine = docLine.number + fraction;
