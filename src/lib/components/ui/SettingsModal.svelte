@@ -38,23 +38,25 @@ let grammarEnabled = $state(true);
 
 $effect(() => {
   if (isOpen) {
-    callBackend("get_app_info", {}, "Settings:Load").then((info) => {
-      if (!info) return;
-      isWindows = info.os_platform === "windows";
-      grammarEnabled = info.grammar_enabled;
+    callBackend("get_app_info", {}, "Settings:Load")
+      .then((info) => {
+        if (!info) return;
+        isWindows = info.os_platform === "windows";
+        grammarEnabled = info.grammar_enabled;
 
-      if (isWindows) {
-        isCheckingContextMenu = true;
-        callBackend("check_context_menu_status", {}, "Settings:Load")
-          .then((enabled) => {
-            isContextMenuEnabled = enabled ?? false;
-          })
-          .catch((err) => logger.editor.warn("ContextMenuCheckFailed", { error: String(err) }))
-          .finally(() => {
-            isCheckingContextMenu = false;
-          });
-      }
-    });
+        if (isWindows) {
+          isCheckingContextMenu = true;
+          callBackend("check_context_menu_status", {}, "Settings:Load")
+            .then((enabled) => {
+              isContextMenuEnabled = enabled ?? false;
+            })
+            .catch((err) => logger.editor.warn("ContextMenuCheckFailed", { error: String(err) }))
+            .finally(() => {
+              isCheckingContextMenu = false;
+            });
+        }
+      })
+      .catch((err) => logger.editor.warn("AppInfoLoadFailed", { error: String(err) }));
 
     Promise.all([
       callBackend("get_available_themes", {}, "Settings:Load"),

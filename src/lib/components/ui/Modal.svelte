@@ -20,6 +20,7 @@ let {
   width = "fit-content",
   header,
   footer,
+  focusKey,
   children,
 }: {
   isOpen: boolean;
@@ -30,6 +31,8 @@ let {
   width?: string;
   header?: Snippet;
   footer?: Snippet;
+  /** Changes when an open dialog swaps to a new request (for queued dialogs). */
+  focusKey?: unknown;
   children: Snippet;
 } = $props();
 
@@ -75,23 +78,26 @@ let previouslyFocusedElement = $state<HTMLElement | null>(null);
 
 $effect(() => {
   if (!isOpen) return;
+  void focusKey;
+
+  const focusTimer = setTimeout(() => {
+    const currentFocusable = modalPanel ? queryHTMLElements(modalPanel, selector) : [];
+    if (currentFocusable.length > 0) {
+      currentFocusable[0].focus();
+    }
+  }, 16);
+
+  return () => clearTimeout(focusTimer);
+});
+
+$effect(() => {
+  if (!isOpen) return;
 
   // Store the previously focused element
   previouslyFocusedElement = getActiveHTMLElement();
 
   // Reset scroll position to top
   viewport?.scrollTo(0, 0);
-
-  // Focus the first focusable element when modal opens
-  const focusableElements = modalPanel ? queryHTMLElements(modalPanel, selector) : [];
-  if (focusableElements.length > 0) {
-    setTimeout(() => {
-      const currentFocusable = modalPanel ? queryHTMLElements(modalPanel, selector) : [];
-      if (currentFocusable.length > 0 && !modalPanel?.contains(document.activeElement)) {
-        currentFocusable[0].focus();
-      }
-    }, 16);
-  }
 
   // Set up a focus monitor to catch focus escaping the modal
   const handleFocusOut = (e: FocusEvent) => {

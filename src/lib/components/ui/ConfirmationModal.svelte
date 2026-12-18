@@ -13,7 +13,13 @@ const buttons = $derived.by(() => {
 });
 </script>
 
-<Modal isOpen={appContext.ui.dialog.isOpen} onClose={() => resolveDialog("cancel")} zIndex={200} position="center">
+<Modal
+  isOpen={appContext.ui.dialog.isOpen}
+  onClose={() => resolveDialog("cancel")}
+  focusKey={appContext.ui.dialog.options}
+  zIndex={200}
+  position="center"
+>
   {#snippet header()}
     <span class="modal-title">{appContext.ui.dialog.options.title}</span>
   {/snippet}

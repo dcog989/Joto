@@ -124,14 +124,26 @@ function handleClickOutside(event: MouseEvent) {
 }
 
 $effect(() => {
-  if (isOpen) {
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }
+  if (!isOpen) return;
+  const handleKeydown = (e: KeyboardEvent) => {
+    if (e.key !== "Escape") return;
+    e.preventDefault();
+    e.stopPropagation();
+    isOpen = false;
+    buttonEl?.focus();
+  };
+  document.addEventListener("keydown", handleKeydown, true);
+  document.addEventListener("mousedown", handleClickOutside);
+  return () => {
+    document.removeEventListener("keydown", handleKeydown, true);
+    document.removeEventListener("mousedown", handleClickOutside);
+  };
 });
 
 function handleKeydown(e: KeyboardEvent) {
+  if (e.target !== e.currentTarget) return;
   if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
     toggleDropdown();
   }
 }

@@ -21,6 +21,7 @@ interface Props {
 let { isOpen = $bindable(false), onClose, position = "top" }: Props = $props();
 
 let isChecking = $state(false);
+let appInfoReady = $state(false);
 let updateStatus = $state<string | null>(null);
 let availableVersion = $state<string | null>(null);
 let copyStatus = $state<string | null>(null);
@@ -55,6 +56,7 @@ $effect(() => {
     .then((info) => {
       if (info) {
         appInfo = info;
+        appInfoReady = true;
       }
     })
     .catch(() => {
@@ -151,6 +153,7 @@ async function fetchLatestReleaseVersion(): Promise<string> {
 }
 
 async function checkForUpdates() {
+  if (!appInfoReady) return;
   if (availableVersion) {
     await openExternalUrl(LATEST_RELEASE_PAGE);
     return;
@@ -209,6 +212,7 @@ async function checkForUpdates() {
           type="button"
           class="btn-base btn-sm btn-outline w-fit shrink-0 whitespace-nowrap"
           onclick={checkForUpdates}
+          disabled={!appInfoReady}
         >
           {updateLabel()}
         </button>

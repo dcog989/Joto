@@ -1,6 +1,7 @@
 <script lang="ts">
 import Keyboard from "lucide-svelte/icons/keyboard";
 import RotateCcw from "lucide-svelte/icons/rotate-ccw";
+import { tick } from "svelte";
 import type { Command } from "$lib/commands/commands";
 import { commandLabel } from "$lib/commands/helpers";
 import Modal from "$lib/components/ui/Modal.svelte";
@@ -27,6 +28,15 @@ let searchQuery = $state("");
 let searchInputEl = $state<HTMLInputElement>();
 let recordingCommandId = $state<string | null>(null);
 let conflictCommand = $state<{ command: Command | null; key: string; targetId: string } | null>(null);
+let conflictPanel = $state<HTMLDivElement>();
+
+$effect(() => {
+  if (!conflictCommand) return;
+  tick().then(() => {
+    if (!conflictCommand) return;
+    conflictPanel?.querySelector<HTMLButtonElement>("button:not([disabled])")?.focus();
+  });
+});
 
 const nav = createListNavigation(
   () => flatShortcuts.length,
@@ -98,11 +108,41 @@ function handleReassign() {
   if (!conflict?.command) return;
   appContext.settings.customShortcuts[conflict.command.id] = UNBOUND;
   assignShortcut(conflict.targetId, conflict.key);
-  conflictCommand = null;
+  clearConflict();
 }
 
 function handleCancelConflict() {
+  clearConflict();
+}
+
+function clearConflict() {
   conflictCommand = null;
+  void tick().then(() => searchInputEl?.focus());
+}
+
+function handleConflictKeydown(e: KeyboardEvent) {
+  if (e.key === "Escape") {
+    e.preventDefault();
+    e.stopPropagation();
+    handleCancelConflict();
+    return;
+  }
+  if (e.key !== "Tab") return;
+  const buttons = conflictPanel
+    ? Array.from(conflictPanel.querySelectorAll<HTMLButtonElement>("button:not([disabled])"))
+    : [];
+  if (buttons.length === 0) return;
+  const first = buttons[0];
+  const last = buttons[buttons.length - 1];
+  if (e.shiftKey && document.activeElement === first) {
+    e.preventDefault();
+    e.stopPropagation();
+    last.focus();
+  } else if (!e.shiftKey && document.activeElement === last) {
+    e.preventDefault();
+    e.stopPropagation();
+    first.focus();
+  }
 }
 
 function stopRecording() {
@@ -112,6 +152,15 @@ function stopRecording() {
 }
 
 function resetShortcut(commandId: string) {
+  const def = shortcutManager.getDefinitions().find((d) => d.id === commandId);
+  const defaultKey = def?.defaultKey;
+  if (defaultKey) {
+    const conflict = shortcutManager.findCommandByShortcut(defaultKey, commandId);
+    if (conflict) {
+      conflictCommand = { command: conflict, key: defaultKey, targetId: commandId };
+      return;
+    }
+  }
   delete appContext.settings.customShortcuts[commandId];
   saveSettings();
 }
@@ -171,7 +220,15 @@ const flatShortcuts = $derived(categories.flatMap(([, defs]) => defs));
           onkeydown={(e) => e.key === "Enter" && handleCancelConflict()}
         ></div>
         <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div class="bg-bg-panel border-border-primary pointer-events-auto mx-4 w-96 rounded-lg border p-6 shadow-xl">
+          <div
+            bind:this={conflictPanel}
+            onkeydown={handleConflictKeydown}
+            role="dialog"
+            aria-modal="true"
+            aria-label={$t("shortcuts.conflictTitle")}
+            tabindex="-1"
+            class="bg-bg-panel border-border-primary pointer-events-auto mx-4 w-96 rounded-lg border p-6 shadow-xl"
+          >
             <h3 class="text-fg-default mb-4 text-base font-semibold">{$t("shortcuts.conflictTitle")}</h3>
             {#if conflict.command}
               {@const other = conflict.command}

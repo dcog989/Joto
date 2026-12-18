@@ -23,6 +23,7 @@ function handleConfirm() {
 }
 
 function handleKeydown(e: KeyboardEvent) {
+  if (e.isComposing) return;
   if (e.key === "Enter") {
     e.preventDefault();
     handleConfirm();

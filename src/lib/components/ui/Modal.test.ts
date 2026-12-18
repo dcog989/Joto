@@ -47,4 +47,16 @@ describe("Modal focus handling", () => {
     await waitFor(() => expect(document.activeElement).toBe(opener));
     opener.remove();
   });
+
+  it("focuses the first control again when the open dialog's focus key changes", async () => {
+    const { rerender } = render(Modal, {
+      props: { isOpen: true, onClose: () => {}, focusKey: "first", children },
+    });
+    await waitForFirstFocus();
+
+    screen.getByText("Last").focus();
+    await rerender({ isOpen: true, onClose: () => {}, focusKey: "second", children });
+
+    await waitForFirstFocus();
+  });
 });
