@@ -4,18 +4,10 @@ import type { OperationId } from "$lib/config/textOperationsRegistry";
 import { textProcessor } from "$lib/services/textProcessor";
 import { AppError } from "$lib/utils/errorHandling";
 
-const STATE_CHANGE_DELAY_MS = 100;
-
-export async function performTextOperation(
-  view: EditorView,
-  operationId: OperationId,
-  onStateChange?: (isTransforming: boolean) => void,
-) {
+export async function performTextOperation(view: EditorView, operationId: OperationId) {
   if (!view) return;
 
   try {
-    onStateChange?.(true);
-
     const docAtStart = view.state.doc;
     const selection = view.state.selection.main;
     const hasSelection = selection.from !== selection.to;
@@ -63,9 +55,5 @@ export async function performTextOperation(
       showToast: true,
       additionalInfo: { operationId },
     });
-  } finally {
-    setTimeout(() => {
-      onStateChange?.(false);
-    }, STATE_CHANGE_DELAY_MS);
   }
 }
