@@ -19,15 +19,19 @@ const MAX_FILE_SIZE_MIN_MB: u64 = 4;
 const MAX_FILE_SIZE_MAX_MB: u64 = 50;
 const DEFAULT_MAX_FILE_SIZE_BYTES: u64 = DEFAULT_MAX_FILE_SIZE_MB * 1024 * 1024;
 
-pub(super) fn max_file_size_mb_to_bytes(mb: u64) -> u64 {
-    mb.clamp(MAX_FILE_SIZE_MIN_MB, MAX_FILE_SIZE_MAX_MB) * 1024 * 1024
+fn clamp_max_file_size_mb(mb: i64) -> u64 {
+    mb.clamp(MAX_FILE_SIZE_MIN_MB as i64, MAX_FILE_SIZE_MAX_MB as i64) as u64
+}
+
+fn max_file_size_mb_to_bytes(mb: i64) -> u64 {
+    clamp_max_file_size_mb(mb) * 1024 * 1024
 }
 
 pub(super) fn normalize_max_file_size(settings: &mut serde_json::Value) {
     let mb = settings
         .get(MAX_FILE_SIZE_KEY)
-        .and_then(|v| v.as_u64())
-        .map(|v| v.clamp(MAX_FILE_SIZE_MIN_MB, MAX_FILE_SIZE_MAX_MB))
+        .and_then(|v| v.as_i64())
+        .map(clamp_max_file_size_mb)
         .unwrap_or(DEFAULT_MAX_FILE_SIZE_MB);
     settings[MAX_FILE_SIZE_KEY] = serde_json::json!(mb);
 }
@@ -84,7 +88,7 @@ async fn load_max_file_size_from_disk(app_handle: &tauri::AppHandle) -> u64 {
             let mb = toml_val
                 .get(MAX_FILE_SIZE_KEY)
                 .and_then(|v| v.as_integer())
-                .unwrap_or(DEFAULT_MAX_FILE_SIZE_MB as i64) as u64;
+                .unwrap_or(DEFAULT_MAX_FILE_SIZE_MB as i64);
             max_file_size_mb_to_bytes(mb)
         },
         Err(_) => DEFAULT_MAX_FILE_SIZE_BYTES,
@@ -155,11 +159,30 @@ pub async fn preserved_settings_from_path(path: &Path) -> Result<toml::Value, St
     Ok(toml::Value::Table(preserved))
 }
 
+/// Carries backend-managed keys into an incoming frontend snapshot when the
+/// snapshot does not already provide them.
+pub(super) fn merge_preserved_settings(
+    settings: &mut serde_json::Value,
+    preserved: &toml::Value,
+) -> Result<(), String> {
+    let Some(table) = preserved.as_table() else {
+        return Ok(());
+    };
+    for (key, value) in table {
+        if settings.get(key).is_none() {
+            let value =
+                serde_json::to_value(value).map_err(|e| handle_error(None, "convert preserved settings to JSON", e))?;
+            settings[key] = value;
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::{
-        DEFAULT_MAX_FILE_SIZE_MB, MAX_FILE_SIZE_MAX_MB, MAX_FILE_SIZE_MIN_MB, normalize_max_file_size,
-        preserved_settings_from_path, quarantine_invalid,
+        DEFAULT_MAX_FILE_SIZE_MB, MAX_FILE_SIZE_MAX_MB, MAX_FILE_SIZE_MIN_MB, merge_preserved_settings,
+        normalize_max_file_size, preserved_settings_from_path, quarantine_invalid,
     };
     use crate::utils::test_util::make_temp_dir;
     use std::fs;
@@ -177,6 +200,25 @@ mod tests {
         let mut missing = serde_json::json!({});
         normalize_max_file_size(&mut missing);
         assert_eq!(missing["maxFileSizeMB"], DEFAULT_MAX_FILE_SIZE_MB);
+
+        let mut negative = serde_json::json!({ "maxFileSizeMB": -5 });
+        normalize_max_file_size(&mut negative);
+        assert_eq!(negative["maxFileSizeMB"], MAX_FILE_SIZE_MIN_MB);
+    }
+
+    #[test]
+    fn merge_preserved_settings_fills_only_missing_keys() {
+        let preserved: toml::Value = toml::from_str("workspaceRoot = \"/work\"\n").unwrap();
+        let mut settings = serde_json::json!({ "activeTheme": "nord" });
+
+        merge_preserved_settings(&mut settings, &preserved).unwrap();
+
+        assert_eq!(settings["workspaceRoot"], "/work");
+        assert_eq!(settings["activeTheme"], "nord");
+
+        let mut explicit = serde_json::json!({ "workspaceRoot": "/other" });
+        merge_preserved_settings(&mut explicit, &preserved).unwrap();
+        assert_eq!(explicit["workspaceRoot"], "/other");
     }
 
     #[tokio::test]
