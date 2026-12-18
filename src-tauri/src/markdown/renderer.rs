@@ -39,8 +39,9 @@ pub fn render_markdown(content: &str, options: MarkdownOptions) -> Result<Render
     let arena = Arena::new();
     let root = parse_document(&arena, &body, &comrak_options);
 
-    linkify_wikilinks_ast(&arena, root);
-    linkify_file_paths_ast(&arena, root);
+    let emit_html = !options.safe_html;
+    linkify_wikilinks_ast(&arena, root, emit_html);
+    linkify_file_paths_ast(&arena, root, emit_html);
 
     let headings = extract_headings_from_ast(root);
 

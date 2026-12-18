@@ -1,5 +1,5 @@
 use comrak::Arena;
-use comrak::nodes::{AstNode, NodeValue};
+use comrak::nodes::{AstNode, NodeLink, NodeValue};
 use regex::Regex;
 use std::borrow::Cow;
 use std::sync::LazyLock;
@@ -92,20 +92,41 @@ fn html_escape_into(out: &mut String, s: &str) {
     }
 }
 
-/// A single link replacement: `(start, end, link_html)`.
-/// `start`..`end` is the span of `text` consumed by the link (the "before"
-/// slice runs up to `start`, the tail from `end`).
-type Splice = (usize, usize, String);
+/// A single link replacement: span of `text` consumed by the link plus the
+/// encoded target and visible label.
+struct LinkMatch {
+    start: usize,
+    end: usize,
+    href: String,
+    display: String,
+    class: &'static str,
+}
+
+/// Renders an anchor as raw HTML, as used by the preview (which sanitises the
+/// result in the frontend).
+fn raw_html_link(href: &str, display: &str, class: &str) -> String {
+    let mut link = String::from("<a href=\"");
+    link.push_str(href);
+    link.push_str("\" class=\"");
+    link.push_str(class);
+    link.push_str("\" style=\"color: var(--accent-filepath); text-decoration: underline; cursor: pointer;\">");
+    html_escape_into(&mut link, display);
+    link.push_str("</a>");
+    link
+}
 
 /// Walks the AST and rewrites matches of `regex` inside plain text nodes into
-/// HtmlInline anchor nodes, operating purely on text nodes so existing HTML
-/// attributes are never touched. For each match, `build_link` returns a splice
-/// (or `None` to skip the match without consuming it).
+/// link nodes, operating purely on text nodes so existing HTML attributes are
+/// never touched. Raw HTML anchors are emitted when `emit_html` is true; in
+/// safe-HTML mode real comrak `Link` nodes are built instead, because raw HTML
+/// is dropped by the renderer. For each match, `build_link` returns the splice
+/// or `None` to skip the match, leaving its text in place.
 fn linkify_text_nodes<'a>(
     arena: &'a Arena<'a>,
     root: &'a AstNode<'a>,
     regex: &'static Regex,
-    build_link: impl Fn(&regex::Captures<'_>) -> Option<Splice>,
+    emit_html: bool,
+    build_link: impl Fn(&regex::Captures<'_>) -> Option<LinkMatch>,
 ) {
     let text_nodes: Vec<&AstNode<'_>> = root
         .descendants()
@@ -126,36 +147,42 @@ fn linkify_text_nodes<'a>(
 
         let mut last_end = 0;
         let mut new_nodes: Vec<&AstNode<'_>> = Vec::new();
+        let mut spliced = false;
 
         for cap in captures {
-            let (content_start, full_end, link_html) = match build_link(&cap) {
-                Some(splice) => splice,
-                None => {
-                    last_end = cap.get(0).expect("group 0").end();
-                    continue;
-                },
+            let Some(link) = build_link(&cap) else {
+                continue;
             };
 
-            let before = &text[last_end..content_start];
+            let before = &text[last_end..link.start];
             if !before.is_empty() {
                 let n = arena.alloc(AstNode::from(NodeValue::Text(Cow::Owned(before.to_string()))));
                 new_nodes.push(n);
             }
 
-            let n = arena.alloc(AstNode::from(NodeValue::HtmlInline(link_html)));
-            new_nodes.push(n);
+            if emit_html {
+                let anchor = raw_html_link(&link.href, &link.display, link.class);
+                new_nodes.push(arena.alloc(AstNode::from(NodeValue::HtmlInline(anchor))));
+            } else {
+                let mut node_link = NodeLink::default();
+                node_link.url = link.href;
+                node_link.title = String::new();
+                let link_node = arena.alloc(AstNode::from(NodeValue::Link(Box::new(node_link))));
+                link_node.append(arena.alloc(AstNode::from(NodeValue::Text(Cow::Owned(link.display)))));
+                new_nodes.push(link_node);
+            }
 
-            last_end = full_end;
+            last_end = link.end;
+            spliced = true;
         }
 
+        if !spliced {
+            continue;
+        }
         if last_end < text.len() {
             let tail = &text[last_end..];
             let n = arena.alloc(AstNode::from(NodeValue::Text(Cow::Owned(tail.to_string()))));
             new_nodes.push(n);
-        }
-
-        if new_nodes.is_empty() {
-            continue;
         }
 
         for new_node in new_nodes {
@@ -168,7 +195,7 @@ fn linkify_text_nodes<'a>(
 /// Builds a wikilink splice for a `[[target]]` / `[[label|target]]` match, or
 /// `None` when the target is blank or the link is an embed (`![[target]]`).
 /// The whole `[[...]]` span is consumed.
-fn build_wikilink_link(cap: &regex::Captures<'_>) -> Option<Splice> {
+fn build_wikilink_link(cap: &regex::Captures<'_>) -> Option<LinkMatch> {
     let full = cap.get(0)?;
     if !cap.get(1)?.as_str().is_empty() {
         return None;
@@ -185,22 +212,22 @@ fn build_wikilink_link(cap: &regex::Captures<'_>) -> Option<Splice> {
         .filter(|s| !s.is_empty())
         .unwrap_or(target);
 
-    let mut link = String::from(r#"<a href=""#);
-    percent_encode_into(&mut link, target);
-    link.push_str(
-        r#"" class="wikilink" style="color: var(--accent-filepath); text-decoration: underline; cursor: pointer;">"#,
-    );
-    html_escape_into(&mut link, display);
-    link.push_str("</a>");
-
-    Some((full.start(), full.end(), link))
+    let mut href = String::new();
+    percent_encode_into(&mut href, target);
+    Some(LinkMatch {
+        start: full.start(),
+        end: full.end(),
+        href,
+        display: display.to_string(),
+        class: "wikilink",
+    })
 }
 
 /// Walks the AST and replaces `[[target]]` / `[[label|target]]` wikilinks with
-/// HtmlInline anchor nodes. Runs before file-path linkification so a wikilink
-/// target is rendered as a single link instead of being split apart.
-pub(super) fn linkify_wikilinks_ast<'a>(arena: &'a Arena<'a>, root: &'a AstNode<'a>) {
-    linkify_text_nodes(arena, root, &WIKILINK_REGEX, build_wikilink_link);
+/// link nodes. Runs before file-path linkification so a wikilink target is
+/// rendered as a single link instead of being split apart.
+pub(super) fn linkify_wikilinks_ast<'a>(arena: &'a Arena<'a>, root: &'a AstNode<'a>, emit_html: bool) {
+    linkify_text_nodes(arena, root, &WIKILINK_REGEX, emit_html, build_wikilink_link);
 }
 
 /// Characters trimmed from the end of a matched file path when they are
@@ -210,24 +237,26 @@ static TRAILING_PATH_PUNCT: &[char] = &['.', ',', ';', ':', '!', '?'];
 /// Builds a file-path splice for a path match, keeping the leading whitespace
 /// captured by the regex in the "before" text. Trailing sentence punctuation
 /// is left as plain text so it is not swallowed into the link's label/href.
-fn build_file_path_link(cap: &regex::Captures<'_>) -> Option<Splice> {
+fn build_file_path_link(cap: &regex::Captures<'_>) -> Option<LinkMatch> {
     let path_match = cap.get(1)?;
     let path = path_match.as_str();
     let trimmed = path.trim_end_matches(|c: char| TRAILING_PATH_PUNCT.contains(&c));
     let link_end = path_match.start() + trimmed.len();
 
-    let mut link = String::from(r#"<a href=""#);
-    percent_encode_into(&mut link, trimmed);
-    link.push_str(r#"" class="file-path-link" style="color: var(--accent-filepath); text-decoration: underline; cursor: pointer;">"#);
-    html_escape_into(&mut link, trimmed);
-    link.push_str("</a>");
-
-    Some((path_match.start(), link_end, link))
+    let mut href = String::new();
+    percent_encode_into(&mut href, trimmed);
+    Some(LinkMatch {
+        start: path_match.start(),
+        end: link_end,
+        href,
+        display: trimmed.to_string(),
+        class: "file-path-link",
+    })
 }
 
-/// Walks the AST and replaces file-path text segments with HtmlInline link nodes.
-pub(super) fn linkify_file_paths_ast<'a>(arena: &'a Arena<'a>, root: &'a AstNode<'a>) {
-    linkify_text_nodes(arena, root, &PATH_REGEX, build_file_path_link);
+/// Walks the AST and replaces file-path text segments with link nodes.
+pub(super) fn linkify_file_paths_ast<'a>(arena: &'a Arena<'a>, root: &'a AstNode<'a>, emit_html: bool) {
+    linkify_text_nodes(arena, root, &PATH_REGEX, emit_html, build_file_path_link);
 }
 
 #[cfg(test)]
@@ -259,6 +288,22 @@ mod tests {
         assert!(!html.contains("class=\"wikilink\""), "embeds must not linkify: {html}");
         assert!(html.contains("![[image.png]]"), "{html}");
         assert!(html.contains("![[note|label]]"), "{html}");
+    }
+
+    #[test]
+    fn preserves_surrounding_text_around_embeds() {
+        let html = render_gfm("See ![[image.png]] here.\n");
+        assert!(!html.contains("class=\"wikilink\""), "{html}");
+        assert!(html.contains("See ![[image.png]] here."), "embed text was lost: {html}");
+    }
+
+    #[test]
+    fn preserves_text_between_links_and_embeds() {
+        let html = render_gfm("[[notes/foo]] then ![[image.png]] after.\n");
+        assert!(html.contains(">notes/foo</a>"), "{html}");
+        assert!(html.contains(" then "), "text between links was lost: {html}");
+        assert!(html.contains("![[image.png]]"), "{html}");
+        assert!(html.contains(" after."), "trailing text was lost: {html}");
     }
 
     #[test]
@@ -337,6 +382,10 @@ mod tests {
     fn does_not_linkify_blank_wikilink_targets() {
         let html = render_gfm("Text [[ ]] stays as-is.\n");
         assert!(!html.contains("class=\"wikilink\""));
+        assert!(
+            html.contains("Text [[ ]] stays as-is."),
+            "blank wikilink text was lost: {html}"
+        );
     }
 
     #[test]

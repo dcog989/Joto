@@ -244,6 +244,33 @@ mod tests {
     }
 
     #[test]
+    fn keeps_linkified_wikilink_and_path_labels() {
+        let bytes = markdown_to_epub(
+            "See [[notes/foo]] and /home/user/file.md.",
+            "Title",
+            MarkdownFlavor::Gfm,
+        )
+        .expect("epub should build");
+        let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).expect("valid zip");
+
+        let mut content = String::new();
+        archive
+            .by_name("OEBPS/content.xhtml")
+            .expect("content entry")
+            .read_to_string(&mut content)
+            .expect("read content");
+        assert!(
+            content.contains(r#"<a href="notes/foo">notes/foo</a>"#),
+            "wikilink label missing: {content}"
+        );
+        assert!(
+            content.contains(r#"<a href="/home/user/file.md">/home/user/file.md</a>"#),
+            "file path label missing: {content}"
+        );
+        assert!(!content.contains("raw HTML omitted"), "raw HTML leaked: {content}");
+    }
+
+    #[test]
     fn builds_a_toc_from_headings() {
         let bytes =
             markdown_to_epub("# One\n\nText\n\n## Two\n", "Book", MarkdownFlavor::Gfm).expect("epub should build");
