@@ -16,6 +16,47 @@ function matchDelimiter(text: string): string | null {
   return null;
 }
 
+/** Finds the line count of a valid `{...}` JSON frontmatter block, matching
+ * the backend's brace-depth and string-aware scanner. */
+function scanBraceJson(text: string): number | null {
+  const firstNewline = text.indexOf("\n");
+  const firstLine = firstNewline === -1 ? text : text.slice(0, firstNewline);
+  if (firstLine.trimEnd() !== "{") return null;
+
+  let braceDepth = 1;
+  let inString = false;
+  let escaped = false;
+  let lineCount = 1;
+  let pos = firstNewline === -1 ? text.length : firstNewline + 1;
+  while (pos < text.length) {
+    const newline = text.indexOf("\n", pos);
+    const segmentEnd = newline === -1 ? text.length : newline + 1;
+    const segment = text.slice(pos, segmentEnd);
+    const line = segment.endsWith("\n") ? segment.slice(0, -1) : segment;
+    lineCount++;
+    for (const c of line) {
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (c === "\\") escaped = true;
+        else if (c === '"') inString = false;
+      } else if (c === '"') inString = true;
+      else if (c === "{") braceDepth++;
+      else if (c === "}") braceDepth--;
+    }
+    if (braceDepth === 0) {
+      try {
+        JSON.parse(text.slice(0, segmentEnd));
+      } catch {
+        return null;
+      }
+      return lineCount;
+    }
+    if (newline === -1) return null;
+    pos = segmentEnd;
+  }
+  return null;
+}
+
 /**
  * Parses a leading frontmatter block (`---`, `+++`, `;;;`, or `{...}`) as a
  * single `Frontmatter` node so its body is not rendered as document content.
@@ -30,6 +71,19 @@ export const frontmatterExtension: MarkdownExtension = {
         if (cx.lineStart !== 0) return false;
         const open = matchDelimiter(line.text);
         if (!open) return false;
+
+        if (open === "{") {
+          const lineCount = scanBraceJson(cx.input.read(0, cx.input.length));
+          if (lineCount === null) return false;
+          const from = cx.lineStart;
+          for (let index = 1; index < lineCount; index++) {
+            if (!cx.nextLine()) break;
+          }
+          cx.nextLine();
+          cx.addElement(cx.elt("Frontmatter", from, cx.prevLineEnd()));
+          return true;
+        }
+
         const closing = CLOSING_DELIMITER[open];
         const from = cx.lineStart;
         let to = -1;

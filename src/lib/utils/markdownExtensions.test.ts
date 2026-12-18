@@ -49,6 +49,24 @@ describe("frontmatterExtension", () => {
     const names = parseDoc("---\ntitle: Test\n# Body\n");
     expect(names).toContain("Frontmatter");
   });
+
+  it("closes brace JSON frontmatter by brace depth, not the first closing brace line", () => {
+    const names = parseDoc('{\n"author": {\n"name": "x"\n}\n}\n# Body\n');
+    expect(names).toContain("Frontmatter");
+    expect(names.filter((n) => n === "Paragraph").length).toBe(0);
+  });
+
+  it("ignores closing braces inside JSON strings", () => {
+    const names = parseDoc('{\n"s": "a }\\nb"\n}\n# Body\n');
+    expect(names).toContain("Frontmatter");
+    expect(names.filter((n) => n === "Paragraph").length).toBe(0);
+  });
+
+  it("does not treat a non-JSON brace block as frontmatter", () => {
+    const names = parseDoc("{\nint main() {\n  return 0;\n}\n}\n\n# Body\n");
+    expect(names).not.toContain("Frontmatter");
+    expect(names).toContain("Paragraph");
+  });
 });
 
 describe("matchCalloutLine", () => {
