@@ -35,6 +35,9 @@ export type TabTransientState = {
   isPersisted: boolean;
   fileCheckPerformed: boolean;
   forceFullFeatures: boolean;
+  /** Monotonic count of content replacements; lets an in-flight session save
+   *  tell a change that landed during the write from a flag that was already set. */
+  contentRevision: number;
 };
 
 export type ClosedTab = {

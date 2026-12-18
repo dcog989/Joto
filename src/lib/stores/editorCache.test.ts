@@ -51,6 +51,7 @@ describe("editorCache", () => {
       isPersisted: false,
       fileCheckPerformed: false,
       forceFullFeatures: false,
+      contentRevision: 0,
     });
   });
 

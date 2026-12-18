@@ -15,7 +15,6 @@ import { settingsState } from "$lib/stores/settingsState.svelte";
 import type { RustTabState } from "$lib/types/api";
 import { callBackend } from "$lib/utils/backend";
 import { CONFIG } from "$lib/utils/config";
-import { updateSavedHash } from "$lib/utils/contentHash";
 import { formatTimestampForDisplay } from "$lib/utils/date";
 import { AppError } from "$lib/utils/errorHandling";
 import { LineChangeTracker } from "$lib/utils/lineChangeTracker.svelte";
@@ -104,6 +103,7 @@ async function runPersistSession(): Promise<void> {
       return {
         id: t.id,
         wasChanged: ts?.contentChanged ?? false,
+        contentRevision: ts?.contentRevision ?? 0,
         saved: toRustTabState(t, ts, index, needsContent, mruPositionMap.get(t.id) ?? null),
       };
     });
@@ -139,10 +139,12 @@ async function runPersistSession(): Promise<void> {
         editedDuringSave = current.content !== s.saved.content;
       } else {
         // Content wasn't sent (clean or unloaded tab), so the DB kept its
-        // previous value; only a clean->dirty transition during the save needs
-        // another round.
+        // previous value; a content replacement during the save (even when
+        // contentChanged was already true before the snapshot) means another
+        // round is needed.
         const ts = getTransientState(s.id);
-        editedDuringSave = (ts?.contentChanged ?? false) && !s.wasChanged;
+        editedDuringSave =
+          (ts?.contentRevision ?? 0) !== s.contentRevision || ((ts?.contentChanged ?? false) && !s.wasChanged);
       }
 
       if (editedDuringSave) {
@@ -223,8 +225,6 @@ function convertRustTabToEditorTab(t: RustTabState, contentLoaded: boolean = tru
       t.preferred_extension === "md" || t.preferred_extension === "txt" ? t.preferred_extension : undefined,
     contentLoaded,
   };
-
-  if (t.path) updateSavedHash(editorTab);
 
   // An unsaved restored tab has no on-disk baseline, so it is modified
   // whenever it holds content. The persisted is_dirty flag can be stale

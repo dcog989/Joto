@@ -42,7 +42,10 @@ export function updateContent(id: string, content: string, lineCount: number) {
   scheduleWordCountUpdate(id, content);
 
   const ts = getTransientState(id);
-  if (ts) ts.contentChanged = true;
+  if (ts) {
+    ts.contentChanged = true;
+    ts.contentRevision = (ts.contentRevision ?? 0) + 1;
+  }
 
   // Mutate in place (Object.assign) rather than replacing the tab object: a
   // full `tabs[index] = {...}` would otherwise invalidate the editor's sync
@@ -91,16 +94,20 @@ export function updateCursor(id: string, anchor: number, head: number) {
 }
 
 export function updateMetadata(id: string, created?: string, modified?: string) {
-  updateTab(id, (tab) => {
-    if (tab.created !== created || tab.modified !== modified) {
-      const tsToFormat = modified || tab.modified || created || tab.created || "";
-      return {
-        created: created || tab.created,
-        modified: modified || tab.modified,
-        formattedTimestamp: formatTimestampForDisplay(tsToFormat),
-      };
-    }
-  });
+  updateTab(
+    id,
+    (tab) => {
+      if (tab.created !== created || tab.modified !== modified) {
+        const tsToFormat = modified || tab.modified || created || tab.created || "";
+        return {
+          created: created || tab.created,
+          modified: modified || tab.modified,
+          formattedTimestamp: formatTimestampForDisplay(tsToFormat),
+        };
+      }
+    },
+    false,
+  );
 }
 
 export function markAsSaved(id: string, savedContent: string) {
@@ -147,7 +154,7 @@ export function updateTabFields(id: string, updates: Partial<EditorTab>) {
 export function setFileCheckStatus(id: string, performed: boolean, failed: boolean) {
   const ts = getTransientState(id);
   if (ts) ts.fileCheckPerformed = performed;
-  updateTab(id, () => ({ fileCheckFailed: failed }));
+  updateTab(id, () => ({ fileCheckFailed: failed }), false);
 }
 
 export function reloadTabContent(
@@ -166,6 +173,7 @@ export function reloadTabContent(
   if (ts) {
     ts.fileCheckPerformed = false;
     ts.contentChanged = true;
+    ts.contentRevision = (ts.contentRevision ?? 0) + 1;
   }
 
   // The whole document was replaced from disk; drop any tracked user edits so
@@ -191,7 +199,10 @@ export function reloadTabContent(
 
 export function updateContentOnly(id: string, content: string, forceSync: boolean = false) {
   const ts = getTransientState(id);
-  if (ts) ts.contentChanged = true;
+  if (ts) {
+    ts.contentChanged = true;
+    ts.contentRevision = (ts.contentRevision ?? 0) + 1;
+  }
   // A forced sync replaces the whole document (e.g. format-on-save). Recent
   // changes are kept: the view plugin remaps tracked lines through the change,
   // so markers persist as long as undo can still revert the edits.

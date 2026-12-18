@@ -6,8 +6,9 @@ vi.mock("$lib/utils/backend", () => ({
 
 import { getTransientState, initTransientState, updateTransientState } from "$lib/stores/editorCache";
 import type { EditorTab } from "$lib/stores/editorStore.svelte";
-import { closeTab, editorStore } from "$lib/stores/editorStore.svelte";
+import { closeTab, editorStore, updateContent } from "$lib/stores/editorStore.svelte";
 import { callBackend } from "$lib/utils/backend";
+import { CONFIG } from "$lib/utils/config";
 import { persistSession, persistSessionDebounced } from "./sessionSerialization";
 
 const mockedCallBackend = vi.mocked(callBackend);
@@ -231,5 +232,57 @@ describe("persistSession", () => {
       { activeTabs: Array<{ content: string | null }> },
     ];
     expect(payload.activeTabs[0].content).toBeNull();
+  });
+
+  it("writes content for a persisted tab closed before the next save", async () => {
+    editorStore.tabs = [makeTab({ id: "closed", title: "Closed", content: "keep me", contentLoaded: true })];
+    initTransientState("closed", { contentChanged: false, isPersisted: true });
+
+    closeTab("closed");
+    await persistSession();
+
+    const [command, payload] = mockedCallBackend.mock.calls[0] as unknown as [
+      string,
+      { closedTabs: Array<{ id: string; content: string | null }> },
+    ];
+    expect(command).toBe("save_session");
+    expect(payload.closedTabs).toContainEqual(expect.objectContaining({ id: "closed", content: "keep me" }));
+  });
+
+  it("keeps an edit that lands during a save when the tab's content was skipped", async () => {
+    let resolveSave: () => void = () => {};
+    mockedCallBackend.mockImplementationOnce(
+      () =>
+        new Promise<undefined>((resolve) => {
+          resolveSave = () => resolve(undefined);
+        }),
+    );
+    editorStore.tabs = [
+      makeTab({
+        id: "big",
+        content: "before",
+        contentLoaded: true,
+        path: "/big.md",
+        isDirty: false,
+        sizeBytes: CONFIG.PERFORMANCE.LARGE_FILE_SIMPLE_MODE_BYTES + 1,
+      }),
+    ];
+    initTransientState("big", { contentChanged: true, isPersisted: false });
+
+    const saving = persistSession();
+    updateContent("big", "after", 1);
+    resolveSave();
+    await saving;
+
+    expect(editorStore.sessionDirty).toBe(true);
+    expect(getTransientState("big")?.contentChanged).toBe(true);
+
+    await persistSession();
+    const calls = mockedCallBackend.mock.calls;
+    const [, payload] = calls[calls.length - 1] as unknown as [
+      string,
+      { activeTabs: Array<{ content: string | null }> },
+    ];
+    expect(payload.activeTabs[0].content).toBe("after");
   });
 });

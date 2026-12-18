@@ -3,7 +3,7 @@ import { normalizeLineEndings, reloadFileContent } from "$lib/services/fileMetad
 import { fileWatcher } from "$lib/services/fileWatcher";
 import { callBackend } from "$lib/utils/backend";
 import { CONFIG } from "$lib/utils/config";
-import { isTabDirty, updateSavedHash } from "$lib/utils/contentHash";
+import { hashContent, isTabDirty, updateSavedHash } from "$lib/utils/contentHash";
 import { formatTimestampForDisplay, getCurrentDate, getCurrentTime, getCurrentTimestamp } from "$lib/utils/date";
 import { readTextFile } from "$lib/utils/fileIO";
 import { extractSmartTitle, getBaseTitle } from "$lib/utils/smartTitle";
@@ -172,10 +172,15 @@ export function closeTab(id: string) {
   clearTabCaches(id);
 
   if (storedInHistory) {
-    // Keep the small transient state for the history entry: the session save
-    // reads it to know the closed content is already persisted. Without it,
-    // every save rewrites the full text of every closed tab.
-    initTransientState(id, transient ?? defaultTransientState());
+    // The closed entry moves from `tabs` to `closed_tabs`, so the previous
+    // `isPersisted` flag no longer applies: a NULL content on the new row
+    // would erase the text. Write it once more; the session save's closed-tab
+    // pass marks it persisted again afterwards.
+    initTransientState(id, {
+      ...(transient ?? defaultTransientState()),
+      contentChanged: true,
+      isPersisted: false,
+    });
   }
 
   editorStore.sessionDirty = true;
@@ -193,17 +198,40 @@ export async function reopenClosedTab(historyIndex: number): Promise<string | nu
     const stored = await callBackend("load_tab_content", { tabId: entry.tab.id }, "Session:Load", undefined, {
       ignore: true,
     });
-    if (stored && stored.content !== null) {
-      const content = normalizeLineEndings(stored.content);
-      const { lineCount, widestColumn } = computeLineStats(content);
+    const storedContent = stored && stored.content !== null ? normalizeLineEndings(stored.content) : null;
+    if (storedContent !== null) {
+      const { lineCount, widestColumn } = computeLineStats(storedContent);
       Object.assign(entry.tab, {
-        content,
+        content: storedContent,
         contentLoaded: true,
-        sizeBytes: byteLength(content),
-        wordCount: computeWordCount(content),
+        sizeBytes: byteLength(storedContent),
+        wordCount: computeWordCount(storedContent),
         lineCount,
         widestColumn,
       });
+    }
+    if (entry.tab.path) {
+      try {
+        const disk = await callBackend("read_text_file", { path: entry.tab.path }, "File:Read");
+        if (disk && typeof disk.content === "string") {
+          const diskContent = normalizeLineEndings(disk.content);
+          entry.tab.lastSavedHash = hashContent(diskContent);
+          if (storedContent === null) {
+            const { lineCount, widestColumn } = computeLineStats(diskContent);
+            Object.assign(entry.tab, {
+              content: diskContent,
+              contentLoaded: true,
+              isDirty: false,
+              sizeBytes: byteLength(diskContent),
+              wordCount: computeWordCount(diskContent),
+              lineCount,
+              widestColumn,
+            });
+          }
+        }
+      } catch {
+        // Missing/unreadable file is reported by the metadata check on activation.
+      }
     }
   }
 

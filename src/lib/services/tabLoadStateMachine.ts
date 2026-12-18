@@ -1,6 +1,6 @@
 import { appState } from "$lib/stores/appState.svelte";
 import { computeWordCount } from "$lib/stores/editorCache";
-import { editorStore, updateTransientState } from "$lib/stores/editorStore.svelte";
+import { editorStore, getTransientState } from "$lib/stores/editorStore.svelte";
 import { settingsState } from "$lib/stores/settingsState.svelte";
 import { callBackend } from "$lib/utils/backend";
 import { hashContent, isTabDirty } from "$lib/utils/contentHash";
@@ -74,40 +74,15 @@ async function loadTabContentInternal(tabId: string): Promise<boolean> {
     let diskHasBom: boolean | null = null;
     let diskContentVerified = false;
 
-    if (data && data.content !== null && data.content !== undefined && data.content !== "") {
-      normalizedContent = normalizeLineEndings(data.content);
+    const storedContent: string | null | undefined = data?.content;
+    const hasStoredContent = storedContent !== null && storedContent !== undefined;
+    if (storedContent !== null && storedContent !== undefined) {
+      normalizedContent = normalizeLineEndings(storedContent);
       logger.session.debug("ContentLoadedFromDb", {
         tabId,
         contentLength: normalizedContent.length,
         path: tab.path,
       });
-
-      if (!tab.path) {
-        lastSavedHash = "";
-      } else {
-        try {
-          const fileData = await callBackend("read_text_file", { path: tab.path }, "File:Read");
-          if (fileData?.content) {
-            diskEncoding = fileData.encoding;
-            diskHasBom = fileData.has_bom;
-            const diskContent = normalizeLineEndings(fileData.content);
-            lastSavedHash = hashContent(diskContent);
-            diskContentVerified = true;
-            // A clean tab's truth is the file on disk. If the stored session
-            // content no longer matches (e.g. the file changed externally
-            // while the app was closed, or its content was skipped from the
-            // session), disk wins — otherwise a save could overwrite newer
-            // on-disk changes with the stale snapshot.
-            if (!tab.isDirty && diskContent !== normalizedContent) {
-              normalizedContent = diskContent;
-            }
-          } else {
-            lastSavedHash = hashContent(normalizedContent);
-          }
-        } catch {
-          lastSavedHash = hashContent(normalizedContent);
-        }
-      }
     } else {
       logger.session.warn("NoContentInDatabase", {
         tabId,
@@ -115,8 +90,36 @@ async function loadTabContentInternal(tabId: string): Promise<boolean> {
         hasData: !!data,
         contentLength: data?.content?.length ?? 0,
       });
-      normalizedContent = "";
+    }
+
+    if (!tab.path) {
       lastSavedHash = "";
+    } else {
+      try {
+        const fileData = await callBackend("read_text_file", { path: tab.path }, "File:Read");
+        if (fileData && typeof fileData.content === "string") {
+          diskEncoding = fileData.encoding;
+          diskHasBom = fileData.has_bom;
+          const diskContent = normalizeLineEndings(fileData.content);
+          lastSavedHash = hashContent(diskContent);
+          diskContentVerified = true;
+          // A clean tab's truth is the file on disk. If the stored session
+          // content no longer matches (e.g. the file changed externally while
+          // the app was closed, its content was skipped from the session, or
+          // it is an empty file), disk wins — otherwise a save could overwrite
+          // newer on-disk changes with the stale snapshot. A dirty tab keeps
+          // its stored unsaved text while still taking the disk baseline.
+          if (!hasStoredContent || (!tab.isDirty && diskContent !== normalizedContent)) {
+            normalizedContent = diskContent;
+          }
+        } else {
+          // Disk unreadable or missing: keep the stored text, or fall back to
+          // an empty baseline so the tab is not spuriously dirty.
+          lastSavedHash = hasStoredContent ? hashContent(normalizedContent) : hashContent("");
+        }
+      } catch {
+        lastSavedHash = hasStoredContent ? hashContent(normalizedContent) : hashContent("");
+      }
     }
 
     const currentIndex = editorStore.tabs.findIndex((t) => t.id === tabId);
@@ -139,7 +142,11 @@ async function loadTabContentInternal(tabId: string): Promise<boolean> {
       if (alreadyHadContent) {
         // The kept content isn't in the DB yet; mark it changed so the next
         // persist writes it even if a concurrent save just reset the flag.
-        updateTransientState(tabId, { contentChanged: true });
+        const ts = getTransientState(tabId);
+        if (ts) {
+          ts.contentChanged = true;
+          ts.contentRevision = (ts.contentRevision ?? 0) + 1;
+        }
       }
 
       let title = currentTab.title;

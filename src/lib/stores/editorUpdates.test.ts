@@ -1,10 +1,17 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { CONFIG } from "$lib/utils/config";
 import { hashContent } from "$lib/utils/contentHash";
-import { clearTabCaches } from "./editorCache";
+import { clearTabCaches, initTransientState } from "./editorCache";
 import { editorStore } from "./editorStoreCore.svelte";
 import type { EditorTab } from "./editorTypes";
-import { markAsSaved, reloadTabContent, updateContent, updateContentOnly } from "./editorUpdates";
+import {
+  markAsSaved,
+  reloadTabContent,
+  setFileCheckStatus,
+  updateContent,
+  updateContentOnly,
+  updateMetadata,
+} from "./editorUpdates";
 
 function tab(overrides: Partial<EditorTab> = {}): EditorTab {
   return {
@@ -106,6 +113,31 @@ describe("updateContent", () => {
 
     updateContent("t1", "saved", 1);
     expect(editorStore.tabs[0].isDirty).toBe(false);
+  });
+});
+
+describe("updateMetadata", () => {
+  beforeEach(() => {
+    clearTabCaches("t1");
+    editorStore.tabs = [tab({ created: "old", modified: "old", path: "/note.md" })];
+    editorStore.sessionDirty = false;
+  });
+
+  it("refreshes metadata without dirtying the session", () => {
+    updateMetadata("t1", "new", "new");
+
+    expect(editorStore.tabs[0].created).toBe("new");
+    expect(editorStore.tabs[0].modified).toBe("new");
+    expect(editorStore.sessionDirty).toBe(false);
+  });
+
+  it("updates the missing-file flag without dirtying the session", () => {
+    initTransientState("t1", { fileCheckPerformed: false });
+
+    setFileCheckStatus("t1", true, true);
+
+    expect(editorStore.tabs[0].fileCheckFailed).toBe(true);
+    expect(editorStore.sessionDirty).toBe(false);
   });
 });
 

@@ -15,6 +15,7 @@ vi.mock("$lib/services/fileWatcher", () => ({
 
 import { fileWatcher } from "$lib/services/fileWatcher";
 import { callBackend } from "$lib/utils/backend";
+import { hashContent } from "$lib/utils/contentHash";
 import { readTextFile } from "$lib/utils/fileIO";
 import { appState } from "./appState.svelte";
 import { getTransientState, initTransientState } from "./editorCache";
@@ -206,14 +207,14 @@ describe("closeTab history", () => {
     expect(editorStore.closedTabsHistory).toHaveLength(1);
   });
 
-  it("keeps the transient state of a history entry so its content is not rewritten", () => {
+  it("marks a closed entry unpersisted so its text reaches the closed-tabs table", () => {
     editorStore.tabs = [{ ...tab("a", false), path: "/a.md", content: "text" }];
     initTransientState("a", { contentChanged: false, isPersisted: true });
 
     closeTab("a");
 
     expect(editorStore.closedTabsHistory).toHaveLength(1);
-    expect(getTransientState("a")).toMatchObject({ contentChanged: false, isPersisted: true });
+    expect(getTransientState("a")).toMatchObject({ contentChanged: true, isPersisted: false });
   });
 });
 
@@ -260,6 +261,50 @@ describe("reopenClosedTab", () => {
     await reopenClosedTab(0);
 
     expect(vi.mocked(fileWatcher.watch)).toHaveBeenCalledWith("closed", "/closed.md");
+  });
+
+  it("takes the disk text as the saved baseline for a restored dirty path tab", async () => {
+    editorStore.closedTabsHistory = [
+      {
+        tab: { ...tab("closed", false), path: "/closed.md", isDirty: true, contentLoaded: false },
+        index: 0,
+      },
+    ];
+    mockedCallBackend.mockImplementation(async (command: string) => {
+      if (command === "load_tab_content") return { content: "unsaved text" };
+      if (command === "read_text_file") return { content: "disk text" };
+      return null;
+    });
+
+    const id = await reopenClosedTab(0);
+
+    expect(id).toBe("closed");
+    const reopened = editorStore.tabs.find((t) => t.id === "closed");
+    expect(reopened?.content).toBe("unsaved text");
+    expect(reopened?.lastSavedHash).toBe(hashContent("disk text"));
+    expect(reopened?.isDirty).toBe(true);
+  });
+
+  it("reloads a restored entry from disk when its stored text is missing", async () => {
+    editorStore.closedTabsHistory = [
+      {
+        tab: { ...tab("closed", false), path: "/closed.md", isDirty: true, contentLoaded: false },
+        index: 0,
+      },
+    ];
+    mockedCallBackend.mockImplementation(async (command: string) => {
+      if (command === "load_tab_content") return { content: null };
+      if (command === "read_text_file") return { content: "disk text" };
+      return null;
+    });
+
+    await reopenClosedTab(0);
+
+    const reopened = editorStore.tabs.find((t) => t.id === "closed");
+    expect(reopened?.content).toBe("disk text");
+    expect(reopened?.contentLoaded).toBe(true);
+    expect(reopened?.isDirty).toBe(false);
+    expect(reopened?.lastSavedHash).toBe(hashContent("disk text"));
   });
 
   it("refreshes a reopened tab's counts instead of leaving them pending", async () => {

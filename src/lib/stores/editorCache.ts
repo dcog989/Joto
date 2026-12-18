@@ -27,6 +27,7 @@ export function defaultTransientState(): TabTransientState {
     isPersisted: false,
     fileCheckPerformed: false,
     forceFullFeatures: false,
+    contentRevision: 0,
   };
 }
 
