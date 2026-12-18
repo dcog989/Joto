@@ -1,45 +1,5 @@
-use crate::utils::{handle_error, handle_io_error, run_blocking, validate_path_input};
+use crate::utils::{handle_error, handle_io_error, validate_path_input};
 use tokio::fs;
-
-#[tauri::command]
-pub async fn copy_file(from_path: String, to_path: String) -> Result<(), String> {
-    validate_path_input(&from_path)?;
-    validate_path_input(&to_path)?;
-
-    run_blocking("copy file", move || copy_no_replace(&from_path, &to_path)).await
-}
-
-/// Copies into a target that must not exist yet. The target is created with
-/// `create_new`, so a file appearing after the caller's own existence check
-/// cannot be silently overwritten (unlike `fs::copy`, which truncates).
-fn copy_no_replace(from: &str, to: &str) -> Result<(), String> {
-    let mut source = std::fs::File::open(from).map_err(|e| handle_io_error(Some(from), "copy file", e))?;
-    let mut target = std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(to)
-        .map_err(|e| match e.kind() {
-            std::io::ErrorKind::AlreadyExists => {
-                handle_error(Some(to), "copy file", "a file with that name already exists")
-            },
-            _ => handle_io_error(Some(to), "copy file", e),
-        })?;
-
-    if let Err(e) = std::io::copy(&mut source, &mut target) {
-        drop(target);
-        let _ = std::fs::remove_file(to);
-        return Err(handle_io_error(Some(from), "copy file", e));
-    }
-
-    // Match `fs::copy`, which carries the source mode onto the new file.
-    if let Ok(metadata) = source.metadata()
-        && let Err(e) = target.set_permissions(metadata.permissions())
-    {
-        log::warn!("Failed to copy permissions to '{}': {}", to, e);
-    }
-
-    Ok(())
-}
 
 #[tauri::command]
 pub async fn create_file(path: String) -> Result<(), String> {
@@ -125,44 +85,6 @@ mod tests {
         create_file(file.to_string_lossy().into_owned()).await.unwrap();
         assert!(file.is_file());
         assert_eq!(fs::read(&file).unwrap(), b"");
-        fs::remove_dir_all(&dir).unwrap();
-    }
-
-    #[tokio::test]
-    async fn copies_to_a_free_target() {
-        let dir = make_temp_dir("copy-free");
-        let source = dir.join("source.png");
-        let target = dir.join("target.png");
-        fs::write(&source, "pixels").unwrap();
-
-        copy_file(
-            source.to_string_lossy().into_owned(),
-            target.to_string_lossy().into_owned(),
-        )
-        .await
-        .unwrap();
-
-        assert_eq!(fs::read_to_string(&target).unwrap(), "pixels");
-        fs::remove_dir_all(&dir).unwrap();
-    }
-
-    #[tokio::test]
-    async fn copy_file_refuses_to_overwrite_an_existing_target() {
-        let dir = make_temp_dir("copy-existing");
-        let source = dir.join("source.png");
-        let target = dir.join("target.png");
-        fs::write(&source, "new").unwrap();
-        fs::write(&target, "keep").unwrap();
-
-        let result = copy_file(
-            source.to_string_lossy().into_owned(),
-            target.to_string_lossy().into_owned(),
-        )
-        .await;
-
-        assert!(result.is_err(), "expected copy onto an existing target to be refused");
-        assert_eq!(fs::read_to_string(&target).unwrap(), "keep");
-        assert_eq!(fs::read_to_string(&source).unwrap(), "new");
         fs::remove_dir_all(&dir).unwrap();
     }
 
