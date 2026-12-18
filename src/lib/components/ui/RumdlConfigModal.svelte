@@ -30,13 +30,19 @@ let loadedPath = $state<string | null>(null);
 let content = $state("");
 let hasChanges = $state(false);
 let scope = $state<"project" | "user">("project");
+let loadedScope: "project" | "user" = "project";
+let loadedFilePath: string | null = null;
+let loadGeneration = 0;
 
 function activeTab() {
   return appContext.editor.tabs.find((t) => t.id === appContext.app.activeTabId);
 }
 
 $effect(() => {
-  if (!isOpen) return;
+  if (!isOpen) {
+    loadGeneration++;
+    return;
+  }
   untrack(() => {
     scope = activeTab()?.path ? "project" : "user";
     void loadConfig();
@@ -71,38 +77,45 @@ async function requestBack() {
 }
 
 async function loadConfig() {
+  const generation = ++loadGeneration;
+  const filePath = activeTab()?.path ?? null;
+  const requestScope = scope;
   busy = true;
   loaded = false;
   hasChanges = false;
+  targetPath = "";
+  exists = false;
+  loadedPath = null;
+  content = "";
   try {
-    const filePath = activeTab()?.path;
     const result = await callBackend(
       "read_rumdl_config",
-      { filePath: filePath ?? undefined, target: scope },
+      { filePath: filePath ?? undefined, target: requestScope },
       "Markdown:ReadRumdlConfig",
     );
-    if (result) {
-      targetPath = result.target_path;
-      exists = result.exists;
-      loadedPath = result.loaded_path;
-      content = result.content;
-    }
+    if (generation !== loadGeneration || !isOpen) return;
+    targetPath = result.target_path;
+    exists = result.exists;
+    loadedPath = result.loaded_path;
+    content = result.content;
+    loadedScope = requestScope;
+    loadedFilePath = filePath;
+    loaded = true;
   } catch (err) {
+    if (generation !== loadGeneration || !isOpen) return;
     AppError.handle("Markdown:ReadRumdlConfig", err, { showToast: true });
   } finally {
-    busy = false;
-    loaded = true;
+    if (generation === loadGeneration) busy = false;
   }
 }
 
 async function saveConfig() {
-  if (busy) return;
+  if (busy || !loaded) return;
   busy = true;
   try {
-    const filePath = activeTab()?.path;
     const written = await callBackend(
       "write_rumdl_config",
-      { filePath: filePath ?? undefined, target: scope, content },
+      { filePath: loadedFilePath ?? undefined, target: loadedScope, content },
       "Markdown:WriteRumdlConfig",
     );
     if (written === null) return;
@@ -163,11 +176,11 @@ async function saveConfig() {
       </span>
     </div>
 
-    {#if loadedPath && loadedPath !== targetPath}
+    {#if loaded && loadedPath && loadedPath !== targetPath}
       <p class="text-ui-sm text-fg-muted">
         {$t("rumdlConfig.currentlyLoaded", { path: loadedPath })}
       </p>
-    {:else if !exists}
+    {:else if loaded && !exists}
       <p class="text-ui-sm text-accent-secondary">
         {$t("rumdlConfig.willCreate")}
       </p>
