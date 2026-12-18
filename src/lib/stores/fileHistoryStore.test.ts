@@ -5,7 +5,7 @@ vi.mock("$lib/utils/backend", () => ({
 }));
 
 import { callBackend } from "$lib/utils/backend";
-import { fileHistoryStore, loadFileHistory } from "./fileHistoryStore.svelte";
+import { fileHistoryStore, loadFileHistory, retargetFileHistoryUnder } from "./fileHistoryStore.svelte";
 import { settingsState } from "./settingsState.svelte";
 
 const mockedCallBackend = vi.mocked(callBackend);
@@ -34,5 +34,23 @@ describe("loadFileHistory", () => {
     await loadFileHistory(true);
 
     expect(fileHistoryStore.files).toEqual(["/b.md"]);
+  });
+});
+
+describe("retargetFileHistoryUnder", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockedCallBackend.mockResolvedValue(undefined as never);
+    settingsState.fileHistoryLimit = 10;
+    fileHistoryStore.files = ["/docs", "/docs/a.md", "/docs-old/b.md", "/other.md"];
+  });
+
+  it("rewrites the folder and its children without touching a sibling prefix", async () => {
+    await retargetFileHistoryUnder("/docs", "/archive");
+
+    expect(new Set(fileHistoryStore.files)).toEqual(
+      new Set(["/archive", "/archive/a.md", "/docs-old/b.md", "/other.md"]),
+    );
+    expect(fileHistoryStore.files).toHaveLength(4);
   });
 });

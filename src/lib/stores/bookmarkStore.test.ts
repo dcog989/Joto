@@ -5,7 +5,13 @@ vi.mock("$lib/utils/backend", () => ({
 }));
 
 import { callBackend } from "$lib/utils/backend";
-import { type Bookmark, bookmarkStore, pruneBookmarksUnder, updateBookmark } from "./bookmarkStore.svelte";
+import {
+  type Bookmark,
+  bookmarkStore,
+  pruneBookmarksUnder,
+  retargetBookmarksUnder,
+  updateBookmark,
+} from "./bookmarkStore.svelte";
 
 const mockedCallBackend = vi.mocked(callBackend);
 
@@ -67,5 +73,28 @@ describe("pruneBookmarksUnder", () => {
     expect(bookmarkStore.bookmarks.map((b) => b.id)).toEqual(["b3", "b4"]);
     const deletedCalls = mockedCallBackend.mock.calls.filter(([command]) => command === "delete_bookmark");
     expect(deletedCalls.map((call) => call[1])).toEqual([{ id: "b1" }, { id: "b2" }]);
+  });
+});
+
+describe("retargetBookmarksUnder", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    bookmarkStore.bookmarks = [
+      makeBookmark({ id: "b1", path: "/docs", title: "docs" }),
+      makeBookmark({ id: "b2", path: "/docs/a.md", title: "A" }),
+      makeBookmark({ id: "b3", path: "/docs-old/b.md", title: "B" }),
+      makeBookmark({ id: "b4", path: "/other.md", title: "Other" }),
+    ];
+  });
+
+  it("rewrites the folder and its children without touching a sibling prefix", async () => {
+    await retargetBookmarksUnder("/docs", "/archive");
+
+    expect(bookmarkStore.bookmarks.map(({ id, path, title }) => ({ id, path, title }))).toEqual([
+      { id: "b1", path: "/archive", title: "archive" },
+      { id: "b2", path: "/archive/a.md", title: "A" },
+      { id: "b3", path: "/docs-old/b.md", title: "B" },
+      { id: "b4", path: "/other.md", title: "Other" },
+    ]);
   });
 });

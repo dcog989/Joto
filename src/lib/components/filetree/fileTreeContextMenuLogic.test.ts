@@ -44,10 +44,16 @@ vi.mock("$lib/stores/fileTreeStore.svelte", () => ({
 
 vi.mock("$lib/stores/bookmarkStore.svelte", () => ({
   pruneBookmarksUnder: vi.fn(),
+  retargetBookmarksUnder: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock("$lib/stores/fileHistoryStore.svelte", () => ({
   pruneFileHistoryUnder: vi.fn(),
+  retargetFileHistoryUnder: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock("$lib/stores/toastStore.svelte", () => ({
+  showToast: vi.fn(),
 }));
 
 vi.mock("$lib/stores/state.svelte", () => ({
@@ -61,14 +67,15 @@ vi.mock("@tauri-apps/plugin-opener", () => ({
   revealItemInDir: vi.fn(),
 }));
 
-import { pruneBookmarksUnder } from "$lib/stores/bookmarkStore.svelte";
-import { confirmDialog } from "$lib/stores/dialogStore.svelte";
-import { pruneFileHistoryUnder } from "$lib/stores/fileHistoryStore.svelte";
-import { forgetSubtree } from "$lib/stores/fileTreeStore.svelte";
+import { invalidateMetadataCache } from "$lib/services/fileMetadata";
+import { pruneBookmarksUnder, retargetBookmarksUnder } from "$lib/stores/bookmarkStore.svelte";
+import { confirmDialog, promptDialog } from "$lib/stores/dialogStore.svelte";
+import { pruneFileHistoryUnder, retargetFileHistoryUnder } from "$lib/stores/fileHistoryStore.svelte";
+import { forgetSubtree, refreshDirectoryIfInTree } from "$lib/stores/fileTreeStore.svelte";
 import { appContext } from "$lib/stores/state.svelte";
-import { trashFileOnDisk } from "$lib/utils/fileIO";
+import { createFileOnDisk, renameFileOnDisk, trashFileOnDisk } from "$lib/utils/fileIO";
 import { requestCloseTab } from "$lib/utils/fileSystem";
-import { FileTreeContextMenuLogic } from "./fileTreeContextMenuLogic.svelte";
+import { FileTreeContextMenuLogic, moveEntry } from "./fileTreeContextMenuLogic.svelte";
 
 const fileEntry: FileEntry = {
   name: "a.md",
@@ -78,7 +85,7 @@ const fileEntry: FileEntry = {
   modified: null,
 };
 
-function tab(): EditorTab {
+function tab(overrides: Partial<EditorTab> = {}): EditorTab {
   return {
     id: "t1",
     title: "a.md",
@@ -94,11 +101,12 @@ function tab(): EditorTab {
     lineEnding: "LF",
     encoding: "UTF-8",
     hasBom: false,
+    ...overrides,
   };
 }
 
-function makeLogic(onClose = vi.fn()) {
-  return new FileTreeContextMenuLogic("/root", fileEntry, onClose);
+function makeLogic(onClose = vi.fn(), entry: FileEntry = fileEntry) {
+  return new FileTreeContextMenuLogic("/root", entry, onClose);
 }
 
 describe("FileTreeContextMenuLogic.handleDelete", () => {
@@ -107,6 +115,7 @@ describe("FileTreeContextMenuLogic.handleDelete", () => {
     appContext.settings.confirmationSuppressed = false;
     appContext.editor.tabs = [tab()];
     vi.mocked(confirmDialog).mockResolvedValue("discard");
+    vi.mocked(requestCloseTab).mockReset();
     vi.mocked(trashFileOnDisk).mockResolvedValue(true);
   });
 
@@ -135,5 +144,77 @@ describe("FileTreeContextMenuLogic.handleDelete", () => {
     expect(forgetSubtree).toHaveBeenCalledWith("/root/a.md");
     expect(pruneBookmarksUnder).toHaveBeenCalledWith("/root/a.md");
     expect(pruneFileHistoryUnder).toHaveBeenCalledWith("/root/a.md");
+  });
+
+  it("keeps the remaining tabs open when one close prompt is cancelled", async () => {
+    const onClose = vi.fn();
+    const folderEntry: FileEntry = { ...fileEntry, name: "root", path: "/root", is_dir: true, size: 0 };
+    appContext.editor.tabs = [
+      tab({ id: "t1", path: "/root/a.md", isDirty: true }),
+      tab({ id: "t2", path: "/root/b.md", isDirty: false }),
+    ];
+    vi.mocked(requestCloseTab).mockImplementation(async (id) => {
+      if (id === "t2") {
+        appContext.editor.tabs = appContext.editor.tabs.filter((t) => t.id !== "t2");
+      }
+    });
+
+    await makeLogic(onClose, folderEntry).handleDelete();
+
+    expect(requestCloseTab).toHaveBeenCalledTimes(1);
+    expect(requestCloseTab).toHaveBeenCalledWith("t1", true);
+    expect(appContext.editor.tabs.map((t) => t.id)).toEqual(["t1", "t2"]);
+    expect(trashFileOnDisk).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("FileTreeContextMenuLogic prompt handling", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    appContext.editor.tabs = [];
+  });
+
+  it("closes the menu when the new-file prompt is cancelled", async () => {
+    const onClose = vi.fn();
+    vi.mocked(promptDialog).mockResolvedValueOnce(null);
+
+    await makeLogic(onClose).handleNewFile();
+
+    expect(createFileOnDisk).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("closes the menu when the new-folder name is invalid", async () => {
+    const onClose = vi.fn();
+    vi.mocked(promptDialog).mockResolvedValueOnce("bad/name");
+
+    await makeLogic(onClose).handleNewFolder();
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("moveEntry", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(renameFileOnDisk).mockResolvedValue(true);
+    appContext.editor.tabs = [
+      tab({ id: "t1", path: "/root/docs/a.md" }),
+      tab({ id: "t2", path: "/root/docs-old/b.md" }),
+    ];
+  });
+
+  it("retargets tabs, bookmarks, history and metadata for the moved subtree only", async () => {
+    await moveEntry("/root/docs", "/root/archive/docs");
+
+    expect(renameFileOnDisk).toHaveBeenCalledWith("/root/docs", "/root/archive/docs");
+    expect(retargetBookmarksUnder).toHaveBeenCalledWith("/root/docs", "/root/archive/docs");
+    expect(retargetFileHistoryUnder).toHaveBeenCalledWith("/root/docs", "/root/archive/docs");
+    expect(invalidateMetadataCache).toHaveBeenCalledWith("/root/docs");
+    expect(invalidateMetadataCache).toHaveBeenCalledWith("/root/archive/docs");
+    expect(forgetSubtree).toHaveBeenCalledWith("/root/docs");
+    expect(refreshDirectoryIfInTree).toHaveBeenCalledWith("/root");
+    expect(refreshDirectoryIfInTree).toHaveBeenCalledWith("/root/archive");
   });
 });

@@ -61,3 +61,17 @@ export async function pruneFileHistoryUnder(path: string): Promise<void> {
   const doomed = fileHistoryStore.files.filter((f) => f === path || f.startsWith(prefix));
   await Promise.all(doomed.map((f) => removeFromFileHistory(f)));
 }
+
+/** Rewrite the history entries at or inside `oldPath` to the matching path under `newPath`. */
+export async function retargetFileHistoryUnder(oldPath: string, newPath: string): Promise<void> {
+  const prefix = `${oldPath}/`;
+  const affected = fileHistoryStore.files.filter((f) => f === oldPath || f.startsWith(prefix));
+  await Promise.all(
+    affected.map(async (old) => {
+      const next = old === oldPath ? newPath : `${newPath}/${old.slice(prefix.length)}`;
+      if (next === old) return;
+      await removeFromFileHistory(old);
+      await addToFileHistory(next);
+    }),
+  );
+}

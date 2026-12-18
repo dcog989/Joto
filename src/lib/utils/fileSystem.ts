@@ -11,7 +11,7 @@ import {
 import { fileWatcher } from "$lib/services/fileWatcher";
 import { loadSession, persistSession, persistSessionDebounced } from "$lib/services/sessionSerialization";
 import { waitForTabContentLoad } from "$lib/services/tabLoadStateMachine";
-import { getBookmarkByPath, updateBookmark } from "$lib/stores/bookmarkStore.svelte";
+import { retargetBookmarksUnder } from "$lib/stores/bookmarkStore.svelte";
 import { confirmDialog } from "$lib/stores/dialogStore.svelte";
 import { updateTransientState } from "$lib/stores/editorCache";
 import {
@@ -21,7 +21,7 @@ import {
   updateTabFields,
   updateTabTitle,
 } from "$lib/stores/editorStore.svelte";
-import { addToFileHistory, removeFromFileHistory } from "$lib/stores/fileHistoryStore.svelte";
+import { addToFileHistory, retargetFileHistoryUnder } from "$lib/stores/fileHistoryStore.svelte";
 import { suspendTreeFollow } from "$lib/stores/fileTreeStore.svelte";
 import { clearPaneTab, settlePanesAfterClose } from "$lib/stores/paneStore.svelte";
 import { appContext } from "$lib/stores/state.svelte";
@@ -220,16 +220,12 @@ export async function renameFile(tabId: string, newName: string): Promise<boolea
       customTitle: finalNewName,
     });
 
+    invalidateMetadataCache(oldPath);
     invalidateMetadataCache(newPath);
     await refreshMetadata(tabId, newPath);
 
-    addToFileHistory(newPath);
-    await removeFromFileHistory(oldPath);
-
-    const bookmark = getBookmarkByPath(oldPath);
-    if (bookmark) {
-      await updateBookmark(bookmark.id, finalNewName, bookmark.tags, newPath);
-    }
+    await retargetFileHistoryUnder(oldPath, newPath);
+    await retargetBookmarksUnder(oldPath, newPath);
 
     return true;
   } catch (err) {

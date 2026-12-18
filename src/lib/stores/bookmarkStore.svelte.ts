@@ -3,6 +3,7 @@ import { showToast } from "$lib/stores/toastStore.svelte";
 import { callBackend } from "$lib/utils/backend";
 import { getCurrentTimestamp } from "$lib/utils/date";
 import { AppError } from "$lib/utils/errorHandling";
+import { basename } from "$lib/utils/path";
 import { appState } from "./appState.svelte";
 import { editorStore } from "./editorStoreCore.svelte";
 
@@ -81,6 +82,19 @@ export async function pruneBookmarksUnder(path: string): Promise<void> {
   const prefix = `${path}/`;
   const doomed = bookmarkStore.bookmarks.filter((b) => b.path === path || b.path.startsWith(prefix));
   await Promise.all(doomed.map((b) => deleteBookmark(b.id)));
+}
+
+/** Rewrite the bookmarks at or inside `oldPath` to the matching path under `newPath`. */
+export async function retargetBookmarksUnder(oldPath: string, newPath: string): Promise<void> {
+  const prefix = `${oldPath}/`;
+  const affected = bookmarkStore.bookmarks.filter((b) => b.path === oldPath || b.path.startsWith(prefix));
+  await Promise.all(
+    affected.map((b) => {
+      const nextPath = b.path === oldPath ? newPath : `${newPath}/${b.path.slice(prefix.length)}`;
+      const title = b.path === oldPath ? basename(newPath) : b.title;
+      return updateBookmark(b.id, title, b.tags, nextPath);
+    }),
+  );
 }
 
 export async function updateBookmark(id: string, title: string, tags: string[], path?: string) {

@@ -2,10 +2,10 @@ import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { translate } from "$lib/i18n";
 import { invalidateMetadataCache } from "$lib/services/fileMetadata";
 import { fileWatcher } from "$lib/services/fileWatcher";
-import { pruneBookmarksUnder } from "$lib/stores/bookmarkStore.svelte";
+import { pruneBookmarksUnder, retargetBookmarksUnder } from "$lib/stores/bookmarkStore.svelte";
 import { confirmDialog, promptDialog } from "$lib/stores/dialogStore.svelte";
 import { updateTabFields } from "$lib/stores/editorStore.svelte";
-import { pruneFileHistoryUnder } from "$lib/stores/fileHistoryStore.svelte";
+import { pruneFileHistoryUnder, retargetFileHistoryUnder } from "$lib/stores/fileHistoryStore.svelte";
 import { forgetSubtree, refreshDirectoryIfInTree } from "$lib/stores/fileTreeStore.svelte";
 import { appContext } from "$lib/stores/state.svelte";
 import { showToast } from "$lib/stores/toastStore.svelte";
@@ -34,7 +34,13 @@ async function retargetTabs(oldPath: string, newPath: string): Promise<void> {
 // Move a file or folder to another directory (drag and drop in the tree).
 export async function moveEntry(oldPath: string, newPath: string): Promise<void> {
   if (!(await renameFileOnDisk(oldPath, newPath))) return;
-  await retargetTabs(oldPath, newPath);
+  await Promise.all([
+    retargetTabs(oldPath, newPath),
+    retargetBookmarksUnder(oldPath, newPath),
+    retargetFileHistoryUnder(oldPath, newPath),
+  ]);
+  invalidateMetadataCache(oldPath);
+  invalidateMetadataCache(newPath);
   forgetSubtree(oldPath);
   refreshDirectoryIfInTree(dirname(oldPath));
   refreshDirectoryIfInTree(dirname(newPath));
@@ -60,22 +66,22 @@ export class FileTreeContextMenuLogic {
   hasEntry = $derived(this.path !== "");
 
   handleNewFile = async (): Promise<void> => {
-    const raw = await promptDialog({
-      title: translate("fileTree.newFile"),
-      message: translate("fileTree.newFileMessage"),
-      value: "untitled.md",
-    });
-    if (!raw?.trim()) return;
-
-    const clean = raw.trim();
-    if (!isValidFileName(clean)) {
-      showToast("error", translate("fileOps.invalidName"));
-      return;
-    }
-    // Default to a markdown extension for extensionless names.
-    const finalName = clean.includes(".") ? clean : `${clean}.md`;
-    const newPath = `${this.directory}/${finalName}`;
     try {
+      const raw = await promptDialog({
+        title: translate("fileTree.newFile"),
+        message: translate("fileTree.newFileMessage"),
+        value: "untitled.md",
+      });
+      if (!raw?.trim()) return;
+
+      const clean = raw.trim();
+      if (!isValidFileName(clean)) {
+        showToast("error", translate("fileOps.invalidName"));
+        return;
+      }
+      // Default to a markdown extension for extensionless names.
+      const finalName = clean.includes(".") ? clean : `${clean}.md`;
+      const newPath = `${this.directory}/${finalName}`;
       const created = await createFileOnDisk(newPath);
       if (created) {
         refreshDirectoryIfInTree(this.directory);
@@ -87,21 +93,21 @@ export class FileTreeContextMenuLogic {
   };
 
   handleNewFolder = async (): Promise<void> => {
-    const raw = await promptDialog({
-      title: translate("fileTree.newFolder"),
-      message: translate("fileTree.newFolderMessage"),
-      value: "New Folder",
-    });
-    if (!raw?.trim()) return;
-
-    const clean = raw.trim();
-    if (!isValidFileName(clean)) {
-      showToast("error", translate("fileOps.invalidName"));
-      return;
-    }
-
-    const newPath = `${this.directory}/${clean}`;
     try {
+      const raw = await promptDialog({
+        title: translate("fileTree.newFolder"),
+        message: translate("fileTree.newFolderMessage"),
+        value: "New Folder",
+      });
+      if (!raw?.trim()) return;
+
+      const clean = raw.trim();
+      if (!isValidFileName(clean)) {
+        showToast("error", translate("fileOps.invalidName"));
+        return;
+      }
+
+      const newPath = `${this.directory}/${clean}`;
       const created = await createDirOnDisk(newPath);
       if (created) {
         refreshDirectoryIfInTree(this.directory);
@@ -118,42 +124,52 @@ export class FileTreeContextMenuLogic {
   };
 
   handleRename = async (): Promise<void> => {
-    const raw = await promptDialog({
-      title: translate("fileTree.rename"),
-      message: translate("fileTree.renameMessage"),
-      value: this.name,
-    });
-    if (!raw?.trim()) return;
-
-    const clean = raw.trim();
-    if (!isValidFileName(clean)) {
-      showToast("error", translate("fileOps.invalidName"));
-      this.onClose();
-      return;
-    }
-
-    // `directory` is the folder itself for a folder row, so renaming must
-    // target its parent (the same place the refresh below has to look).
-    const parent = dirname(this.path);
-    const tab = appContext.editor.tabs.find((t) => t.path === this.path);
     try {
-      if (this.isDir) {
-        const newPath = `${parent}/${clean}`;
-        if (!(await renameFileOnDisk(this.path, newPath))) return;
-        await retargetTabs(this.path, newPath);
-        forgetSubtree(this.path);
-      } else if (tab) {
-        await renameFile(tab.id, clean);
-      } else {
-        const newPath = `${parent}/${resolveRenamedName(this.name, clean)}`;
-        if (!(await renameFileOnDisk(this.path, newPath))) return;
-      }
-      refreshDirectoryIfInTree(parent);
-    } catch (err) {
-      AppError.handle("File:Write", err, {
-        showToast: true,
-        userMessage: translate("fileOps.failedRename"),
+      const raw = await promptDialog({
+        title: translate("fileTree.rename"),
+        message: translate("fileTree.renameMessage"),
+        value: this.name,
       });
+      if (!raw?.trim()) return;
+
+      const clean = raw.trim();
+      if (!isValidFileName(clean)) {
+        showToast("error", translate("fileOps.invalidName"));
+        return;
+      }
+
+      // `directory` is the folder itself for a folder row, so renaming must
+      // target its parent (the same place the refresh below has to look).
+      const parent = dirname(this.path);
+      const tab = appContext.editor.tabs.find((t) => t.path === this.path);
+      try {
+        if (this.isDir) {
+          const newPath = `${parent}/${clean}`;
+          if (!(await renameFileOnDisk(this.path, newPath))) return;
+          await Promise.all([
+            retargetTabs(this.path, newPath),
+            retargetBookmarksUnder(this.path, newPath),
+            retargetFileHistoryUnder(this.path, newPath),
+          ]);
+          invalidateMetadataCache(this.path);
+          invalidateMetadataCache(newPath);
+          forgetSubtree(this.path);
+        } else if (tab) {
+          await renameFile(tab.id, clean);
+        } else {
+          const newPath = `${parent}/${resolveRenamedName(this.name, clean)}`;
+          if (!(await renameFileOnDisk(this.path, newPath))) return;
+          await Promise.all([retargetBookmarksUnder(this.path, newPath), retargetFileHistoryUnder(this.path, newPath)]);
+          invalidateMetadataCache(this.path);
+          invalidateMetadataCache(newPath);
+        }
+        refreshDirectoryIfInTree(parent);
+      } catch (err) {
+        AppError.handle("File:Write", err, {
+          showToast: true,
+          userMessage: translate("fileOps.failedRename"),
+        });
+      }
     } finally {
       this.onClose();
     }
@@ -200,11 +216,12 @@ export class FileTreeContextMenuLogic {
     try {
       // Close the tabs before trashing: the close prompt can be cancelled (or
       // its save can fail), and the file must not already be gone when it is.
-      // requestCloseTab also drops each tab's watcher.
+      // requestCloseTab also drops each tab's watcher. A cancelled close aborts
+      // the whole delete so the remaining tabs stay open.
       for (const t of affected) {
-        if (appContext.editor.tabs.some((tab) => tab.id === t.id)) {
-          await requestCloseTab(t.id, true);
-        }
+        if (!appContext.editor.tabs.some((tab) => tab.id === t.id)) continue;
+        await requestCloseTab(t.id, true);
+        if (appContext.editor.tabs.some((tab) => tab.id === t.id)) return;
       }
       const stillOpen = appContext.editor.tabs.some(
         (t) => t.path === targetPath || t.path?.startsWith(`${targetPath}/`),
