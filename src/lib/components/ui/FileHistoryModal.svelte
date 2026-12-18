@@ -2,6 +2,7 @@
 import Clock from "lucide-svelte/icons/clock";
 import History from "lucide-svelte/icons/history";
 import X from "lucide-svelte/icons/x";
+import { untrack } from "svelte";
 import { tooltip } from "$lib/actions/tooltip";
 import Modal from "$lib/components/ui/Modal.svelte";
 import ModalSearchHeader from "$lib/components/ui/ModalSearchHeader.svelte";
@@ -56,11 +57,12 @@ const nav = createListNavigation(
 );
 
 $effect(() => {
-  if (isOpen) {
-    loadFileHistory();
+  if (!isOpen) return;
+  untrack(() => {
     searchQuery = "";
     nav.reset();
-  }
+    void loadFileHistory();
+  });
 });
 
 $effect(() => {

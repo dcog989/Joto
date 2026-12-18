@@ -1,5 +1,6 @@
 import { callBackend } from "$lib/utils/backend";
 import { getCurrentTimestamp } from "$lib/utils/date";
+import { AppError } from "$lib/utils/errorHandling";
 import { settingsState } from "./settingsState.svelte";
 
 export const fileHistoryStore = $state({
@@ -7,17 +8,19 @@ export const fileHistoryStore = $state({
   isLoaded: false,
 });
 
-export async function loadFileHistory(force = false) {
-  if (fileHistoryStore.isLoaded && !force) return;
+export async function loadFileHistory(force = false): Promise<boolean> {
+  if (fileHistoryStore.isLoaded && !force) return true;
 
-  const files = await callBackend("get_file_history", {}, "Database:Init", undefined, {
-    ignore: true,
-  });
-
-  if (files) {
+  try {
+    const files = await callBackend("get_file_history", {}, "Database:Init");
     fileHistoryStore.files = files.slice(0, settingsState.fileHistoryLimit);
+    fileHistoryStore.isLoaded = true;
+    return true;
+  } catch (err) {
+    // Leave isLoaded false so opening the history again retries.
+    AppError.handle("Database:Init", err, { showToast: true });
+    return false;
   }
-  fileHistoryStore.isLoaded = true;
 }
 
 export async function addToFileHistory(path: string) {
@@ -34,20 +37,34 @@ export async function addToFileHistory(path: string) {
   });
 }
 
-export async function removeFromFileHistory(path: string) {
-  // Optimistic UI update
-  fileHistoryStore.files = fileHistoryStore.files.filter((f) => f !== path);
+export async function removeFromFileHistory(path: string): Promise<boolean> {
+  const index = fileHistoryStore.files.indexOf(path);
+  if (index === -1) return true;
 
-  await callBackend("remove_from_file_history", { path }, "Database:Init", undefined, {
-    ignore: true,
-  });
+  fileHistoryStore.files = fileHistoryStore.files.filter((f) => f !== path);
+  try {
+    await callBackend("remove_from_file_history", { path }, "Database:Init");
+    return true;
+  } catch (err) {
+    if (!fileHistoryStore.files.includes(path)) {
+      const restored = [...fileHistoryStore.files];
+      restored.splice(Math.min(index, restored.length), 0, path);
+      fileHistoryStore.files = restored;
+    }
+    AppError.handle("Database:Init", err, { showToast: true });
+    return false;
+  }
 }
 
 export async function clearFileHistory() {
+  const previous = fileHistoryStore.files;
   fileHistoryStore.files = [];
-  await callBackend("clear_file_history", {}, "Database:Init", undefined, {
-    ignore: true,
-  });
+  try {
+    await callBackend("clear_file_history", {}, "Database:Init");
+  } catch (err) {
+    fileHistoryStore.files = previous;
+    throw err;
+  }
 }
 
 export function pruneFileHistory(paths: string[]) {
@@ -70,7 +87,7 @@ export async function retargetFileHistoryUnder(oldPath: string, newPath: string)
     affected.map(async (old) => {
       const next = old === oldPath ? newPath : `${newPath}/${old.slice(prefix.length)}`;
       if (next === old) return;
-      await removeFromFileHistory(old);
+      if (!(await removeFromFileHistory(old))) return;
       await addToFileHistory(next);
     }),
   );
