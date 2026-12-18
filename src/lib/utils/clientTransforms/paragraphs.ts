@@ -1,17 +1,71 @@
-function tokenizeSentences(text: string): string[] {
+const ABBREVIATIONS = new Set([
+  "mr",
+  "mrs",
+  "ms",
+  "dr",
+  "prof",
+  "sr",
+  "jr",
+  "st",
+  "vs",
+  "etc",
+  "fig",
+  "no",
+  "vol",
+  "dept",
+  "est",
+  "inc",
+  "ltd",
+  "co",
+  "corp",
+  "approx",
+]);
+const DOUBLE_QUOTES = new Set(['"', "“", "”"]);
+const SINGLE_QUOTES = new Set(["'", "’"]);
+
+function isLetterOrDigit(char: string): boolean {
+  return /[\p{L}\p{N}]/u.test(char);
+}
+
+function endsWithAbbreviation(text: string): boolean {
+  const match = /[A-Za-z.]+$/.exec(text);
+  if (!match) return false;
+  const token = match[0];
+  if (token.includes(".")) {
+    // Dotted forms like "e.g" or "U.S"; an ellipsis ("Wait..") is not an abbreviation.
+    return /^(?:[A-Za-z]{1,2}\.)+[A-Za-z]{1,2}$/.test(token);
+  }
+  return token.length === 1 || ABBREVIATIONS.has(token.toLowerCase());
+}
+
+export function tokenizeSentences(text: string): string[] {
+  const chars = Array.from(text);
   const sentences: string[] = [];
   let current = "";
   let inQuote = false;
 
-  for (const char of text) {
+  for (let i = 0; i < chars.length; i++) {
+    const char = chars[i];
+    const prev = chars[i - 1] ?? "";
+    const next = chars[i + 1] ?? "";
     current += char;
-    if (char === '"' || char === "'") {
+
+    if (DOUBLE_QUOTES.has(char)) {
       inQuote = !inQuote;
       continue;
     }
+    if (SINGLE_QUOTES.has(char)) {
+      const opensQuote = !inQuote && isLetterOrDigit(next) && (!prev || /\s|[([{“"]/.test(prev));
+      const closesQuote =
+        inQuote && (isLetterOrDigit(prev) || /[.!?]/.test(prev)) && (!next || /\s|[)\]}.,!?;:”"]/.test(next));
+      if (opensQuote || closesQuote) inQuote = !inQuote;
+      continue;
+    }
     if (!inQuote && /[.!?]/.test(char)) {
-      const nextChar = text[text.indexOf(char) + 1];
-      if (!nextChar || /\s/.test(nextChar)) {
+      if (!next || /\s/.test(next)) {
+        if (char === "." && endsWithAbbreviation(current.slice(0, -1))) {
+          continue;
+        }
         sentences.push(current.trim());
         current = "";
       }
@@ -276,10 +330,15 @@ function jaccardSimilarity(a: Set<string>, b: Set<string>): number {
   return union === 0 ? 0 : intersection / union;
 }
 
-export function smartParagraphs(text: string): string {
-  if (!text.trim()) return text;
-  const sentences = tokenizeSentences(text);
-  if (sentences.length < 3) return text;
+const FENCE_RE = /^\s*(```|~~~)/;
+const FRONTMATTER_RE = /^(---|\+\+\+|;;;)\s*$/;
+const STRUCTURAL_LINE_RE = /^\s{0,3}(?:#{1,6}(?:\s|$)|>|[-*+]\s|\d+\.\s|\||<(?:[A-Za-z!/])|(?:[-*_]{3,}\s*$))/;
+const INDENTED_CODE_RE = /^(?: {4}|\t)/;
+
+function transformProseBlock(block: string): string {
+  const normalized = block.replace(/\s+/g, " ").trim();
+  const sentences = tokenizeSentences(normalized);
+  if (sentences.length < 3) return block;
 
   const THRESHOLD = 0.25;
   const MIN_PARAGRAPH_SIZE = 2;
@@ -303,4 +362,66 @@ export function smartParagraphs(text: string): string {
   }
 
   return paragraphs.map((p) => p.join(" ")).join("\n\n");
+}
+
+export function smartParagraphs(text: string): string {
+  if (!text.trim()) return text;
+
+  const lines = text.split("\n");
+  const output: string[] = [];
+  let prose: string[] = [];
+  let inFence = false;
+  let frontmatterMarker: string | null = null;
+  let inBraceFrontmatter = false;
+
+  const flushProse = () => {
+    if (prose.length === 0) return;
+    output.push(transformProseBlock(prose.join("\n")));
+    prose = [];
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+
+    if (inFence) {
+      output.push(line);
+      if (FENCE_RE.test(line)) inFence = false;
+      continue;
+    }
+    if (frontmatterMarker) {
+      output.push(line);
+      if (line.trim() === frontmatterMarker) frontmatterMarker = null;
+      continue;
+    }
+    if (inBraceFrontmatter) {
+      output.push(line);
+      if (line.trim() === "}") inBraceFrontmatter = false;
+      continue;
+    }
+    if (i === 0 && FRONTMATTER_RE.test(line)) {
+      frontmatterMarker = line.trim();
+      output.push(line);
+      continue;
+    }
+    if (i === 0 && line.trimStart().startsWith("{")) {
+      inBraceFrontmatter = true;
+      output.push(line);
+      continue;
+    }
+    if (FENCE_RE.test(line)) {
+      flushProse();
+      inFence = true;
+      output.push(line);
+      continue;
+    }
+    if (!line.trim() || STRUCTURAL_LINE_RE.test(line) || INDENTED_CODE_RE.test(line)) {
+      flushProse();
+      output.push(line);
+      continue;
+    }
+    prose.push(line);
+  }
+  flushProse();
+
+  return output.join("\n");
 }

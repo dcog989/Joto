@@ -29,7 +29,6 @@ export {
   decreaseHeading,
   hasBullets,
   increaseHeading,
-  removeListMarkers,
   toggleBlockquote,
   toggleBullets,
   toggleCodeFence,

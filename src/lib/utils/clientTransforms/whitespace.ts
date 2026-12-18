@@ -44,21 +44,33 @@ export function splitSentences(text: string): string {
 }
 
 export function wrapQuotes(text: string): string {
-  return linesMap(text, (l) => (l.trim() ? `"${l.trim()}"` : l));
+  return linesMap(text, (l) => {
+    if (!l.trim()) return l;
+    const indent = l.match(INDENT_RE)?.[0] || "";
+    return `${indent}"${l.slice(indent.length).trim()}"`;
+  });
 }
 
 export function addLineNumbers(text: string): string {
   const lines = text.split("\n");
   const pad = String(lines.length).length;
-  return lines.map((l, i) => (l.trim() ? `${String(i + 1).padStart(pad)}. ${l.trim()}` : l)).join("\n");
+  return lines
+    .map((l, i) => {
+      if (!l.trim()) return l;
+      const indent = l.match(INDENT_RE)?.[0] || "";
+      return `${indent}${String(i + 1).padStart(pad)}. ${l.slice(indent.length).trim()}`;
+    })
+    .join("\n");
 }
 
 export function indentLines(text: string, width: number): string {
-  const indent = " ".repeat(width);
+  const amount = Number.isFinite(width) ? Math.max(0, Math.floor(width)) : 0;
+  const indent = " ".repeat(amount);
   return linesMap(text, (l) => (l.trim() ? `${l.match(INDENT_RE)?.[0] || ""}${indent}${l.trim()}` : l));
 }
 
 export function unindentLines(text: string, width: number): string {
-  const regex = new RegExp(`^ {1,${width}}`);
+  const amount = Number.isFinite(width) && width >= 1 ? Math.floor(width) : 1;
+  const regex = new RegExp(`^(?:\\t| {1,${amount}})`);
   return linesMap(text, (l) => l.replace(regex, ""));
 }

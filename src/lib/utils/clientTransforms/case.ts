@@ -17,7 +17,7 @@ import {
 } from "text-case";
 import { linesMap } from "./helpers";
 
-const SENTENCE_CASE_PREFIX_RE = /^(\s*)(-|\*|\+|[0-9]+\.|-\s*\[[ x]\])\s*(.*)$/;
+const SENTENCE_CASE_PREFIX_RE = /^(\s*)(-\s*\[[ x]\]|[0-9]+\.|[-*+])\s*(.*)$/;
 
 export function swapCase(text: string): string {
   return linesMap(text, libSwapCase);
