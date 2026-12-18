@@ -1,4 +1,11 @@
-import type { MarkdownExtension } from "@lezer/markdown";
+import type { BlockContext, MarkdownExtension } from "@lezer/markdown";
+
+// shortcut: BlockContext keeps its document input private; read it only to
+// sniff JSON frontmatter before consuming lines. Replace if Lezer exposes a reader.
+function readInput(cx: BlockContext): string {
+  const { input } = cx as unknown as { input: { length: number; read(from: number, to: number): string } };
+  return input.read(0, input.length);
+}
 
 const DELIMITERS = ["---", "+++", ";;;", "{"] as const;
 const CLOSING_DELIMITER: Record<string, string> = {
@@ -73,7 +80,7 @@ export const frontmatterExtension: MarkdownExtension = {
         if (!open) return false;
 
         if (open === "{") {
-          const lineCount = scanBraceJson(cx.input.read(0, cx.input.length));
+          const lineCount = scanBraceJson(readInput(cx));
           if (lineCount === null) return false;
           const from = cx.lineStart;
           for (let index = 1; index < lineCount; index++) {

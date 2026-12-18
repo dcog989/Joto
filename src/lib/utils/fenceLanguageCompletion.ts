@@ -126,10 +126,17 @@ export const fenceCursorPlugin = ViewPlugin.fromClass(
         const fenceLine = this.fenceLine;
         this.fenceLine = null;
         if (stillOnFenceLine) {
-          const contentLine = update.state.doc.line(fenceLine + 1);
-          update.view.dispatch({
-            selection: { anchor: contentLine.to },
-            scrollIntoView: true,
+          const view = update.view;
+          const fenceLineNumber = fenceLine;
+          queueMicrotask(() => {
+            if (!view.dom.isConnected) return;
+            const selectionLine = view.state.doc.lineAt(view.state.selection.main.head).number;
+            if (selectionLine !== fenceLineNumber || fenceLineNumber + 1 > view.state.doc.lines) return;
+            const contentLine = view.state.doc.line(fenceLineNumber + 1);
+            view.dispatch({
+              selection: { anchor: contentLine.to },
+              scrollIntoView: true,
+            });
           });
         }
       }
