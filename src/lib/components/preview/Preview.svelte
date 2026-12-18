@@ -39,7 +39,6 @@ const renderer = new PreviewRenderer({
   onContentRendered: () => {
     if (!container) return;
     scrollSync.registerPreview(container);
-    scrollSync.markMapDirty();
     // Rebuild the line map after the Svelte flush so it reflects the new
     // tab's DOM (a synchronous build here would still read the previous
     // tab's rendered content, producing a mixed/stale map).
@@ -124,18 +123,31 @@ onDestroy(() => {
 
 function applyPreviewHtml(node: HTMLElement, content: string) {
   node.innerHTML = content;
-  void renderMermaidDiagrams(node);
-  void highlightCodeBlocks(node);
+  void Promise.allSettled([renderMermaidDiagrams(node), highlightCodeBlocks(node)]).then(() => {
+    if (!node.isConnected) return;
+    // Diagrams and highlighted blocks can change row heights after the initial
+    // post-flush map build, so rebuild once they have settled.
+    scrollSync.updateMap();
+  });
 }
 
-function injectHtml(node: HTMLElement, content: string) {
-  applyPreviewHtml(node, content);
-  return { update: (newContent: string) => applyPreviewHtml(node, newContent) };
+interface InjectHtmlParam {
+  html: string;
+  revision: number;
+}
+
+function injectHtml(node: HTMLElement, param: InjectHtmlParam) {
+  applyPreviewHtml(node, param.html);
+  return {
+    update(next: InjectHtmlParam) {
+      applyPreviewHtml(node, next.html);
+    },
+  };
 }
 </script>
 
 <div class="bg-bg-preview group/preview relative h-full w-full border-l">
-  <div class="absolute top-2 right-2 z-10 flex gap-1">
+  <div class="absolute top-2 right-2 z-20 flex gap-1">
     <button
       type="button"
       class="btn-base p-2 shadow-lg opacity-30 hover:opacity-100 group-hover/preview:opacity-100"
@@ -198,28 +210,36 @@ function injectHtml(node: HTMLElement, content: string) {
         <FileText size={64} class="mb-4" />
         <p>{$t("preview.largeFile")}</p>
       </div>
-    {:else if renderer.showSpinner || (renderer.isRendering && !renderer.htmlContent)}
-      <div class="absolute inset-0 flex items-center justify-center opacity-50">
-        <div class="flex flex-col items-center gap-2">
+    {:else if renderer.htmlContent}
+      <div
+        class="display-contents"
+        use:injectHtml={{ html: renderer.htmlContent, revision: renderer.renderRevision }}
+      ></div>
+    {:else if !renderer.isRendering && !renderer.renderError}
+      <div class="absolute inset-0 flex flex-col items-center justify-center opacity-20">
+        <Logo class="mb-4 h-24 w-24 grayscale" />
+        <h1 class="text-ui-xlg font-bold">{$t("app.name")}</h1>
+      </div>
+    {/if}
+  </div>
+
+  {#if isMarkdown && !isLargeFile}
+    {#if renderer.showSpinner || (renderer.isRendering && !renderer.htmlContent)}
+      <div class="bg-bg-preview absolute inset-0 z-10 flex items-center justify-center">
+        <div class="flex flex-col items-center gap-2 opacity-50">
           <div
             class="h-8 w-8 animate-spin rounded-full border-4 border-border-secondary border-t-accent-secondary"
           ></div>
           <div class="text-ui">{$t("preview.rendering")}</div>
         </div>
       </div>
-    {:else if renderer.renderError}
-      <div class="absolute inset-0 flex flex-col items-center justify-center px-8 opacity-60">
-        <div class="text-danger text-center text-ui">{renderer.renderError}</div>
-      </div>
-    {:else if !renderer.htmlContent}
-      <div class="absolute inset-0 flex flex-col items-center justify-center opacity-20">
-        <Logo class="mb-4 h-24 w-24 grayscale" />
-        <h1 class="text-ui-xlg font-bold">{$t("app.name")}</h1>
-      </div>
-    {:else}
-      <div class="display-contents" use:injectHtml={renderer.htmlContent}></div>
     {/if}
-  </div>
+    {#if renderer.renderError}
+      <div class="bg-bg-preview absolute inset-0 z-10 flex flex-col items-center justify-center px-8">
+        <div class="text-danger text-center text-ui opacity-60">{renderer.renderError}</div>
+      </div>
+    {/if}
+  {/if}
 
   {#if container && isMarkdown}
     <CustomScrollbar viewport={container} />

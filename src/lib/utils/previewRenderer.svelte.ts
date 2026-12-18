@@ -19,6 +19,9 @@ export class PreviewRenderer {
   showSpinner = $state(false);
   htmlContent = $state("");
   renderError = $state("");
+  /** Advances on every completed render so unchanged HTML is still re-applied
+   *  (theme changes affect post-processing, not the backend HTML string). */
+  renderRevision = $state(0);
 
   lastRendered = "";
   lastFlavor = "";
@@ -66,6 +69,7 @@ export class PreviewRenderer {
         if (epoch !== this.renderEpoch || !result) return;
 
         this.htmlContent = result.html;
+        this.renderRevision++;
         this.lastRendered = content;
         this.lastFlavor = flavor;
         this.lastPath = tabPath;
