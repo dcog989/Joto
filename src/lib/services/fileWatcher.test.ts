@@ -1,4 +1,4 @@
-import type { WatchEvent } from "@tauri-apps/plugin-fs";
+import { type WatchEvent, watchImmediate } from "@tauri-apps/plugin-fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EditorTab } from "$lib/stores/editorStore.svelte";
 
@@ -90,5 +90,80 @@ describe("fileWatcher external change", () => {
       expect(reloadFileContent).toHaveBeenCalledWith("t1");
       expect(reloadFileContent).toHaveBeenCalledWith("t2");
     });
+  });
+
+  it("ignores access events", async () => {
+    appContext.editor.tabs = [tab("t1", "/a.md")];
+
+    await fileWatcher.watch("t1", "/a.md");
+    watchState.handler?.({
+      type: { access: { kind: "open" } },
+      paths: ["/a.md"],
+      attrs: null,
+    } as unknown as WatchEvent);
+    await Promise.resolve();
+
+    expect(hasFileChanged).not.toHaveBeenCalled();
+  });
+
+  it("suppresses events until the write lock expires", async () => {
+    vi.useFakeTimers();
+    try {
+      appContext.editor.tabs = [tab("t1", "/a.md")];
+      vi.mocked(hasFileChanged).mockResolvedValue(false);
+
+      await fileWatcher.watch("t1", "/a.md");
+      fileWatcher.setWriteLock("/a.md", true);
+      watchState.handler?.({
+        type: { modify: { kind: "data" } },
+        paths: ["/a.md"],
+        attrs: null,
+      } as unknown as WatchEvent);
+
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(hasFileChanged).not.toHaveBeenCalled();
+
+      fileWatcher.setWriteLock("/a.md", false);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(hasFileChanged).toHaveBeenCalled();
+    } finally {
+      fileWatcher.unwatch("t1");
+      vi.useRealTimers();
+    }
+  });
+
+  it("re-arms the watcher after an inode replacement", async () => {
+    appContext.editor.tabs = [tab("t1", "/a.md")];
+
+    await fileWatcher.watch("t1", "/a.md");
+    expect(watchImmediate).toHaveBeenCalledTimes(1);
+
+    await fileWatcher.renew("/a.md");
+
+    expect(watchImmediate).toHaveBeenCalledTimes(2);
+    expect(watchState.unwatch).toHaveBeenCalledTimes(1);
+  });
+
+  it("rechecks when a change lands during an in-flight check", async () => {
+    appContext.editor.tabs = [tab("t1", "/a.md")];
+    let resolveFirst: (changed: boolean) => void = () => {};
+    vi.mocked(hasFileChanged)
+      .mockImplementationOnce(
+        () =>
+          new Promise<boolean>((resolve) => {
+            resolveFirst = resolve;
+          }),
+      )
+      .mockResolvedValue(false);
+
+    await fileWatcher.watch("t1", "/a.md");
+    watchState.handler?.({ type: "any", paths: ["/a.md"], attrs: null } as WatchEvent);
+    await vi.waitFor(() => expect(hasFileChanged).toHaveBeenCalledTimes(1));
+
+    watchState.handler?.({ type: "any", paths: ["/a.md"], attrs: null } as WatchEvent);
+    await Promise.resolve();
+    resolveFirst(false);
+
+    await vi.waitFor(() => expect(hasFileChanged).toHaveBeenCalledTimes(2));
   });
 });

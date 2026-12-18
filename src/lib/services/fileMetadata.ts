@@ -13,11 +13,12 @@ import type { AppEditorView } from "../../global";
 const metadataCache = new Map<string, { expires: number; promise: Promise<FileMetadata> }>();
 const CACHE_TTL_MS = 500;
 
-/** Last disk stat seen per path (`modified|size`), so an unchanged file is not
- *  read and hashed again before a save. The mtime has second granularity, so a
- *  write landing in the same second as the recorded stat is missed; the file
- *  watcher still reports those. */
-const lastStat = new Map<string, string>();
+/** Last disk state seen per path (`modified|size` + content hash when known), so
+ *  an unchanged file is not read and hashed again before a save. The mtime has
+ *  second granularity, so a write landing in the same second as the recorded
+ *  stat is missed; the file watcher still reports those. `contentHash` is null
+ *  when the metadata was refreshed without reading content. */
+const lastDiskState = new Map<string, { stat: string; contentHash: string | null }>();
 
 function statKey(meta: FileMetadata): string {
   return `${meta.modified ?? ""}|${meta.size}`;
@@ -62,12 +63,16 @@ export function normalizeLineEndings(text: string): string {
 }
 
 /** Returns false when the file is gone or unreadable. */
-export async function refreshMetadata(tabId: string, path: string): Promise<boolean> {
+export async function refreshMetadata(tabId: string, path: string, knownContent?: string): Promise<boolean> {
   try {
     const meta = await getCachedFileMetadata(path);
     // Our own save just changed the file; record the new stat so the next
-    // save's change check does not have to read the whole file back.
-    lastStat.set(path, statKey(meta));
+    // save's change check does not have to read the whole file back. Callers
+    // that know what reached disk also pass it so the hash fast path stays valid.
+    lastDiskState.set(path, {
+      stat: statKey(meta),
+      contentHash: knownContent !== undefined ? hashContent(normalizeLineEndings(knownContent)) : null,
+    });
     updateMetadata(tabId, meta.created, meta.modified);
     return true;
   } catch {
@@ -98,7 +103,7 @@ export async function hasFileChanged(tabId: string): Promise<boolean> {
   const tab = appContext.editor.tabs.find((t) => t.id === tabId);
   if (!tab?.path) return false;
 
-  const previousStat = lastStat.get(tab.path);
+  const previous = lastDiskState.get(tab.path);
   const meta = await callBackendSafe("get_file_metadata", { path: tab.path }, "File:Metadata", {
     showToast: false,
     severity: "warning",
@@ -111,10 +116,11 @@ export async function hasFileChanged(tabId: string): Promise<boolean> {
   if (!meta) return false;
 
   const stat = statKey(meta);
-  lastStat.set(tab.path, stat);
-  // Same size and mtime as the last check: the file cannot have been edited
-  // externally, so the full read below would only re-hash the saved bytes.
-  if (previousStat === stat) return false;
+  // Same stat with a known disk hash: the file cannot have changed, but the
+  // comparison still has to run against this tab's own saved baseline.
+  if (previous?.stat === stat && previous.contentHash !== null) {
+    return previous.contentHash !== tab.lastSavedHash;
+  }
 
   // mtime/size are second-granularity hints, not proof of an external edit.
   // tab.modified is also stamped from the frontend clock on edits and keeps a
@@ -137,7 +143,9 @@ export async function hasFileChanged(tabId: string): Promise<boolean> {
   });
   if (!file) return false;
 
-  return hashContent(normalizeLineEndings(file.content)) !== tab.lastSavedHash;
+  const diskHash = hashContent(normalizeLineEndings(file.content));
+  lastDiskState.set(tab.path, { stat, contentHash: diskHash });
+  return diskHash !== tab.lastSavedHash;
 }
 
 export async function checkAndReloadIfChanged(tabId: string): Promise<boolean> {
@@ -190,5 +198,5 @@ export async function reloadFileContent(tabId: string): Promise<void> {
   reloadTabContent(tabId, content, detectedLineEnding, result.encoding.toUpperCase(), sizeBytes, result.has_bom);
 
   invalidateMetadataCache(sanitizedPath);
-  await refreshMetadata(tabId, sanitizedPath);
+  await refreshMetadata(tabId, sanitizedPath, content);
 }

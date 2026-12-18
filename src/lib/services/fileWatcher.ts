@@ -24,6 +24,8 @@ class FileWatcherService {
   private pathTabs = new Map<string, Set<string>>();
   private watchPromises = new Map<string, Promise<void>>();
   private pendingChecks = new Set<string>();
+  /** Paths that received another event while their check was still running. */
+  private pendingRerun = new Set<string>();
   private writeLocks = new Map<string, number>();
   private lastToastTime = new Map<string, number>();
   private renewInFlight = new Set<string>();
@@ -76,6 +78,7 @@ class FileWatcherService {
 
     this.pathTabs.delete(path);
     this.lastToastTime.delete(path);
+    this.pendingRerun.delete(path);
     this.clearRetry(path);
 
     const unwatch = this.watchers.get(path);
@@ -235,7 +238,12 @@ class FileWatcherService {
       this.scheduleRecheck(path);
       return;
     }
-    if (this.pendingChecks.has(path)) return;
+    if (this.pendingChecks.has(path)) {
+      // Let the in-flight check see the newest state; dropping the event here
+      // would miss a write that landed after the first check read the file.
+      this.pendingRerun.add(path);
+      return;
+    }
     this.pendingChecks.add(path);
 
     try {
@@ -281,6 +289,9 @@ class FileWatcherService {
       });
     } finally {
       this.pendingChecks.delete(path);
+      if (this.pendingRerun.delete(path) && this.pathTabs.has(path)) {
+        void this.handleFileChange(path);
+      }
     }
   }
 }

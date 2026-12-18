@@ -382,7 +382,7 @@ async function saveFile(forceNewPath: boolean, skipFormat = false): Promise<bool
       );
       markAsSaved(tabId, contentToSave);
       invalidateMetadataCache(sanitizedPath);
-      await refreshMetadata(tabId, sanitizedPath);
+      await refreshMetadata(tabId, sanitizedPath, contentToSave);
 
       addToFileHistory(sanitizedPath);
       notifyFileSaved(sanitizedPath);

@@ -12,7 +12,8 @@ vi.mock("$lib/utils/editorCommands", () => ({
 import type { EditorTab } from "$lib/stores/editorStore.svelte";
 import { editorStore } from "$lib/stores/editorStore.svelte";
 import { callBackendSafe } from "$lib/utils/backend";
-import { getCachedFileMetadata, reloadFileContent } from "./fileMetadata";
+import { hashContent } from "$lib/utils/contentHash";
+import { getCachedFileMetadata, hasFileChanged, reloadFileContent } from "./fileMetadata";
 
 const mockedCallBackendSafe = vi.mocked(callBackendSafe);
 
@@ -84,5 +85,52 @@ describe("getCachedFileMetadata", () => {
     await expect(getCachedFileMetadata("/missing.md")).rejects.toThrow();
 
     expect(mockedCallBackendSafe).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("hasFileChanged", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  function mockDisk(meta: { size: number; modified: string }, content: string) {
+    mockedCallBackendSafe.mockImplementation((async (command: string) => {
+      if (command === "get_file_metadata") return { ...meta, created: "2026-01-01" };
+      if (command === "read_text_file") return { content, encoding: "UTF-8", has_bom: false };
+      return null;
+    }) as unknown as typeof callBackendSafe);
+  }
+
+  it("still reports a change after the same stat was already observed", async () => {
+    editorStore.tabs = [
+      tab({
+        path: "/changed.md",
+        content: "old",
+        lastSavedHash: hashContent("old"),
+        isDirty: true,
+      }),
+    ];
+    mockDisk({ size: 3, modified: "2026-01-02" }, "new");
+
+    expect(await hasFileChanged("t1")).toBe(true);
+    expect(await hasFileChanged("t1")).toBe(true);
+  });
+
+  it("uses the cached disk hash without rereading an unchanged file", async () => {
+    editorStore.tabs = [
+      tab({
+        path: "/cached.md",
+        content: "new",
+        lastSavedHash: hashContent("new"),
+        isDirty: false,
+      }),
+    ];
+    mockDisk({ size: 3, modified: "2026-01-02" }, "new");
+
+    expect(await hasFileChanged("t1")).toBe(false);
+    expect(await hasFileChanged("t1")).toBe(false);
+
+    const reads = mockedCallBackendSafe.mock.calls.filter(([command]) => command === "read_text_file");
+    expect(reads).toHaveLength(1);
   });
 });
