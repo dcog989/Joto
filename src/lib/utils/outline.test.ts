@@ -62,6 +62,37 @@ describe("jumpToAnchor", () => {
     view.destroy();
   });
 
+  it("finds the suffix comrak appends to duplicate headings", () => {
+    const state = stateOf("## Notes\n\n## Notes\n");
+    const view = new EditorView({ state });
+
+    expect(jumpToAnchor(view, "notes-1")).toBe(true);
+    expect(view.state.selection.main.head).toBe(state.doc.line(3).from);
+
+    view.destroy();
+  });
+
+  it("matches comrak's footnote id reservation", () => {
+    const state = stateOf("# fn-1\n\nText[^1]\n\n[^1]: note\n");
+    const view = new EditorView({ state });
+
+    expect(jumpToAnchor(view, "fn-1")).toBe(false);
+    expect(jumpToAnchor(view, "fn-1-1")).toBe(true);
+    expect(view.state.selection.main.head).toBe(0);
+
+    view.destroy();
+  });
+
+  it("resolves a heading whose text contains a link", () => {
+    const state = stateOf("# [Docs](https://example.com)\n");
+    const view = new EditorView({ state });
+
+    expect(jumpToAnchor(view, "docs")).toBe(true);
+    expect(view.state.selection.main.head).toBe(0);
+
+    view.destroy();
+  });
+
   it("reports a miss instead of moving", () => {
     const state = stateOf("# Title\n");
     const view = new EditorView({ state });
