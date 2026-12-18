@@ -14,13 +14,25 @@ export class SmoothScroller {
   private raf: number | null = null;
   private target: { element: HTMLElement | Element; targetY: number } | null = null;
 
+  private cancel(): void {
+    if (this.raf !== null) {
+      cancelAnimationFrame(this.raf);
+      this.raf = null;
+    }
+    this.target = null;
+  }
+
   scrollTo(element: HTMLElement | Element, targetY: number, instant = false) {
     const currentY = element.scrollTop;
     const diff = Math.abs(targetY - currentY);
 
-    if (diff < CONFIG.PERFORMANCE.SCROLL_SYNC_THRESHOLD_PX) return;
+    if (diff < CONFIG.PERFORMANCE.SCROLL_SYNC_THRESHOLD_PX) {
+      this.cancel();
+      return;
+    }
 
     if (instant || diff < 50 || prefersReducedMotion()) {
+      this.cancel();
       element.scrollTop = targetY;
       return;
     }
@@ -30,10 +42,7 @@ export class SmoothScroller {
       return;
     }
 
-    if (this.raf) {
-      cancelAnimationFrame(this.raf);
-    }
-
+    this.cancel();
     this.target = { element, targetY };
 
     const startY = currentY;
