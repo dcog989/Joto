@@ -1,13 +1,8 @@
 import type { EditorView } from "@codemirror/view";
-import { SPELLCHECK_WORD_PATTERN, spellcheckState } from "$lib/utils/spellcheck.svelte";
+import { SPELLCHECK_WORD_PATTERN, spellcheckState, spellingWordAt } from "$lib/utils/spellcheck.svelte";
 import { createSpellCheckLinter, triggerImmediateLint } from "./spellcheckLinter";
 
 export { createSpellCheckLinter, triggerImmediateLint };
-
-export function invalidateSpellcheckCache() {
-  spellcheckState.validCache.clear();
-  spellcheckState.misspelledCache.clear();
-}
 
 function addWordsUnderCursor(view: EditorView): boolean {
   const selection = view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to);
@@ -16,10 +11,8 @@ function addWordsUnderCursor(view: EditorView): boolean {
   if (selection && selection.trim().length > 0) {
     words = selection.match(SPELLCHECK_WORD_PATTERN) ?? [];
   } else {
-    const range = view.state.wordAt(view.state.selection.main.head);
-    if (range) {
-      words = view.state.sliceDoc(range.from, range.to).match(SPELLCHECK_WORD_PATTERN) ?? [];
-    }
+    const hit = spellingWordAt(view.state.doc, view.state.selection.main.head);
+    if (hit) words = [hit.word];
   }
 
   // Only add words that are not already valid, matching the context-menu

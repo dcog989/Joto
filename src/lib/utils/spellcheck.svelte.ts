@@ -5,6 +5,7 @@
  * All properties are reactive and trigger UI updates when changed.
  */
 
+import type { Text } from "@codemirror/state";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import { addWordsToDictionary } from "$lib/services/dictionaryService";
@@ -26,6 +27,20 @@ const INIT_COMPLETION_FALLBACK_MS = 60_000;
 // `foo_bar` intact. Use it with `match`/`matchAll`: `exec` would share
 // `lastIndex` between the two editor panes.
 export const SPELLCHECK_WORD_PATTERN = /(?<![\p{L}\p{N}_])\p{L}+(?:['’]\p{L}+)?(?![\p{L}\p{N}_])/gu;
+
+/** Find the spellcheck word touching `pos`, including inner apostrophes. */
+export function spellingWordAt(doc: Text, pos: number): { word: string; from: number; to: number } | null {
+  const line = doc.lineAt(pos);
+  const column = pos - line.from;
+  for (const match of line.text.matchAll(SPELLCHECK_WORD_PATTERN)) {
+    const start = match.index ?? 0;
+    const end = start + match[0].length;
+    if (column >= start && column <= end) {
+      return { word: match[0], from: line.from + start, to: line.from + end };
+    }
+  }
+  return null;
+}
 
 // The linter stores possessive forms ("word's") under their base ("word") in
 // both validCache and misspelledCache, and the custom dictionary holds base
@@ -49,6 +64,11 @@ export class SpellcheckManager {
   private initPromise: Promise<boolean | null> | null = null;
   private initGeneration = 0;
   private pendingFetches = new Set<string>();
+
+  /** Monotonic dictionary generation; async linters discard results from older ones. */
+  get generation(): number {
+    return this.initGeneration;
+  }
 
   async loadCustomDictionary(): Promise<void> {
     const words = await callBackend("load_user_dictionary", {}, "Dictionary:Add", undefined, {

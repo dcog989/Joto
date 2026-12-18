@@ -4,30 +4,27 @@ import { setTheme, settingsState } from "$lib/stores/settingsState.svelte";
 import { appContext } from "$lib/stores/state.svelte";
 import { showToast } from "$lib/stores/toastStore.svelte";
 import { callBackend } from "$lib/utils/backend";
-import { getActiveEditorView } from "$lib/utils/editorCommands";
-import { forceMarkdownRelint } from "$lib/utils/markdownLintExtension.svelte";
+import { getAllEditorViews } from "$lib/utils/editorCommands";
+import { forceMarkdownRelintAll } from "$lib/utils/markdownLintExtension.svelte";
 import { extractSmartTitle, getBaseTitle } from "$lib/utils/smartTitle";
 import { spellcheckState } from "$lib/utils/spellcheck.svelte";
-import { invalidateSpellcheckCache, triggerImmediateLint } from "$lib/utils/spellcheckExtension.svelte";
+import { triggerImmediateLint } from "$lib/utils/spellcheckExtension.svelte";
 import { BUILTIN_THEME_NAME, themeSupportsLight } from "$lib/utils/themes";
 
 export function reloadSpellcheck() {
   spellcheckState.clear();
-  invalidateSpellcheckCache();
   appContext.spellcheck.init(true).then((ready) => {
     if (ready === null) return;
     showToast(
       ready ? "success" : "error",
       translate(ready ? "settings.spellcheckSettingsUpdated" : "settings.spellcheckSettingsFailed"),
     );
-    const activeView = getActiveEditorView();
-    if (activeView) triggerImmediateLint(activeView);
+    for (const view of getAllEditorViews()) triggerImmediateLint(view);
   });
 }
 
 export function onHarperChanged() {
-  const activeView = getActiveEditorView();
-  if (activeView) forceMarkdownRelint(activeView);
+  forceMarkdownRelintAll(getAllEditorViews());
 }
 
 export function onLogLevelChange(newValue: unknown) {

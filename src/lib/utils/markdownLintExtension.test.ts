@@ -1,6 +1,12 @@
+import { EditorState } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
 import { columnToCodeUnits } from "$lib/utils/markdownLintExtension.svelte";
-import { SPELLCHECK_WORD_PATTERN, stripPossessiveSuffix } from "$lib/utils/spellcheck.svelte";
+import {
+  SPELLCHECK_WORD_PATTERN,
+  spellcheckState,
+  spellingWordAt,
+  stripPossessiveSuffix,
+} from "$lib/utils/spellcheck.svelte";
 
 describe("columnToCodeUnits", () => {
   it("turns a 1-based character column into a code-unit offset", () => {
@@ -35,5 +41,22 @@ describe("stripPossessiveSuffix", () => {
     expect(stripPossessiveSuffix("Bob's")).toBe("Bob");
     expect(stripPossessiveSuffix("Bob’s")).toBe("Bob");
     expect(stripPossessiveSuffix("Bob")).toBe("Bob");
+  });
+});
+
+describe("spellingWordAt", () => {
+  it("returns the whole contraction when the cursor is inside it", () => {
+    const doc = EditorState.create({ doc: "don't worry" }).doc;
+    expect(spellingWordAt(doc, 2)).toEqual({ word: "don't", from: 0, to: 5 });
+    expect(spellingWordAt(doc, 5)).toEqual({ word: "don't", from: 0, to: 5 });
+    expect(spellingWordAt(doc, 7)).toEqual({ word: "worry", from: 6, to: 11 });
+  });
+});
+
+describe("SpellcheckManager", () => {
+  it("advances the generation when cleared so in-flight lints are discarded", () => {
+    const before = spellcheckState.generation;
+    spellcheckState.clear();
+    expect(spellcheckState.generation).toBe(before + 1);
   });
 });

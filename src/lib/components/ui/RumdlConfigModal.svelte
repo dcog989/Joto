@@ -10,9 +10,9 @@ import { confirmDialog } from "$lib/stores/dialogStore.svelte";
 import { appContext } from "$lib/stores/state.svelte";
 import { showToast } from "$lib/stores/toastStore.svelte";
 import { callBackend } from "$lib/utils/backend";
-import { getEditorInstance } from "$lib/utils/editorCommands";
+import { getAllEditorViews } from "$lib/utils/editorCommands";
 import { AppError } from "$lib/utils/errorHandling";
-import { forceMarkdownRelint } from "$lib/utils/markdownLintExtension.svelte";
+import { forceMarkdownRelintAll } from "$lib/utils/markdownLintExtension.svelte";
 
 interface Props {
   isOpen: boolean;
@@ -108,9 +108,7 @@ async function saveConfig() {
     if (written === null) return;
     hasChanges = false;
     showToast("success", $t("rumdlConfig.saved", { path: written }));
-    const tab = activeTab();
-    const view = tab?.id ? getEditorInstance(tab.id) : undefined;
-    if (view) forceMarkdownRelint(view);
+    forceMarkdownRelintAll(getAllEditorViews());
     onClose();
   } catch (err) {
     AppError.handle("Markdown:WriteRumdlConfig", err, { showToast: true });

@@ -32,6 +32,11 @@ export function getEditorInstance(tabId: string): EditorView | undefined {
   return editorInstances.get(tabId);
 }
 
+/** Every live editor view, including both panes in split view. */
+export function getAllEditorViews(): EditorView[] {
+  return Array.from(editorInstances.values()).filter((view) => view.dom.isConnected);
+}
+
 /**
  * Resolves with the editor view for `tabId` once it is registered, so callers
  * need no frame guessing. Resolves undefined if the pane is torn down first.

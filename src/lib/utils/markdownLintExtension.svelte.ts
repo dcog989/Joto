@@ -1,38 +1,75 @@
 import { type Diagnostic, forceLinting, linter } from "@codemirror/lint";
 import { StateEffect } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
+import { getTransientState } from "$lib/stores/editorCache";
+import type { EditorTab } from "$lib/stores/editorTypes";
 import { settingsState } from "$lib/stores/settingsState.svelte";
 import { appContext } from "$lib/stores/state.svelte";
 import type { LintDiagnostic } from "$lib/types/api";
 import { callBackendSafe } from "$lib/utils/backend";
 import { CONFIG } from "$lib/utils/config";
+import { isMarkdownTab } from "$lib/utils/fileValidation";
 import { markdownLintState, resetMarkdownLintState } from "$lib/utils/markdownLint.svelte";
 import type { AppEditorView } from "../../global";
 
-const lintCache = new Map<string, { content: string; diagnostics: LintDiagnostic[] }>();
+interface LintCacheEntry {
+  content: string;
+  filePath: string | undefined;
+  diagnostics: LintDiagnostic[];
+}
+
+const lintCache = new Map<string, LintCacheEntry>();
 // A failing lint re-runs after every typing pause, so only the first failure of
 // a streak is reported; the next success re-arms it.
 let lintFailedNotified = false;
 // Each entry holds a full copy of a document, so keep only recent tabs.
 const MAX_LINT_CACHE_ENTRIES = 20;
+// Incremented when lint settings/config change; in-flight results from older
+// generations must not repopulate the cache or badge.
+let lintGeneration = 0;
 
-function cacheLintResult(tabId: string, content: string, diagnostics: LintDiagnostic[]): void {
+function cacheLintResult(
+  tabId: string,
+  content: string,
+  filePath: string | undefined,
+  diagnostics: LintDiagnostic[],
+): void {
   lintCache.delete(tabId);
-  lintCache.set(tabId, { content, diagnostics });
+  lintCache.set(tabId, { content, filePath, diagnostics });
   if (lintCache.size > MAX_LINT_CACHE_ENTRIES) {
     const oldest = lintCache.keys().next().value;
     if (oldest !== undefined) lintCache.delete(oldest);
   }
 }
 
+function isTabLintEnabled(tab: EditorTab): boolean {
+  if (!isMarkdownTab(tab)) return false;
+  if (tab.sizeBytes <= CONFIG.PERFORMANCE.LARGE_FILE_SIMPLE_MODE_BYTES) return true;
+  return getTransientState(tab.id)?.forceFullFeatures ?? false;
+}
+
 export const markdownLintRefreshEffect = StateEffect.define<null>();
 
-export function forceMarkdownRelint(view: EditorView) {
+export function forceMarkdownRelintAll(views: readonly EditorView[]) {
   // Lint settings and the rumdl config apply to every tab, so no cached result
-  // may survive a change; the focused view is the one that re-runs now.
+  // may survive a change; every open view re-runs against the same generation.
+  lintGeneration++;
   lintCache.clear();
-  view.dispatch({ effects: markdownLintRefreshEffect.of(null) });
-  forceLinting(view);
+  for (const view of views) {
+    view.dispatch({ effects: markdownLintRefreshEffect.of(null) });
+    forceLinting(view);
+  }
+}
+
+export function forceMarkdownRelint(view: EditorView) {
+  forceMarkdownRelintAll([view]);
+}
+
+/** Drop cached diagnostics for a tab whose linter was removed. */
+export function clearMarkdownLintForTab(tabId: string | undefined): void {
+  if (!tabId) return;
+  lintCache.delete(tabId);
+  if (tabId === appContext.app.activeTabId) resetMarkdownLintState();
 }
 
 // Backend linters report 1-based columns measured in Unicode scalar values,
@@ -101,7 +138,13 @@ export function syncLintStateForTab(tabId: string | null): void {
 
   const tab = appContext.editor.tabs.find((t) => t.id === tabId);
   const cached = lintCache.get(tabId);
-  if (!tab || !cached || cached.content !== tab.content) {
+  if (
+    !tab ||
+    !cached ||
+    !isTabLintEnabled(tab) ||
+    cached.content !== tab.content ||
+    cached.filePath !== (tab.path ?? undefined)
+  ) {
     resetMarkdownLintState();
     return;
   }
@@ -111,61 +154,70 @@ export function syncLintStateForTab(tabId: string | null): void {
   markdownLintState.highestSeverity = highestSeverity(cached.diagnostics);
 }
 
-export const createMarkdownLinter = () => {
-  return linter(
-    async (view) => {
-      const tabId = (view as AppEditorView)._currentTabId;
-      if (!tabId) return [];
+export async function lintMarkdownView(view: EditorView): Promise<Diagnostic[]> {
+  const tabId = (view as AppEditorView)._currentTabId;
+  if (!tabId) return [];
 
-      const doc = view.state.doc;
-      const content = doc.sliceString(0);
+  const doc = view.state.doc;
+  const content = doc.sliceString(0);
+  const tab = appContext.editor.tabs.find((t) => t.id === tabId);
+  const filePath = tab?.path ?? undefined;
+  const generation = lintGeneration;
 
-      const cached = lintCache.get(tabId);
-      if (cached && cached.content === content) {
-        return applyDiagnostics(view, cached.diagnostics);
-      }
+  const cached = lintCache.get(tabId);
+  if (cached && cached.content === content && cached.filePath === filePath) {
+    return applyDiagnostics(view, cached.diagnostics);
+  }
 
-      const tab = appContext.editor.tabs.find((t) => t.id === tabId);
-      const filePath = tab?.path ?? undefined;
-
-      const result = await callBackendSafe(
-        "lint_markdown",
-        {
-          content,
-          filePath,
-          harperEnabled: settingsState.harperEnabled,
-          harperLinters: settingsState.harperLinters,
-        },
-        "Markdown:Lint",
-        { showToast: !lintFailedNotified },
-      );
-      lintFailedNotified = result === null;
-
-      // The document may have changed while awaiting the backend (tab switch,
-      // sync), so the line numbers in the result no longer apply. Discard the
-      // stale result; the linter re-runs for the new content on the next
-      // docChanged refresh. Doc identity changes on every edit, making this
-      // an O(1) staleness check.
-      if (view.state.doc !== doc) {
-        return [];
-      }
-
-      if (!result) {
-        cacheLintResult(tabId, content, []);
-        if (tabId === appContext.app.activeTabId) resetMarkdownLintState();
-        return [];
-      }
-
-      cacheLintResult(tabId, content, result);
-
-      return applyDiagnostics(view, result);
-    },
+  const result = await callBackendSafe(
+    "lint_markdown",
     {
-      delay: CONFIG.MARKDOWN_LINT.LINT_DELAY_MS,
-      needsRefresh: (update) =>
-        update.docChanged ||
-        update.viewportChanged ||
-        update.transactions.some((tx) => tx.effects.some((e) => e.is(markdownLintRefreshEffect))),
+      content,
+      filePath,
+      harperEnabled: settingsState.harperEnabled,
+      harperLinters: settingsState.harperLinters,
     },
+    "Markdown:Lint",
+    { showToast: !lintFailedNotified },
   );
+
+  // The document, tab path, lint settings or large-file eligibility may have
+  // changed while awaiting the backend; discard stale results.
+  const currentTab = appContext.editor.tabs.find((t) => t.id === tabId);
+  if (
+    view.state.doc !== doc ||
+    !currentTab ||
+    !isTabLintEnabled(currentTab) ||
+    (currentTab.path ?? undefined) !== filePath
+  ) {
+    return [];
+  }
+  if (generation !== lintGeneration) {
+    const fresh = lintCache.get(tabId);
+    if (fresh && fresh.content === content && fresh.filePath === filePath) {
+      return applyDiagnostics(view, fresh.diagnostics);
+    }
+    return [];
+  }
+  lintFailedNotified = result === null;
+
+  if (!result) {
+    lintCache.delete(tabId);
+    if (tabId === appContext.app.activeTabId) resetMarkdownLintState();
+    return [];
+  }
+
+  cacheLintResult(tabId, content, filePath, result);
+
+  return applyDiagnostics(view, result);
+}
+
+export const createMarkdownLinter = () => {
+  return linter(lintMarkdownView, {
+    delay: CONFIG.MARKDOWN_LINT.LINT_DELAY_MS,
+    needsRefresh: (update) =>
+      update.docChanged ||
+      update.viewportChanged ||
+      update.transactions.some((tx) => tx.effects.some((e) => e.is(markdownLintRefreshEffect))),
+  });
 };

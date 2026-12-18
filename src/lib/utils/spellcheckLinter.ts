@@ -21,6 +21,7 @@ export const createSpellCheckLinter = () => {
 
       const { state } = view;
       const doc = state.doc;
+      const generation = spellcheckState.generation;
 
       const wordsToVerify = new Map<string, { from: number; to: number }[]>();
       const diagnostics: Diagnostic[] = [];
@@ -135,6 +136,12 @@ export const createSpellCheckLinter = () => {
           const wordsArray = Array.from(wordsToVerify.keys());
           const misspelled = await callBackend("check_words", { words: wordsArray }, "Editor:Init");
 
+          // A tab edit, dictionary reload or sync while awaiting makes the
+          // snapshot and caches below stale; drop the result.
+          if (view.state.doc !== doc || generation !== spellcheckState.generation) {
+            return [];
+          }
+
           if (misspelled) {
             const misspelledSet = new Set(misspelled);
 
@@ -164,20 +171,15 @@ export const createSpellCheckLinter = () => {
             }
           }
         } catch (error) {
+          if (view.state.doc !== doc || generation !== spellcheckState.generation) {
+            return [];
+          }
           logger.spellcheck.error("Linter error", { error: String(error) });
           if (!spellcheckState.linterFailedNotified) {
             spellcheckState.linterFailedNotified = true;
             showToast("warning", translate("editor.spellcheckError"));
           }
         }
-      }
-
-      // The document may have changed while awaiting the backend (tab
-      // switch, sync), which invalidates every position computed against
-      // the snapshot above. Discard the result; the linter re-runs for the
-      // new content on the next docChanged refresh.
-      if (view.state.doc !== doc) {
-        return [];
       }
 
       return diagnostics;

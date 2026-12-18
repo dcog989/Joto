@@ -32,7 +32,7 @@ import { createFoldExtensions } from "$lib/utils/foldExtension";
 import { createImagePasteExtension } from "$lib/utils/imagePaste";
 import type { LineChangeTracker } from "$lib/utils/lineChangeTracker.svelte";
 import { createMarkdownDecorationsPlugin } from "$lib/utils/markdownExtensions";
-import { createMarkdownLinter } from "$lib/utils/markdownLintExtension.svelte";
+import { clearMarkdownLintForTab, createMarkdownLinter } from "$lib/utils/markdownLintExtension.svelte";
 import { createRecentChangesHighlighter } from "$lib/utils/recentChangesExtension";
 import { scrollSync } from "$lib/utils/scrollSync.svelte";
 import { searchState, updateSearchEditor } from "$lib/utils/searchManager.svelte";
@@ -222,6 +222,7 @@ $effect(() => {
   if (!view) return;
   const md = effectiveMarkdown;
   const foldingEnabled = appContext.settings.enableFolding;
+  if (!md) clearMarkdownLintForTab(tabId);
   view.dispatch({
     effects: [
       comps.foldComp.reconfigure(md && foldingEnabled ? createFoldExtensions() : []),

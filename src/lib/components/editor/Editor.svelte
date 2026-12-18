@@ -37,7 +37,7 @@ import {
 import { isMarkdownTab } from "$lib/utils/fileValidation";
 import { pasteFromClipboard } from "$lib/utils/imagePaste";
 import { searchState, updateSearchEditor } from "$lib/utils/searchManager.svelte";
-import { spellcheckState } from "$lib/utils/spellcheck.svelte";
+import { spellcheckState, spellingWordAt } from "$lib/utils/spellcheck.svelte";
 import { spellCheckKeymap, triggerImmediateLint } from "$lib/utils/spellcheckExtension.svelte";
 import { calculateCursorMetrics, measureSelection } from "$lib/utils/textMetrics";
 
@@ -193,11 +193,11 @@ function onContextMenu(event: MouseEvent, view: CM6EditorView) {
     to = 0;
   if (!selectedText || selectedText.trim().split(/\s+/).length === 1) {
     const posResult = view.posAtCoords({ x: event.clientX, y: event.clientY });
-    const range = view.state.wordAt(posResult ?? selection.head);
-    if (range) {
-      from = range.from;
-      to = range.to;
-      word = view.state.sliceDoc(from, to).replace(/^[^\p{L}']+|[^\p{L}']+$/gu, "");
+    const hit = spellingWordAt(view.state.doc, posResult ?? selection.head);
+    if (hit) {
+      from = hit.from;
+      to = hit.to;
+      word = hit.word;
     }
   }
   contextSelectedText = selectedText;

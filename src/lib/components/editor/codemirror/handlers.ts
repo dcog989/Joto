@@ -1,7 +1,7 @@
 import { startCompletion } from "@codemirror/autocomplete";
 import { EditorView } from "@codemirror/view";
 import { armFenceLanguagePicker } from "$lib/utils/fenceLanguageCompletion";
-import { spellcheckState } from "$lib/utils/spellcheck.svelte";
+import { spellcheckState, spellingWordAt } from "$lib/utils/spellcheck.svelte";
 
 function getWhitespaceState(state: EditorView["state"], pos: number): { isBefore: boolean; isAfter: boolean } {
   const charBefore = pos > 0 ? state.sliceDoc(pos - 1, pos) : "";
@@ -73,10 +73,9 @@ export const prefetchHoverHandler = EditorView.domEventHandlers({
   mousemove: (event, view) => {
     const pos = view.posAtCoords({ x: event.clientX, y: event.clientY });
     if (pos === null) return;
-    const range = view.state.wordAt(pos);
-    if (range) {
-      const word = view.state.sliceDoc(range.from, range.to);
-      spellcheckState.prefetchSuggestions(word);
+    const hit = spellingWordAt(view.state.doc, pos);
+    if (hit) {
+      spellcheckState.prefetchSuggestions(hit.word);
     }
     return false;
   },
