@@ -124,16 +124,19 @@ export class LineChangeTracker {
   mapLines(mapper: (line: number) => number | null): void {
     const newChanges: LineChange[] = [];
     const newDeletions: LineChange[] = [];
-    const seenChanges = new Set<number>();
-    const seenDeletions = new Set<number>();
+    const changeIndexes = new Map<number, number>();
+    const deletionIndexes = new Map<number, number>();
 
     for (const change of this.changes) {
       const newLine = mapper(change.lineNumber);
       if (newLine !== null && newLine > 0) {
-        if (!seenChanges.has(newLine)) {
-          change.lineNumber = newLine;
+        change.lineNumber = newLine;
+        const existing = changeIndexes.get(newLine);
+        if (existing === undefined) {
+          changeIndexes.set(newLine, newChanges.length);
           newChanges.push(change);
-          seenChanges.add(newLine);
+        } else if (change.timestamp > newChanges[existing].timestamp) {
+          newChanges[existing] = change;
         }
       }
     }
@@ -141,10 +144,13 @@ export class LineChangeTracker {
     for (const del of this.deletions) {
       const newLine = mapper(del.lineNumber);
       if (newLine !== null && newLine >= 0) {
-        if (!seenDeletions.has(newLine)) {
-          del.lineNumber = newLine;
+        del.lineNumber = newLine;
+        const existing = deletionIndexes.get(newLine);
+        if (existing === undefined) {
+          deletionIndexes.set(newLine, newDeletions.length);
           newDeletions.push(del);
-          seenDeletions.add(newLine);
+        } else if (del.timestamp > newDeletions[existing].timestamp) {
+          newDeletions[existing] = del;
         }
       }
     }

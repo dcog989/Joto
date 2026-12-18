@@ -167,7 +167,9 @@ export function createRecentChangesHighlighter(
   tracker: LineChangeTracker | undefined,
   onContextMenu?: ContextMenuCallback,
 ) {
-  const hasTracking = !!(tracker && appContext.settings.recentChangesCount > 0);
+  const recentChangesCount = appContext.settings.recentChangesCount;
+  const recentChangesTimespan = appContext.settings.recentChangesTimespan;
+  const hasTracking = !!(tracker && recentChangesCount > 0);
 
   const result: Extension[] = [];
 
@@ -194,14 +196,13 @@ export function createRecentChangesHighlighter(
           // are still time-active so the alpha fades out on its own.
           private scheduleFade(view: EditorView) {
             if (this.fadeTimer !== null || !tracker) return;
-            const timespan = appContext.settings.recentChangesTimespan;
             // 0 means unlimited: nothing ages out, so no re-render timer is needed.
-            if (timespan <= 0 || !tracker.hasActiveHighlights(timespan)) return;
+            if (recentChangesTimespan <= 0 || !tracker.hasActiveHighlights(recentChangesTimespan)) return;
 
             const tick = () => {
               this.fadeTimer = null;
               view.dispatch({});
-              if (tracker.hasActiveHighlights(timespan)) this.scheduleFade(view);
+              if (tracker.hasActiveHighlights(recentChangesTimespan)) this.scheduleFade(view);
             };
             this.fadeTimer = window.setTimeout(tick, CONFIG.EDITOR.RECENT_CHANGES_FADE_REFRESH_MS);
           }
@@ -214,7 +215,7 @@ export function createRecentChangesHighlighter(
             tracker.mapLines((lineNo) => {
               try {
                 const oldLine = update.startState.doc.line(lineNo);
-                const newPos = update.changes.mapPos(oldLine.from);
+                const newPos = update.changes.mapPos(oldLine.from, 1);
                 return update.state.doc.lineAt(newPos).number;
               } catch {
                 return null;
@@ -295,16 +296,8 @@ export function createRecentChangesHighlighter(
         const highlight = (n: number) => {
           if (!tracker) return { alpha: 0, deletionAlpha: 0 };
           return {
-            alpha: tracker.getLineAlpha(
-              n,
-              appContext.settings.recentChangesTimespan,
-              appContext.settings.recentChangesCount,
-            ),
-            deletionAlpha: tracker.getDeletionAlpha(
-              n,
-              appContext.settings.recentChangesTimespan,
-              appContext.settings.recentChangesCount,
-            ),
+            alpha: tracker.getLineAlpha(n, recentChangesTimespan, recentChangesCount),
+            deletionAlpha: tracker.getDeletionAlpha(n, recentChangesTimespan, recentChangesCount),
           };
         };
 
