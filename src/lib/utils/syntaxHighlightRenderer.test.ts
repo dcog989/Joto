@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { clearHighlightCache, highlightCodeBlocks } from "./syntaxHighlightRenderer";
 
 let container: HTMLElement;
@@ -51,5 +51,22 @@ describe("highlightCodeBlocks", () => {
     const secondCode = secondContainer.querySelector("code");
     if (!secondCode) throw new Error("expected code block");
     expect(secondCode.innerHTML).toBe(first);
+  });
+
+  it("does not load highlight.js when only skipped languages are present", async () => {
+    vi.resetModules();
+    const loadSpy = vi.fn();
+    vi.doMock("highlight.js/lib/common", () => {
+      loadSpy();
+      return { default: { getLanguage: vi.fn(), highlight: vi.fn() } };
+    });
+    const fresh = await import("./syntaxHighlightRenderer");
+    const container = makeContainer('<pre><code class="language-mermaid">flowchart TD</code></pre>');
+
+    await fresh.highlightCodeBlocks(container);
+
+    expect(loadSpy).not.toHaveBeenCalled();
+    vi.doUnmock("highlight.js/lib/common");
+    vi.resetModules();
   });
 });

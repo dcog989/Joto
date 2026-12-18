@@ -26,9 +26,13 @@ function loadHljs(): Promise<HighlightModule> {
   return hljsPromise;
 }
 
-function getLanguage(hljs: HLJSApi, className: string): string | null {
+function languageFromClass(className: string): string {
   const match = /(?:^|\s)language-([\w+-]+)(?:\s|$)/.exec(className);
-  const language = match?.[1] ?? "plaintext";
+  return match?.[1] ?? "plaintext";
+}
+
+function getLanguage(hljs: HLJSApi, className: string): string | null {
+  const language = languageFromClass(className);
   if (SKIP_LANGUAGES.has(language)) return null;
   return hljs.getLanguage(language) ? language : null;
 }
@@ -39,7 +43,11 @@ function getLanguage(hljs: HLJSApi, className: string): string | null {
  * Detached blocks (replaced by a newer preview render) are skipped.
  */
 export async function highlightCodeBlocks(container: HTMLElement): Promise<void> {
-  const blocks = Array.from(container.querySelectorAll<HTMLElement>(CODE_SELECTOR));
+  const blocks = Array.from(container.querySelectorAll<HTMLElement>(CODE_SELECTOR)).filter((code) => {
+    if (!code.isConnected) return false;
+    if (!(code.textContent ?? "").trim()) return false;
+    return !SKIP_LANGUAGES.has(languageFromClass(code.className));
+  });
   if (blocks.length === 0) return;
 
   const hljs = (await loadHljs()).default;
