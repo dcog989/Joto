@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  exportFileName,
+  exportTitle,
   formatFileSize,
   getFilename,
   isMarkdownFile,
@@ -85,6 +87,29 @@ describe("resolveRenamedName", () => {
 
   it("does not invent an extension when the old name had none", () => {
     expect(resolveRenamedName("README", "GUIDE")).toBe("GUIDE");
+  });
+
+  it("treats a leading dot as part of a hidden name, not an extension", () => {
+    expect(resolveRenamedName(".env", "config")).toBe("config");
+    expect(resolveRenamedName(".bashrc", "notes")).toBe("notes");
+  });
+
+  it("replaces a trailing dot with the preserved extension", () => {
+    expect(resolveRenamedName("notes.md", "ideas.")).toBe("ideas.md");
+    expect(resolveRenamedName("notes.md", ".hidden")).toBe(".hidden");
+  });
+});
+
+describe("export filename helpers", () => {
+  it("strips an extension only when the title is the file name", () => {
+    expect(exportTitle("notes.md", "/docs/notes.md")).toBe("notes");
+    expect(exportTitle("1. Intro", "/docs/notes.md")).toBe("1. Intro");
+    expect(exportTitle("Chapter 3.1", null)).toBe("Chapter 3.1");
+  });
+
+  it("sanitizes separators and illegal characters for the default file name", () => {
+    expect(exportFileName("1. Intro", "/docs/notes.md", "html")).toBe("1. Intro.html");
+    expect(exportFileName("Q1/Q2 Review", null, "epub")).toBe("Q1_Q2 Review.epub");
   });
 });
 

@@ -99,8 +99,10 @@ vi.mock("@tauri-apps/plugin-opener", () => ({
 import { openPath } from "@tauri-apps/plugin-opener";
 import { dialogStore } from "$lib/stores/dialogStore.svelte";
 import { editorStore } from "$lib/stores/editorStoreCore.svelte";
+import { fileHistoryStore } from "$lib/stores/fileHistoryStore.svelte";
 import { appContext } from "$lib/stores/state.svelte";
 import { navigateToPath, openFile, saveCurrentFile } from "$lib/utils/fileDialogs";
+import { renameFile } from "$lib/utils/fileSystem";
 import { openExternalUrl } from "$lib/utils/openExternal";
 
 const SCRATCH = "/tmp/scratch.md";
@@ -204,6 +206,47 @@ describe("save overwrite guard", () => {
     tab.contentLoaded = true;
     expect(await saveCurrentFile()).toBe(true);
   });
+
+  it("writes CRLF after the tab line ending changes", async () => {
+    await openFile(SCRATCH);
+    const tab = editorStore.tabs[0];
+    appContext.app.activeTabId = tab.id;
+
+    const { updateTabFields } = await import("$lib/stores/editorUpdates");
+    updateTabFields(tab.id, { lineEnding: "CRLF", isDirty: true });
+
+    expect(await saveCurrentFile()).toBe(true);
+    expect(fakeDisk.files.get(SCRATCH)?.content).toBe("# Scratch\r\n\r\nHello world\r\n");
+  });
+});
+
+describe("renameFile", () => {
+  beforeEach(() => {
+    editorStore.tabs = [];
+    appContext.app.activeTabId = null;
+    fakeDisk.files.clear();
+    fileHistoryStore.files = [];
+    fakeDisk.files.set("/tmp/old.md", {
+      content: "# Old\n",
+      mtime: fakeDisk.nextMtime(),
+      size: 6,
+      encoding: "UTF-8",
+      has_bom: false,
+    });
+  });
+
+  it("moves the file history entry to the new path", async () => {
+    await openFile("/tmp/old.md");
+    const tab = editorStore.tabs[0];
+    appContext.app.activeTabId = tab.id;
+    const original = fakeDisk.files.get("/tmp/old.md");
+    if (original) fakeDisk.files.set("/tmp/new.md", { ...original });
+
+    expect(await renameFile(tab.id, "new")).toBe(true);
+    expect(editorStore.tabs[0].path).toBe("/tmp/new.md");
+    expect(fileHistoryStore.files).toContain("/tmp/new.md");
+    expect(fileHistoryStore.files).not.toContain("/tmp/old.md");
+  });
 });
 
 describe("openFile", () => {
@@ -305,5 +348,18 @@ describe("navigateToPath", () => {
 
     expect(vi.mocked(openExternalUrl).mock.calls.length).toBe(opensBefore);
     expect(toastStore.toasts.length).toBe(toastsBefore + 1);
+  });
+
+  it("rejects newline characters hidden behind percent-encoding", async () => {
+    const { callBackend } = await import("$lib/utils/backend");
+    const { toastStore } = await import("$lib/stores/toastStore.svelte");
+    const callsBefore = vi.mocked(callBackend).mock.calls.length;
+    const toastsBefore = toastStore.toasts.length;
+
+    await navigateToPath("notes%0Aevil.md");
+    await navigateToPath("notes%0Devil.md");
+
+    expect(vi.mocked(callBackend).mock.calls.length).toBe(callsBefore);
+    expect(toastStore.toasts.length).toBe(toastsBefore + 2);
   });
 });

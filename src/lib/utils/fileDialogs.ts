@@ -177,7 +177,14 @@ export async function navigateToPath(clickedPath: string): Promise<void> {
 
   if (!clickedPath) return;
   if (clickedPath.startsWith("#")) return;
-  if (clickedPath.length > MAX_LINK_LENGTH || clickedPath.includes("\n")) {
+
+  const decodedPath = decodeHref(clickedPath);
+  if (
+    clickedPath.length > MAX_LINK_LENGTH ||
+    decodedPath.length > MAX_LINK_LENGTH ||
+    decodedPath.includes("\n") ||
+    decodedPath.includes("\r")
+  ) {
     showToast("error", translate("fileOps.invalidLink"));
     return;
   }
@@ -189,10 +196,7 @@ export async function navigateToPath(clickedPath: string): Promise<void> {
       return;
     }
 
-    const resolvedPath = await resolveRelativePath(
-      activeTab?.path || null,
-      decodeHref(clickedPath).replace(/\\/g, "/"),
-    );
+    const resolvedPath = await resolveRelativePath(activeTab?.path || null, decodedPath.replace(/\\/g, "/"));
 
     if (!resolvedPath) {
       return;

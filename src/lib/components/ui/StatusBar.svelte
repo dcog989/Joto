@@ -46,7 +46,8 @@ function toggleFileType() {
 function toggleLineEnding() {
   if (tabId) {
     const next = lineEnding === "LF" ? "CRLF" : "LF";
-    updateTabFields(tabId, { lineEnding: next });
+    // A saved tab must become dirty so the next save does not skip the write.
+    updateTabFields(tabId, { lineEnding: next, ...(activeTab?.path ? { isDirty: true } : {}) });
   }
 }
 

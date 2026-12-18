@@ -21,7 +21,7 @@ import {
   updateTabFields,
   updateTabTitle,
 } from "$lib/stores/editorStore.svelte";
-import { addToFileHistory } from "$lib/stores/fileHistoryStore.svelte";
+import { addToFileHistory, removeFromFileHistory } from "$lib/stores/fileHistoryStore.svelte";
 import { suspendTreeFollow } from "$lib/stores/fileTreeStore.svelte";
 import { clearPaneTab, settlePanesAfterClose } from "$lib/stores/paneStore.svelte";
 import { appContext } from "$lib/stores/state.svelte";
@@ -224,6 +224,7 @@ export async function renameFile(tabId: string, newName: string): Promise<boolea
     await refreshMetadata(tabId, newPath);
 
     addToFileHistory(newPath);
+    await removeFromFileHistory(oldPath);
 
     const bookmark = getBookmarkByPath(oldPath);
     if (bookmark) {

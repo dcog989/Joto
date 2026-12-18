@@ -5,8 +5,6 @@ export { getFilename };
 
 export const MARKDOWN_EXTENSIONS = ["md", "markdown", "mdown", "mkdn", "mkd", "mdwn", "mdtxt", "mdtext"];
 
-export const MARKDOWN_EXTENSION_SET = new Set(MARKDOWN_EXTENSIONS.map((ext) => ext.toLowerCase()));
-
 export const SUPPORTED_TEXT_EXTENSIONS = [
   // Markdown & Text
   ...MARKDOWN_EXTENSIONS,
@@ -122,15 +120,46 @@ export function isValidFileName(name: string): boolean {
   return name !== "." && name !== ".." && !/[/\\]/.test(name);
 }
 
+function trailingExtension(name: string): string {
+  const dot = name.lastIndexOf(".");
+  return dot > 0 && dot < name.length - 1 ? name.slice(dot + 1) : "";
+}
+
+function hasExplicitExtension(name: string): boolean {
+  const dot = name.lastIndexOf(".");
+  return dot > 0 || (dot === 0 && name.length > 1);
+}
+
 /**
  * Keep the old extension when the new name has none, so renaming `notes.md`
  * to `notes` does not silently turn it into a plain file. Used by every rename
  * path so an open tab and an unopened file get the same name.
  */
 export function resolveRenamedName(oldName: string, newName: string): string {
-  const oldExt = oldName.includes(".") ? oldName.split(".").pop() : "";
-  const newExt = newName.includes(".") ? newName.split(".").pop() : "";
-  return oldExt && !newExt ? `${newName}.${oldExt}` : newName;
+  const oldExt = trailingExtension(oldName);
+  if (!oldExt) return newName;
+  const trimmedTrailingDots = newName.replace(/\.+$/, "");
+  if (trimmedTrailingDots !== newName) {
+    return trimmedTrailingDots ? `${trimmedTrailingDots}.${oldExt}` : newName;
+  }
+  return hasExplicitExtension(newName) ? newName : `${newName}.${oldExt}`;
+}
+
+/** Export title: strips a file extension only when the title is the file name. */
+export function exportTitle(title: string, path: string | null): string {
+  const trimmed = title.trim();
+  const fileName = path ? getFilename(path) : "";
+  if (fileName && trimmed === fileName) {
+    const dot = fileName.lastIndexOf(".");
+    if (dot > 0) return fileName.slice(0, dot);
+  }
+  return trimmed;
+}
+
+/** Default export filename: title with path separators and illegal characters replaced. */
+export function exportFileName(title: string, path: string | null, extension: string): string {
+  const base = exportTitle(title, path).replace(/[/\\:*?"<>|]/g, "_");
+  return `${base || "untitled"}.${extension}`;
 }
 
 /**
