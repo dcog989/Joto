@@ -95,12 +95,11 @@ impl BookmarkStore {
         // Take the write lock up front: a deferred transaction that already read
         // cannot be upgraded to a writer, and busy_timeout does not apply to it.
         let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-        let mut written = 0;
         {
             let mut stmt = tx.prepare_cached(UPSERT_SQL)?;
             for bookmark in bookmarks {
                 let tags_json = serde_json::to_string(&bookmark.tags)?;
-                written += stmt.execute(params![
+                stmt.execute(params![
                     &bookmark.id,
                     &bookmark.path,
                     &bookmark.title,
@@ -110,6 +109,13 @@ impl BookmarkStore {
                 ])?;
             }
         }
+        let imported_ids: Vec<&str> = bookmarks.iter().map(|bookmark| bookmark.id.as_str()).collect();
+        let ids_json = serde_json::to_string(&imported_ids)?;
+        let written: usize = tx.query_row(
+            "SELECT COUNT(*) FROM bookmarks WHERE id IN (SELECT value FROM json_each(?1))",
+            [&ids_json],
+            |row| row.get::<_, i64>(0),
+        )? as usize;
         tx.commit()?;
         Ok(written)
     }
@@ -163,8 +169,9 @@ mod tests {
             bookmark("b1", "/b.md"),
             bookmark("b3", "/b.md"),
         ];
-        store.import_bookmarks(&imported).unwrap();
+        let written = store.import_bookmarks(&imported).unwrap();
 
+        assert_eq!(written, 1, "only the surviving row counts as imported");
         let all = store.get_all_bookmarks().unwrap();
         assert_eq!(all.len(), 1);
         assert_eq!(all[0].id, "b3");
