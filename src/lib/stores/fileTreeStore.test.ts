@@ -485,6 +485,19 @@ describe("fileTreeStore", () => {
     expect(computeTreeRows().some((r) => r.entry.path === "/other/file.md")).toBe(false);
   });
 
+  it("revealPath refreshes a stale cached listing when the target is newly added", async () => {
+    fileTreeStore.root = "/root";
+    fileTreeStore.expanded.set("/root", true);
+    fileTreeStore.children.set("/root", [entry("old.md")]);
+    const fresh = { ...entry("new.md"), path: "/root/new.md" };
+    mockedListDirectory.mockResolvedValue([fresh]);
+
+    const found = await revealPath("/root/new.md");
+
+    expect(found).toBe(true);
+    expect(fileTreeStore.children.get("/root")?.map((e) => e.path)).toContain("/root/new.md");
+  });
+
   it("revealPath waits for an in-flight root load before revealing", async () => {
     let resolveLoad: (value: FileEntry[]) => void = () => {};
     mockedListDirectory.mockImplementation((path: string) => {

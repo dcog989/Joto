@@ -360,6 +360,26 @@ describe("FileTree", () => {
     }
   });
 
+  it("follows the first open document when locked with no pinned root", async () => {
+    mockedListDirectory.mockResolvedValue([entry("doc.md")]);
+    settingsState.fileTreeLocked = true;
+    settingsState.fileTreeLockedRoot = "";
+    const originalTabs = appContext.editor.tabs;
+    const originalActiveTabId = appContext.app.activeTabId;
+
+    appContext.editor.tabs = [makeTab("t1", "/root/doc.md")];
+    appContext.app.activeTabId = "t1";
+
+    try {
+      render(FileTree);
+      await waitFor(() => expect(fileTreeStore.root).toBe("/root"));
+      expect(await screen.findByText("doc.md")).toBeTruthy();
+    } finally {
+      appContext.editor.tabs = originalTabs;
+      appContext.app.activeTabId = originalActiveTabId;
+    }
+  });
+
   it("filters to matching files within their containing folder while typing", async () => {
     mockedListDirectory.mockResolvedValue([{ ...entry("deep.md"), path: "/root/sub/deep.md" }]);
     fileTreeStore.root = "/root";

@@ -53,6 +53,8 @@ export interface FileEntry {
   is_dir: boolean;
   size: number;
   modified: string | null;
+  /** Resolved target for symlinks; absent for normal entries. */
+  canonical_path?: string | null;
 }
 
 /** One content-search hit: the matching line of a file under the tree root. */

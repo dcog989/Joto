@@ -8,10 +8,25 @@ pub struct FileEntry {
     pub is_dir: bool,
     pub size: u64,
     pub modified: Option<String>,
+    /// Resolved target for symlinks, so callers can spot directory cycles.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub canonical_path: Option<String>,
 }
 
 fn is_hidden(name: &str) -> bool {
     name.starts_with('.')
+}
+
+fn canonical_path_string(path: &std::path::Path) -> Option<String> {
+    let resolved = std::fs::canonicalize(path).ok()?;
+    let text = resolved.to_string_lossy().into_owned();
+    #[cfg(windows)]
+    {
+        if let Some(stripped) = text.strip_prefix(r"\\?\") {
+            return Some(stripped.to_string());
+        }
+    }
+    Some(text)
 }
 
 pub fn list_directory_sync(path: &str, show_hidden: bool) -> Result<Vec<FileEntry>, String> {
@@ -46,6 +61,11 @@ pub fn list_directory_sync(path: &str, show_hidden: bool) -> Result<Vec<FileEntr
         let is_dir = metadata.as_ref().map(|m| m.is_dir()).unwrap_or(false);
         let size = metadata.as_ref().map(|m| m.len()).unwrap_or(0);
         let modified = metadata.as_ref().and_then(|m| format_system_time(m.modified()));
+        let canonical_path = if is_symlink {
+            canonical_path_string(&entry.path())
+        } else {
+            None
+        };
 
         result.push(FileEntry {
             name,
@@ -53,6 +73,7 @@ pub fn list_directory_sync(path: &str, show_hidden: bool) -> Result<Vec<FileEntr
             is_dir,
             size,
             modified,
+            canonical_path,
         });
     }
 
@@ -215,6 +236,7 @@ mod tests {
         let link = entries.iter().find(|e| e.name == "link").unwrap();
 
         assert!(link.is_dir, "a symlinked directory must stay expandable");
+        assert_eq!(link.canonical_path, canonical_path_string(&target));
         fs::remove_dir_all(&dir).unwrap();
     }
 

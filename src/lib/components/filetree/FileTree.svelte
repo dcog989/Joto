@@ -57,7 +57,9 @@ let rootDir = $derived(activeTab?.path ? dirname(activeTab.path) : "");
 let lastFollowedDir = "";
 $effect(() => {
   if (treeFollowState.suspended) return;
-  if (settingsState.fileTreeLocked) return;
+  // A locked tree with a pinned root stays put; locking before any folder was
+  // open still follows the first file opened so the locked tree is usable.
+  if (settingsState.fileTreeLocked && (fileTreeStore.root || settingsState.fileTreeLockedRoot)) return;
   if (!rootDir || rootDir === lastFollowedDir) return;
   lastFollowedDir = rootDir;
   if (rootDir !== fileTreeStore.root) {

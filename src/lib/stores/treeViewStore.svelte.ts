@@ -1,6 +1,6 @@
 import type { FileEntry } from "$lib/types/api";
 import { fuzzyMatches } from "$lib/utils/fuzzyMatch";
-import { basename, dirname } from "$lib/utils/path";
+import { basename, dirname, normalizePath } from "$lib/utils/path";
 import { MAX_TREE_DEPTH, TREE_SKIP_DIRS } from "$lib/utils/searchScope";
 import {
   fileTreeStore,
@@ -47,10 +47,9 @@ export function computeTreeRows(): TreeRow[] {
   const rows: TreeRow[] = [];
   if (!root) return rows;
 
-  // Directory symlinks can point at an ancestor; without a visited set the
-  // depth-first expansion below would loop forever. Render each path once.
-  const visited = new Set<string>();
-  visited.add(root);
+  // Directory symlinks can point at an ancestor; keying on both the path and
+  // the symlink target keeps the depth-first expansion from revisiting one.
+  const visited = new Set<string>([normalizePath(root)]);
 
   rows.push({
     entry: rootEntry(root),
@@ -73,9 +72,11 @@ export function computeTreeRows(): TreeRow[] {
     const item = stack.pop();
     if (!item) break;
     const { entry, depth } = item;
-    if (visited.has(entry.path)) continue;
+    const identity = normalizePath(entry.canonical_path ?? entry.path);
+    if (visited.has(entry.path) || visited.has(identity)) continue;
     if (!passesMarkdownOnly(entry, showMarkdownOnly)) continue;
     visited.add(entry.path);
+    visited.add(identity);
     const isDir = entry.is_dir;
     const isOpen = isDir && (expanded.get(entry.path) ?? false);
     rows.push({
@@ -133,7 +134,7 @@ export async function applyFilter(query: string, markdownOnly: boolean): Promise
 type WalkNode = { entry: FileEntry; depth: number };
 
 async function searchTree(root: string, query: string, markdownOnly: boolean, generation: number): Promise<TreeRow[]> {
-  const visited = new Set<string>([root]);
+  const visited = new Set<string>([normalizePath(root)]);
   const ordered: WalkNode[] = [];
   const stack: WalkNode[] = [{ entry: rootEntry(root), depth: 0 }];
 
@@ -143,9 +144,8 @@ async function searchTree(root: string, query: string, markdownOnly: boolean, ge
     if (!node) break;
     ordered.push(node);
     if (!node.entry.is_dir) continue;
-    // A symlinked folder can point at one of its own ancestors, so the
-    // path-based visited set never repeats; folders at the cap stay as rows
-    // but are not listed, which ends the loop.
+    // The depth cap bounds symlink chains even when the target path is not
+    // known; folders at the cap stay as rows but are not listed.
     if (node.depth >= MAX_TREE_DEPTH) continue;
 
     if (!fileTreeStore.children.has(node.entry.path)) {
@@ -156,9 +156,11 @@ async function searchTree(root: string, query: string, markdownOnly: boolean, ge
     const kids = fileTreeStore.children.get(node.entry.path) ?? [];
     for (let i = kids.length - 1; i >= 0; i--) {
       const child = kids[i];
-      if (visited.has(child.path)) continue;
+      const identity = normalizePath(child.canonical_path ?? child.path);
+      if (visited.has(child.path) || visited.has(identity)) continue;
       if (child.is_dir && TREE_SKIP_DIRS.includes(child.name)) continue;
       visited.add(child.path);
+      visited.add(identity);
       if (child.is_dir) {
         // List folders only when the walk reaches them. Starting a load for
         // every discovered folder here floods the backend on a large tree.

@@ -212,6 +212,44 @@ describe("treeViewStore", () => {
     expect(treeViewStore.filterRows.some((r) => r.entry.path === "/root/note.md")).toBe(true);
   });
 
+  it("skips a symlinked folder whose canonical path is already visited", async () => {
+    fileTreeStore.root = "/root";
+    fileTreeStore.children.set("/root", [
+      {
+        name: "loop",
+        path: "/root/loop",
+        is_dir: true,
+        size: 0,
+        modified: null,
+        canonical_path: "/root",
+      },
+      entry("note.md"),
+    ]);
+
+    await applyFilter("note", false);
+
+    expect(mockedListDirectory).not.toHaveBeenCalledWith("/root/loop", false);
+    expect(treeViewStore.filterRows.map((r) => r.entry.path)).toContain("/root/note.md");
+  });
+
+  it("computeTreeRows skips a symlinked directory that resolves to an ancestor", () => {
+    fileTreeStore.root = "/root";
+    fileTreeStore.expanded.set("/root", true);
+    fileTreeStore.children.set("/root", [
+      {
+        name: "loop",
+        path: "/root/loop",
+        is_dir: true,
+        size: 0,
+        modified: null,
+        canonical_path: "/root",
+      },
+      entry("note.md"),
+    ]);
+
+    expect(computeTreeRows().map((r) => r.entry.path)).toEqual(["/root", "/root/note.md"]);
+  });
+
   it("searches folders named build, which may hold user files", async () => {
     mockedListDirectory.mockImplementation(async (path: string) =>
       path === "/root/build" ? [{ ...entry("notes.md"), path: "/root/build/notes.md" }] : [],

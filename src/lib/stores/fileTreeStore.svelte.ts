@@ -377,6 +377,15 @@ export function navigateInto(path: string): void {
  * a row in the tree afterwards; false when it is outside the root or filtered
  * out by the markdown-only mode.
  */
+async function awaitInFlightLoad(path: string): Promise<void> {
+  const pending = inFlightLoads.get(path);
+  if (pending) await pending;
+}
+
+function findListedEntry(dir: string, target: string): FileEntry | undefined {
+  return (fileTreeStore.children.get(dir) ?? []).find((entry) => entry.path === target);
+}
+
 export async function revealPath(target: string): Promise<boolean> {
   const root = fileTreeStore.root;
   if (!root) return false;
@@ -394,7 +403,15 @@ export async function revealPath(target: string): Promise<boolean> {
     chain.unshift(current);
     current = dirname(current);
   }
+  let parentDir = root;
   for (const dir of chain) {
+    const siblings = fileTreeStore.children.get(parentDir);
+    if (siblings && !siblings.some((entry) => entry.path === dir)) {
+      await awaitInFlightLoad(parentDir);
+      if (!findListedEntry(parentDir, dir)) {
+        await refreshPath(parentDir);
+      }
+    }
     fileTreeStore.expanded.set(dir, true);
     if (fileTreeStore.children.has(dir)) {
       if (await directoryNeedsRefresh(dir)) {
@@ -403,13 +420,23 @@ export async function revealPath(target: string): Promise<boolean> {
     } else {
       await loadChildren(dir);
     }
+    parentDir = dir;
   }
 
   // The target is visible only when it exists in its parent's listing and is
   // not pruned by the markdown-only mode (mirrors the tree builder's rule).
+  // A fresh file can be missing from cached children, so retry once against a
+  // forced listing instead of trusting a stale cache.
   const parent = dirname(target);
-  const listed = fileTreeStore.children.get(parent) ?? [];
-  const entry = listed.find((e) => e.path === target);
+  let entry = findListedEntry(parent, target);
+  if (!entry) {
+    await awaitInFlightLoad(parent);
+    entry = findListedEntry(parent, target);
+  }
+  if (!entry) {
+    await refreshPath(parent);
+    entry = findListedEntry(parent, target);
+  }
   if (!entry) return false;
   return passesMarkdownOnly(entry, settingsState.fileTreeShowMarkdownOnly);
 }

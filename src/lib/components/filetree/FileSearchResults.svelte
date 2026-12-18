@@ -30,7 +30,7 @@ let groups = $derived.by(() => {
 
 // Split the snippet at the hit so it can be emphasised without HTML. A regex
 // keeps the offsets in the original string when case folding changes lengths.
-let highlight = $derived(new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"));
+let highlight = $derived(new RegExp(query.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"));
 
 function segments(text: string): { value: string; hit: boolean }[] {
   const parts: { value: string; hit: boolean }[] = [];
