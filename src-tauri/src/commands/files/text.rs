@@ -9,6 +9,18 @@ fn bytes_to_mb(bytes: u64) -> u64 {
     bytes / 1024 / 1024
 }
 
+fn check_file_size(path: &str, size: u64, max_file_size: u64, action: &str) -> Result<(), String> {
+    if size <= max_file_size {
+        return Ok(());
+    }
+    log::warn!("File too large to {}: {} ({} MB)", action, path, bytes_to_mb(size));
+    Err(format!(
+        "File too large: {} MB (max {} MB)",
+        bytes_to_mb(size),
+        bytes_to_mb(max_file_size)
+    ))
+}
+
 #[derive(Serialize)]
 pub struct FileContent {
     pub content: String,
@@ -38,14 +50,7 @@ pub async fn read_text_file(path: String, app_handle: tauri::AppHandle) -> Resul
 
         let max_file_size = get_max_file_size_bytes(&app_handle).await;
 
-        if metadata.len() > max_file_size {
-            log::warn!("File too large to read: {} ({} MB)", path, bytes_to_mb(metadata.len()));
-            return Err(format!(
-                "File too large: {} MB (max {} MB)",
-                bytes_to_mb(metadata.len()),
-                bytes_to_mb(max_file_size)
-            ));
-        }
+        check_file_size(&path, metadata.len(), max_file_size, "read")?;
 
         let bytes = fs::read(&path)
             .await
@@ -79,6 +84,7 @@ pub async fn read_text_file(path: String, app_handle: tauri::AppHandle) -> Resul
 
 #[tauri::command]
 pub async fn write_text_file(
+    app_handle: tauri::AppHandle,
     path: String,
     content: String,
     encoding: Option<String>,
@@ -115,6 +121,9 @@ pub async fn write_text_file(
                 },
             };
 
+            let max_file_size = get_max_file_size_bytes(&app_handle).await;
+            check_file_size(&path, bytes.len() as u64, max_file_size, "save")?;
+
             crate::utils::atomic_write(&path_buf, &bytes)
                 .await
                 .map_err(|e| handle_io_error(Some(&path), "save file", e))?;
@@ -141,4 +150,22 @@ pub async fn write_binary_file(path: String, content: Vec<u8>) -> Result<(), Str
 
     log::debug!("Successfully wrote binary file: {}", path);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const ONE_MB: u64 = 1024 * 1024;
+
+    #[test]
+    fn accepts_a_file_at_the_size_limit() {
+        assert!(check_file_size("note.md", ONE_MB, ONE_MB, "save").is_ok());
+    }
+
+    #[test]
+    fn rejects_a_file_over_the_size_limit() {
+        let error = check_file_size("note.md", ONE_MB + 1, ONE_MB, "save").unwrap_err();
+        assert!(error.contains("File too large"), "{error}");
+    }
 }

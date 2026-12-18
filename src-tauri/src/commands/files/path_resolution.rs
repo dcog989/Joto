@@ -4,6 +4,9 @@ use std::path::{Path, PathBuf};
 #[tauri::command]
 pub async fn resolve_path_relative(base_path: Option<String>, click_path: String) -> Result<String, String> {
     validate_path_input(&click_path)?;
+    if let Some(base) = &base_path {
+        validate_path_input(base)?;
+    }
 
     // `~/…` is an explicit home-relative reference: expand it, then treat it as
     // absolute instead of a sibling directory literally named `~`.
@@ -87,6 +90,13 @@ mod tests {
 
         assert!(result.is_err(), "expected relative path without base to be rejected");
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[tokio::test]
+    async fn rejects_invalid_base_path() {
+        let result = resolve_path_relative(Some("bad\0base.md".to_string()), "notes.md".to_string()).await;
+
+        assert!(result.is_err(), "expected a base path with NUL to be rejected");
     }
 
     #[tokio::test]
