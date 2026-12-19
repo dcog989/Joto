@@ -10,6 +10,7 @@ import {
   saveCurrentFileAs,
   triggerReopenClosedTab,
 } from "$lib/utils/fileSystem";
+import { chooseAndImportMdz } from "$lib/utils/mdzip";
 import type { Command } from "./types";
 
 export const fileCommands: Command[] = [
@@ -31,6 +32,16 @@ export const fileCommands: Command[] = [
     defaultKey: "ctrl+o",
     global: true,
     handler: () => openFile(),
+  },
+  {
+    id: "file.importMdz",
+    labelKey: "command.importMdz",
+    category: "commandCategory.file",
+    global: true,
+    handler: async () => {
+      const entryPath = await chooseAndImportMdz();
+      if (entryPath) await openFile(entryPath);
+    },
   },
   {
     id: "file.save",

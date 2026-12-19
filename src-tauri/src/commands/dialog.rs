@@ -9,14 +9,26 @@ pub struct DialogFilter {
     extensions: Vec<String>,
 }
 
-/// Open a file picker parented to the calling window.
+/// Open a file or folder picker parented to the calling window.
 ///
 /// The dialog plugin only parents `open` on Windows and macOS; on Linux the
 /// parentless XDG-portal dialog is titled after the portal process and is not
 /// modal to the app window.
 #[tauri::command]
-pub async fn open_dialog(window: WebviewWindow, title: String, filters: Option<Vec<DialogFilter>>) -> Option<String> {
+pub async fn open_dialog(
+    window: WebviewWindow,
+    title: String,
+    filters: Option<Vec<DialogFilter>>,
+    directory: Option<bool>,
+    default_path: Option<String>,
+) -> Option<String> {
     let mut builder = window.dialog().file().set_parent(&window).set_title(title);
+    if let Some(path) = default_path.filter(|path| !path.is_empty()) {
+        builder = builder.set_directory(path);
+    }
+    if directory.unwrap_or(false) {
+        return builder.blocking_pick_folder().map(|path| path.to_string());
+    }
     for filter in filters.unwrap_or_default() {
         let extensions: Vec<&str> = filter.extensions.iter().map(String::as_str).collect();
         builder = builder.add_filter(filter.name, &extensions);

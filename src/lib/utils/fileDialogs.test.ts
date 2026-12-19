@@ -83,6 +83,13 @@ vi.mock("$lib/services/tabLoadStateMachine", () => ({
   waitForTabContentLoad: vi.fn(async () => lazyLoad.ready),
 }));
 
+const mdzipMocks = vi.hoisted(() => ({
+  isMdzPath: (path: string) => path.toLowerCase().endsWith(".mdz"),
+  chooseAndImportMdz: vi.fn(),
+}));
+
+vi.mock("$lib/utils/mdzip", () => mdzipMocks);
+
 vi.mock("@tauri-apps/plugin-dialog", () => ({
   open: vi.fn(),
   save: vi.fn(),
@@ -250,6 +257,24 @@ describe("renameFile", () => {
 });
 
 describe("openFile", () => {
+  it("imports an mdz archive and opens the extracted entry point", async () => {
+    const extracted = "/tmp/extracted/index.md";
+    const content = "# Imported\n";
+    fakeDisk.files.set(extracted, {
+      content,
+      mtime: fakeDisk.nextMtime(),
+      size: new TextEncoder().encode(content).length,
+      encoding: "UTF-8",
+      has_bom: false,
+    });
+    mdzipMocks.chooseAndImportMdz.mockResolvedValue(extracted);
+
+    await openFile("/tmp/guide.mdz");
+
+    expect(mdzipMocks.chooseAndImportMdz).toHaveBeenCalledWith("/tmp/guide.mdz");
+    expect(editorStore.tabs.some((tab) => tab.path === extracted)).toBe(true);
+  });
+
   beforeEach(() => {
     editorStore.tabs = [];
     appContext.app.activeTabId = null;

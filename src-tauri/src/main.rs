@@ -133,6 +133,8 @@ fn main() {
             commands::export::export_to_docx,
             commands::export::export_to_epub,
             commands::export::export_to_latex,
+            commands::mdzip::export_to_mdz,
+            commands::mdzip::import_mdz,
             commands::data::import_bookmarks,
             commands::data::import_file_history,
             commands::data::delete_orphan_files,

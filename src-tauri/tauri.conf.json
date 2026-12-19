@@ -61,6 +61,16 @@
     "linux": {
       "appimage": {
         "bundleMediaFramework": false
+      },
+      "deb": {
+        "files": {
+          "/usr/share/mime/packages/joto-mdz.xml": "../joto-mdz.xml"
+        }
+      },
+      "rpm": {
+        "files": {
+          "/usr/share/mime/packages/joto-mdz.xml": "../joto-mdz.xml"
+        }
       }
     },
     "fileAssociations": [
@@ -77,6 +87,13 @@
         "description": "Text Document",
         "role": "Editor",
         "mimeType": "text/plain"
+      },
+      {
+        "ext": ["mdz"],
+        "name": "MDZip Document",
+        "description": "MDZip Document",
+        "role": "Viewer",
+        "mimeType": "application/vnd.mdzip+zip"
       }
     ]
   },

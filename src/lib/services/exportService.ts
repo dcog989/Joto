@@ -12,10 +12,11 @@ import { logger } from "$lib/utils/logger";
 import { renderMarkdown } from "$lib/utils/markdownRust";
 import { buildExportHtml } from "./exportTemplates";
 
-const DOCUMENT_FILTER_KEYS: Record<"docx" | "epub" | "tex", MessageKey> = {
+const DOCUMENT_FILTER_KEYS: Record<"docx" | "epub" | "tex" | "mdz", MessageKey> = {
   docx: "export.docxFilter",
   epub: "export.epubFilter",
   tex: "export.texFilter",
+  mdz: "export.mdzFilter",
 };
 
 type ScreenshotModule = typeof import("modern-screenshot");
@@ -160,7 +161,7 @@ export class ExportService {
     }
   }
 
-  private async saveDocumentPath(tab: EditorTab, extension: "docx" | "epub" | "tex"): Promise<string | null> {
+  private async saveDocumentPath(tab: EditorTab, extension: "docx" | "epub" | "tex" | "mdz"): Promise<string | null> {
     return save({
       defaultPath: await exportDefaultPath(exportFileName(tab.title, tab.path, extension)),
       filters: [{ name: translate(DOCUMENT_FILTER_KEYS[extension]), extensions: [extension] }],
@@ -214,6 +215,43 @@ export class ExportService {
     } catch (err) {
       logger.file.warn("ExportEpubFailed", { error: String(err) });
       showToast("error", translate("export.failedGenerateDocument"));
+    }
+  }
+
+  async exportToMdz() {
+    const tab = this.getActiveTab();
+    if (!tab) {
+      showToast("error", translate("export.noActiveTab"));
+      return;
+    }
+
+    try {
+      const path = await this.saveDocumentPath(tab, "mdz");
+      if (!path) return;
+
+      showToast("info", translate("export.generatingDocument"));
+      const result = await callBackend(
+        "export_to_mdz",
+        {
+          path,
+          content: tab.content,
+          title: exportTitle(tab.title, tab.path),
+          sourcePath: tab.path ?? null,
+          flavor: appContext.settings.markdownFlavor,
+        },
+        "Export:Document",
+        { path: tab.path },
+      );
+      showToast("success", translate("export.exportedTo", { path }));
+      if (result.skipped.length > 0) {
+        showToast("warning", translate("export.mdzSkippedAssets", { count: result.skipped.length }));
+      }
+      if (result.outside.length > 0) {
+        showToast("warning", translate("export.mdzOutsideAssets", { count: result.outside.length }));
+      }
+    } catch (err) {
+      logger.file.warn("ExportMdzFailed", { error: String(err) });
+      showToast("error", translate("export.failedGenerateMdz"));
     }
   }
 

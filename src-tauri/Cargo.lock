@@ -4408,6 +4408,7 @@ dependencies = [
  "gtk",
  "harper-core",
  "log",
+ "mdzip-core",
  "office_oxide",
  "pdf_oxide",
  "regex",
@@ -4779,6 +4780,19 @@ name = "md5"
 version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7ebb8d8732c6a6df3d8f032a82911cfc747e00efb95cc46e8d0acd5b5b88570c"
+
+[[package]]
+name = "mdzip-core"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b18a0bec71d84cbb8f7505c4a89538184557bd2de05a611a804447ec7d16279b"
+dependencies = [
+ "crc32fast",
+ "miniz_oxide 0.9.1",
+ "serde",
+ "serde_json",
+ "unicode-normalization",
+]
 
 [[package]]
 name = "memchr"

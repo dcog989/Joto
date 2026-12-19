@@ -12,7 +12,8 @@ use std::process::Command;
 const DESKTOP_FILE_NAME: &str = "joto.desktop";
 const ICON_NAME: &str = "joto";
 const ICON_PNG: &[u8] = include_bytes!("../../icons/256x256.png");
-const MIME_TYPES: &str = "text/markdown;text/plain;";
+const MIME_XML: &str = include_str!("../../../joto-mdz.xml");
+const MIME_TYPES: &str = "text/markdown;text/plain;application/vnd.mdzip+zip;application/vnd.mdzip;";
 /// Made the default opener on first run. `text/plain` stays a supported type in
 /// the entry, but every `.txt` file is not taken over without being asked.
 const DEFAULT_MIME: &str = "text/markdown";
@@ -56,12 +57,22 @@ fn data_dir() -> Option<PathBuf> {
 fn install(appimage: &Path, data_dir: &Path) -> std::io::Result<()> {
     let applications_dir = data_dir.join("applications");
     let icon_dir = data_dir.join("icons/hicolor/256x256/apps");
+    let mime_root_dir = data_dir.join("mime");
+    let mime_packages_dir = mime_root_dir.join("packages");
     fs::create_dir_all(&applications_dir)?;
     fs::create_dir_all(&icon_dir)?;
+    fs::create_dir_all(&mime_packages_dir)?;
 
     let icon_path = icon_dir.join(format!("{}.png", ICON_NAME));
     if fs::read(&icon_path).ok().as_deref() != Some(ICON_PNG) {
         fs::write(&icon_path, ICON_PNG)?;
+    }
+
+    let mime_path = mime_packages_dir.join("joto-mdz.xml");
+    if fs::read_to_string(&mime_path).ok().as_deref() != Some(MIME_XML) {
+        fs::write(&mime_path, MIME_XML)?;
+        // Maps .mdz to the app's MIME type in the user's shared-mime-info database.
+        let _ = Command::new("update-mime-database").arg(&mime_root_dir).status();
     }
 
     let desktop_path = applications_dir.join(DESKTOP_FILE_NAME);
@@ -152,10 +163,21 @@ mod tests {
     }
 
     #[test]
+    fn mime_xml_maps_mdz_extension() {
+        assert!(MIME_XML.contains("type=\"application/vnd.mdzip+zip\""), "{MIME_XML}");
+        assert!(MIME_XML.contains("pattern=\"*.mdz\""), "{MIME_XML}");
+        assert!(MIME_XML.contains("alias type=\"application/vnd.mdzip\""), "{MIME_XML}");
+    }
+
+    #[test]
     fn desktop_entry_points_at_running_file() {
         let entry = desktop_entry(Path::new("/opt/Joto_1.0.0.AppImage"));
         assert!(entry.contains("Exec=/opt/Joto_1.0.0.AppImage %F\n"), "{}", entry);
         assert!(entry.contains("Icon=joto\n"), "{}", entry);
-        assert!(entry.contains("MimeType=text/markdown;text/plain;\n"), "{}", entry);
+        assert!(
+            entry.contains("MimeType=text/markdown;text/plain;application/vnd.mdzip+zip;application/vnd.mdzip;\n"),
+            "{}",
+            entry
+        );
     }
 }

@@ -14,6 +14,7 @@ package() {
     install -Dm755 "$startdir/../src-tauri/target/release/joto" "$pkgdir/usr/bin/joto"
 
     install -Dm644 "$startdir/../joto.desktop" "$pkgdir/usr/share/applications/joto.desktop"
+    install -Dm644 "$startdir/../joto-mdz.xml" "$pkgdir/usr/share/mime/packages/joto-mdz.xml"
 
     install -Dm644 "$startdir/../src-tauri/icons/icon.png" "$pkgdir/usr/share/icons/hicolor/512x512/apps/joto.png"
     install -Dm644 "$startdir/../src-tauri/icons/256x256.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/joto.png"

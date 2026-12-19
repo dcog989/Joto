@@ -45,6 +45,7 @@
 ### Export
 
 - **Documents:** PDF, DOCX, EPUB, LaTeX.
+- **MDZip:** export a document with its images to a portable `.mdz`, and import `.mdz` archives into a folder.
 - **Images:** PNG, WebP, SVG.
 - **Web:** standalone HTML.
 

@@ -47,6 +47,17 @@ export interface WriteFileResult {
   has_bom: boolean;
 }
 
+export interface ExportMdzResult {
+  assets: number;
+  skipped: string[];
+  outside: string[];
+}
+
+export interface ImportMdzResult {
+  entry_path: string;
+  files: number;
+}
+
 export interface FileEntry {
   name: string;
   path: string;
@@ -170,7 +181,12 @@ export interface BackendCommands {
     return: boolean;
   };
   open_dialog: {
-    args: { title: string; filters?: { name: string; extensions: string[] }[] };
+    args: {
+      title: string;
+      filters?: { name: string; extensions: string[] }[];
+      directory?: boolean;
+      defaultPath?: string | null;
+    };
     return: string | null;
   };
   add_to_file_history: {
@@ -375,6 +391,14 @@ export interface BackendCommands {
   export_to_latex: {
     args: { path: string; content: string; flavor: string | null };
     return: undefined;
+  };
+  export_to_mdz: {
+    args: { path: string; content: string; title: string; sourcePath: string | null; flavor: string | null };
+    return: ExportMdzResult;
+  };
+  import_mdz: {
+    args: { path: string; destination: string };
+    return: ImportMdzResult;
   };
   // Data Management
   import_bookmarks: {

@@ -37,6 +37,7 @@ import { formatDuration } from "$lib/utils/timing";
 import { getFileMetadata, readTextFile, resolveRelativePath, writeTextFile } from "./fileIO";
 import { getFilename, isMarkdownFile, SUPPORTED_TEXT_EXTENSIONS } from "./fileValidation";
 import { formatMarkdown } from "./formatterRust";
+import { chooseAndImportMdz, isMdzPath } from "./mdzip";
 
 /** Paths with an open in flight; a double-click must not create two tabs. */
 const openingPaths = new Set<string>();
@@ -50,6 +51,7 @@ export async function openFile(path?: string): Promise<void> {
       const selected = await openDialog({
         filters: [
           { name: translate("fileOps.textFilter"), extensions: SUPPORTED_TEXT_EXTENSIONS },
+          { name: translate("fileOps.mdzFilter"), extensions: ["mdz"] },
           { name: translate("fileOps.allFiles"), extensions: ["*"] },
         ],
       });
@@ -58,21 +60,30 @@ export async function openFile(path?: string): Promise<void> {
     }
 
     const sanitizedPath = normalizePath(targetPath);
-    const existingTab = appContext.editor.tabs.find((t) => t.path === sanitizedPath);
-
-    if (existingTab) {
-      // Re-opening an already-open file still bumps its history entry.
-      addToFileHistory(sanitizedPath);
-      appContext.app.activeTabId = existingTab.id;
-      pushToMru(existingTab.id);
-      return;
-    }
-
     // A double-click fires two clicks before the first open adds its tab; the
-    // second one joins the first instead of reading the file again.
+    // second one joins the first instead of reading the file or importing
+    // the archive again.
     if (openingPaths.has(sanitizedPath)) return;
     openingPaths.add(sanitizedPath);
     try {
+      if (isMdzPath(sanitizedPath)) {
+        const entryPath = await chooseAndImportMdz(sanitizedPath);
+        if (entryPath) {
+          await openFile(entryPath);
+        }
+        return;
+      }
+
+      const existingTab = appContext.editor.tabs.find((t) => t.path === sanitizedPath);
+
+      if (existingTab) {
+        // Re-opening an already-open file still bumps its history entry.
+        addToFileHistory(sanitizedPath);
+        appContext.app.activeTabId = existingTab.id;
+        pushToMru(existingTab.id);
+        return;
+      }
+
       await openNewTab(sanitizedPath, start);
     } finally {
       openingPaths.delete(sanitizedPath);

@@ -82,6 +82,51 @@ describe("ExportService", () => {
     expect(mocks.showToast).toHaveBeenCalledWith("error", "export.failedSaveHtml");
   });
 
+  it("derives the MDZip filename and passes the source path and flavor", async () => {
+    mocks.appContext.editor.tabs = [tab({ title: "1. Intro" })];
+    mocks.save.mockResolvedValue("/tmp/out.mdz");
+    mocks.callBackend.mockResolvedValue({ assets: 1, skipped: [], outside: [] });
+
+    await exportService.exportToMdz();
+
+    expect(mocks.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        defaultPath: "/home/user/1. Intro.mdz",
+        filters: [{ name: "export.mdzFilter", extensions: ["mdz"] }],
+      }),
+    );
+    expect(mocks.callBackend).toHaveBeenCalledWith(
+      "export_to_mdz",
+      expect.objectContaining({
+        path: "/tmp/out.mdz",
+        content: "# Notes",
+        title: "1. Intro",
+        sourcePath: "/docs/notes.md",
+        flavor: "gfm",
+      }),
+      "Export:Document",
+      { path: "/docs/notes.md" },
+    );
+  });
+
+  it("warns when MDZip export skipped images", async () => {
+    mocks.save.mockResolvedValue("/tmp/out.mdz");
+    mocks.callBackend.mockResolvedValue({ assets: 1, skipped: ["missing.png", "gone.png"], outside: [] });
+
+    await exportService.exportToMdz();
+
+    expect(mocks.showToast).toHaveBeenCalledWith("warning", "export.mdzSkippedAssets");
+  });
+
+  it("warns when MDZip export includes images from outside the document folder", async () => {
+    mocks.save.mockResolvedValue("/tmp/out.mdz");
+    mocks.callBackend.mockResolvedValue({ assets: 1, skipped: [], outside: ["/shared/photo.png"] });
+
+    await exportService.exportToMdz();
+
+    expect(mocks.showToast).toHaveBeenCalledWith("warning", "export.mdzOutsideAssets");
+  });
+
   it("does not open the save dialog for an image when the render failed", async () => {
     mocks.renderMarkdown.mockResolvedValue({ html: "<div>error</div>", headings: [], failed: true });
 

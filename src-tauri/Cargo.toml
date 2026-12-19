@@ -23,6 +23,7 @@ flexi_logger = { version = "0.32", default-features = false, features = ["colors
 fontdb = "0.24"
 harper-core = { version = "3.2", default-features = false, features = ["concurrent"], optional = true }
 log = "0.4"
+mdzip-core = "0.1"
 office_oxide = { version = "0.1.17", default-features = false, optional = true }
 pdf_oxide = { version = "0.3", default-features = false, features = ["icc"], optional = true }
 regex = "1.13"

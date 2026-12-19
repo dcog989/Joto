@@ -13,6 +13,7 @@ export type ErrorContext =
   | "File:StatDirectory"
   | "File:SearchContents"
   | "File:OpenDialog"
+  | "File:Import"
   | "Markdown:Render"
   | "Settings:Load"
   | "Settings:Save"

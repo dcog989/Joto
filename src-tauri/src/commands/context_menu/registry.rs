@@ -64,7 +64,7 @@ pub fn set_context_menu() -> Result<(), String> {
         }
 
         let (types_key, _) = app_key.create_subkey("SupportedTypes").map_err(|e| e.to_string())?;
-        for ext in &[".md", ".markdown", ".txt"] {
+        for ext in &[".md", ".markdown", ".txt", ".mdz"] {
             if let Err(e) = types_key.set_value(ext, &"") {
                 log::warn!("Failed to set SupportedTypes for {}: {}", ext, e);
             }
@@ -82,7 +82,7 @@ pub fn set_context_menu() -> Result<(), String> {
         "OpenWithList entry",
     );
 
-    for ext in &[".md", ".markdown", ".txt"] {
+    for ext in &[".md", ".markdown", ".txt", ".mdz"] {
         create_or_warn(
             &hkcu,
             &format!(r"Software\Classes\{}\OpenWithList\{}", ext, exe_name),
@@ -128,11 +128,11 @@ pub fn remove_context_menu() -> Result<(), String> {
     let list_path = format!(r"Software\Classes\*\OpenWithList\{}", exe_name);
     delete_with_tracking(&list_path, "Global OpenWithList");
 
-    for ext in &[".md", ".markdown", ".txt"] {
+    for ext in &[".md", ".markdown", ".txt", ".mdz"] {
         let ext_list_path = format!(r"Software\Classes\{}\OpenWithList\{}", ext, exe_name);
         delete_with_tracking(&ext_list_path, &format!("OpenWithList for {}", ext));
 
-        if *ext != ".txt" {
+        if matches!(*ext, ".md" | ".markdown") {
             let edit_path = format!(r"Software\Classes\{}\shell\Edit", ext);
             delete_with_tracking(&edit_path, &format!("Edit verb for {}", ext));
         }

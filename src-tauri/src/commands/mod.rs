@@ -8,6 +8,7 @@ pub mod files;
 pub mod fonts;
 pub mod logging;
 pub mod markdown;
+pub mod mdzip;
 pub mod opener;
 pub mod search;
 pub mod session;

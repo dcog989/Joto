@@ -42,6 +42,12 @@ export const exportCommands: Command[] = [
     handler: () => exportService.exportToEpub(),
   },
   {
+    id: "export.mdz",
+    labelKey: "command.exportMdz",
+    category: "commandCategory.export",
+    handler: () => exportService.exportToMdz(),
+  },
+  {
     id: "export.latex",
     labelKey: "command.exportLatex",
     category: "commandCategory.export",

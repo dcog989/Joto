@@ -79,6 +79,10 @@ export class TabContextMenuLogic {
       handler: () => this.doExport(() => exportService.exportToEpub()),
     },
     {
+      label: translate("tabContextMenu.exportToMdz"),
+      handler: () => this.doExport(() => exportService.exportToMdz()),
+    },
+    {
       label: translate("tabContextMenu.exportToLatex"),
       handler: () => this.doExport(() => exportService.exportToLatex()),
     },
