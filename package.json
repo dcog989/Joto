@@ -25,7 +25,7 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.3",
     "@colordx/core": "^7.6.0",
-    "@sveltekit-i18n/base": "^3.5.1",
+    "@sveltekit-i18n/base": "^3.6.0",
     "@sveltekit-i18n/extension-stores": "^3.3.0",
     "@sveltekit-i18n/parser-icu": "^3.1.1",
     "@tauri-apps/api": "^2.13.0",
@@ -59,12 +59,9 @@
     "marked": "^18.4.2",
     "svelte": "^5.61.1",
     "svelte-check": "4.8.1",
-    "typescript": "6.0.3",
+    "typescript": "7.1.2",
     "vite": "^8.4.4",
     "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^5.1.2"
-  },
-  "overrides": {
-    "typescript": "6.0.3"
   }
 }
