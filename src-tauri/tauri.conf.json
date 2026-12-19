@@ -3,8 +3,8 @@
   "productName": "Joto",
   "identifier": "com.joto.editor",
   "build": {
-    "beforeDevCommand": "bunx --bun vite dev",
-    "beforeBuildCommand": "bunx --bun vite build",
+    "beforeDevCommand": "bunx vite dev",
+    "beforeBuildCommand": "bunx vite build",
     "devUrl": "http://localhost:1420",
     "frontendDist": "../build"
   },

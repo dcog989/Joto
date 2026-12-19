@@ -49,7 +49,7 @@ check-release: lint format-check check-types test build
 # Svelte type check.
 check-types:
     bunx svelte-kit sync
-    bunx svelte-check --tsconfig ./tsconfig.json --config ./vite.config.ts --tsgo
+    bunx svelte-check --tsconfig ./tsconfig.json --config ./vite.config.ts
 
 #----------------------------------------------------------------------
 # Remove project build output and dependencies.

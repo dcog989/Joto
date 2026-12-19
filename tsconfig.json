@@ -21,5 +21,6 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "exclude": ["scripts", "src-tauri", "node_modules", "build"]
+  "exclude": ["scripts", "src-tauri", "node_modules", "build"],
+  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper", "include": ["src/**/*"] }]
 }
