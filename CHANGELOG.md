@@ -3,6 +3,14 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v2.2.0 - 2026-12-19
+#### Features
+- add MDZip export and import support - (30e257d) - dcog989
+#### Miscellaneous Chores
+- updates - (4bc4d6a) - dcog989
+
+- - -
+
 ## v2.1.1 - 2026-12-19
 #### Bug Fixes
 - (**bookmarks**) roll back failed writes and preserve drafts - (e4aba50) - dcog989

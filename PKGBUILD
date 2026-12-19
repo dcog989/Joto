@@ -1,5 +1,5 @@
 pkgname=joto
-pkgver=2.1.1
+pkgver=2.2.0
 pkgrel=1
 pkgdesc="The only Markdown editor you need."
 arch=('x86_64')
