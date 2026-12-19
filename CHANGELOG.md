@@ -3,6 +3,72 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v2.1.1 - 2026-12-19
+#### Bug Fixes
+- (**bookmarks**) roll back failed writes and preserve drafts - (e4aba50) - dcog989
+- (**ci**) split Pages build and deploy into separate jobs - (fd63b8c) - dcog989
+- (**commands**) respect JSON frontmatter and chord order - (404600c) - dcog989
+- (**db**) report surviving bookmark import rows - (f66d246) - dcog989
+- (**db**) remove journal sidecars and count surviving imports - (b6ebe6a) - dcog989
+- (**editor**) keep lint and spellcheck state current - (1ab1e1f) - dcog989
+- (**editor**) fix frontmatter parser typing and fence picker dispatch - (b806f5a) - dcog989
+- (**editor**) keep recent-change markers aligned across edits - (361f6ef) - dcog989
+- (**editor**) resolve chunk 8 review findings - (0933381) - dcog989
+- (**editor**) match backend brace JSON frontmatter parsing - (43e8074) - dcog989
+- (**editor**) highlight only the hovered link on Ctrl+hover - (8648664) - dcog989
+- (**errors**) preserve log order and handle failures safely - (2d096af) - dcog989
+- (**export**) escape templates, name files safely and abort failed renders - (0f04868) - dcog989
+- (**export**) guard footnotes, task items and URLs in LaTeX - (6fdbce5) - dcog989
+- (**files**) keep rename history, line endings and link checks consistent - (9e9c0a2) - dcog989
+- (**files**) verify disk content before overwrite checks - (3fe357c) - dcog989
+- (**files**) enforce save limit and validate resolution base - (9affe12) - dcog989
+- (**filetree**) dedupe symlink loops and refresh stale reveal caches - (3a760ed) - dcog989
+- (**filetree**) retarget bookmarks and history on rename or move - (ccfc106) - dcog989
+- (**fs**) clean up atomic writes and support long filenames - (79877dc) - dcog989
+- (**history**) roll back failed mutations and keep search - (9b3234d) - dcog989
+- (**markdown**) guard rumdl config loads against failures and races - (0fd375f) - dcog989
+- (**markdown**) correct decoration reveal and widget edge cases - (1ae5378) - dcog989
+- (**markdown**) apply workspace rumdl config to unsaved buffers - (5e0ac3e) - dcog989
+- (**markdown**) fix TOC insertion and heading detection - (55708a8) - dcog989
+- (**markdown**) preserve text and links in linkified output - (57a2ea7) - dcog989
+- (**minimap**) align line lookups and cache scans per view - (6ca0715) - dcog989
+- (**outline**) match comrak heading anchors - (ac4f0ba) - dcog989
+- (**paths**) preserve image roots and nested static folders - (ef689dd) - dcog989
+- (**preview**) load highlight.js only for highlightable blocks - (51755b8) - dcog989
+- (**preview**) keep preview state across rerenders - (0127eee) - dcog989
+- (**scroll-sync**) rebuild maps on resize and cancel stale animations - (2ab32bf) - dcog989
+- (**search**) load restored tabs and order find actions before debounce - (e058f09) - dcog989
+- (**search**) honor walk cap and report per-file truncation - (17d9593) - dcog989
+- (**session**) preserve tab content and keep metadata refresh clean - (f089d77) - dcog989
+- (**session**) reschedule debounced save after slow writes - (595cf27) - dcog989
+- (**settings**) guard writes after failed load and sanitize nested values - (4f95090) - dcog989
+- (**settings**) time out hung GPU probes in system info - (0c57bb6) - dcog989
+- (**settings**) clamp negative max file size and test preserved keys - (9fb5491) - dcog989
+- (**spellcheck**) serialize dictionary updates and guard init state - (12bdc81) - dcog989
+- (**text**) correct client transform edge cases - (a2b9b20) - dcog989
+- (**themes**) reject unsafe custom accent colour values - (e7f5888) - dcog989
+- (**ui**) fix palette selection, font retries and toast timers - (1fd8827) - dcog989
+- (**ui**) harden modal focus, shortcuts and picker keyboard handling - (1af0b12) - dcog989
+- (**ui**) target editor menu actions to their tab and fix edge cases - (faf9417) - dcog989
+- (**ui**) fix tab, status bar and menu keyboard and focus behavior - (bcbf9fb) - dcog989
+- (**ui**) keep displayed tab and tooltip ownership stable - (69c4c4f) - dcog989
+- (**ui**) keep the search icon visible and place the text after it - (37a0e3e) - dcog989
+#### Tests
+- (**markdown**) cover Harper grammar cache and mapping - (aff56ed) - dcog989
+- (**portable**) cover portable mode detection - (9cc8aaf) - dcog989
+#### Refactoring
+- (**text**) remove unused operation metadata - (39d471f) - dcog989
+- (**ui**) move field height, empty states, titles and menu separators into base styles - (0fd6467) - dcog989
+#### Miscellaneous Chores
+- (**deps**) enable TypeScript 7.1 content mapper for svelte-check - (6954b8c) - dcog989
+- (**deps**) bump the actions group with 2 updates - (3aced02) - dependabot[bot]
+- (**files**) remove unused copy_file command - (22a77c8) - dcog989
+- (**utils**) remove unused timed_info macro - (99ea710) - dcog989
+- updates, TS 7.1 - (f7a06b9) - dcog989
+- updates - (7e39ad8) - dcog989
+
+- - -
+
 ## v2.1.0 - 2026-12-13
 #### Features
 - (**filetree**) add an option to collapse sibling folders on expand - (061b14f) - dcog989
