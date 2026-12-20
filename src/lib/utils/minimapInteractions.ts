@@ -39,8 +39,19 @@ export function handleTrackPointerDown(
   // layout that was drawn, not the (estimated, shifting) `scrollHeight`.
   function scrollToLine(line0: number) {
     const safeLine = Math.max(0, Math.min(line0, doc.lines - 1));
+    const line = doc.line(safeLine + 1);
     const maxScroll = Math.max(0, sd.scrollHeight - sd.clientHeight);
-    const target = editorView.lineBlockAt(doc.line(safeLine + 1).from).top;
+    const block = editorView.lineBlockAt(line.from);
+    let target = block.top;
+    if (block.height > 0 && block.to > block.from) {
+      const startLine = doc.lineAt(block.from).number;
+      const endLine = doc.lineAt(block.to - 1).number;
+      if (endLine > startLine) {
+        // Rendered table widgets replace several source lines with one block;
+        // interpolate inside its height so dragging across it stays continuous.
+        target += (block.height * (line.number - startLine)) / (endLine - startLine);
+      }
+    }
     sd.scrollTop = Math.max(0, Math.min(maxScroll, target));
   }
 

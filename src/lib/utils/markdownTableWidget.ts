@@ -12,6 +12,8 @@ import { resolveImageSrc } from "./resolveImagePath";
 
 export type TableAlignment = "left" | "center" | "right" | "none";
 
+/** Approximate rendered row height so CodeMirror does not collapse tables to one line until they scroll into view. */
+const ESTIMATED_TABLE_ROW_HEIGHT_PX = 30;
 const BLOCKQUOTE_PREFIX = /^\s*>+\s?/;
 const ALIGN_CENTER = /^:.*:$/;
 const ALIGN_RIGHT = /^:?.*:$/;
@@ -288,6 +290,8 @@ export interface RenderedTable {
   html: string;
   /** Rendered cells in DOM order: header cells, then body rows. */
   cells: RenderedCell[];
+  /** Header plus body rows, used for the widget height estimate. */
+  rowCount: number;
 }
 
 export function renderTable(source: string): RenderedTable {
@@ -323,6 +327,7 @@ export function renderTable(source: string): RenderedTable {
   return {
     html: `<table><thead><tr>${headerHtml}</tr></thead><tbody>${bodyHtml}</tbody></table>`,
     cells,
+    rowCount: Math.max(1, content.length - 1),
   };
 }
 
@@ -374,9 +379,14 @@ class MarkdownTableWidget extends WidgetType {
     private readonly to: number,
     private readonly html: string,
     private readonly cells: RenderedCell[],
+    private readonly rowCount: number,
     private readonly getTabDirectory: GetTabDirectory,
   ) {
     super();
+  }
+
+  get estimatedHeight(): number {
+    return this.rowCount * ESTIMATED_TABLE_ROW_HEIGHT_PX;
   }
 
   eq(other: MarkdownTableWidget): boolean {
@@ -454,8 +464,8 @@ function buildTableDecorations(
   for (const span of spans) {
     if (selectionTouchesTable(state, span)) continue;
     const { from, to } = span;
-    const { html, cells } = renderTable(state.doc.sliceString(from, to));
-    ranges.push(tableWidgetDeco(from, to, html, cells, getTabDirectory));
+    const { html, cells, rowCount } = renderTable(state.doc.sliceString(from, to));
+    ranges.push(tableWidgetDeco(from, to, html, cells, rowCount, getTabDirectory));
     const lineStart = state.doc.lineAt(from).from;
     if (lineStart < from) {
       ranges.push(Decoration.replace({}).range(lineStart, from));
@@ -469,10 +479,11 @@ function tableWidgetDeco(
   to: number,
   html: string,
   cells: RenderedCell[],
+  rowCount: number,
   getTabDirectory: GetTabDirectory,
 ): Range<Decoration> {
   return Decoration.replace({
-    widget: new MarkdownTableWidget(from, to, html, cells, getTabDirectory),
+    widget: new MarkdownTableWidget(from, to, html, cells, rowCount, getTabDirectory),
   }).range(from, to);
 }
 
