@@ -17,6 +17,13 @@ describe("splitRow", () => {
   it("handles escaped pipes", () => {
     expect(splitRow("| a \\| b | c |")).toEqual(["a | b", "c"]);
   });
+
+  it("keeps pipes inside inline code in one cell", () => {
+    expect(splitRow("| `fd -t f -X wc -l | sort -rn` | Description |")).toEqual([
+      "`fd -t f -X wc -l | sort -rn`",
+      "Description",
+    ]);
+  });
 });
 
 describe("parseAlignment", () => {
@@ -136,5 +143,10 @@ describe("renderTable", () => {
   it("maps characters after an escaped pipe back to their raw offsets", () => {
     const { cells } = renderTable("| A |\n| --- |\n| a \\| b |");
     expect(cells[1].map).toEqual([0, 1, 3, 4, 5]);
+  });
+
+  it("renders inline code containing a pipe as one cell", () => {
+    const { html } = renderTable("| Command | Description |\n| --- | --- |\n| `fd -t f -X wc -l | sort -rn` | Lines |");
+    expect(html).toContain("<td><code>fd -t f -X wc -l | sort -rn</code></td><td>Lines</td>");
   });
 });

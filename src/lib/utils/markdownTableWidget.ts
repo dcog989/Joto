@@ -35,6 +35,22 @@ interface RawCell {
   rawOffsets: number[];
 }
 
+/** Index just past the closing backtick run of equal length, or -1 if unclosed. */
+function findCodeSpanEnd(row: string, from: number, runLength: number): number {
+  let i = from;
+  while (i < row.length) {
+    if (row[i] !== "`") {
+      i += 1;
+      continue;
+    }
+    let runEnd = i;
+    while (row[runEnd] === "`") runEnd += 1;
+    if (runEnd - i === runLength) return runEnd;
+    i = runEnd;
+  }
+  return -1;
+}
+
 function splitRowWithOffsets(row: string): TableCellSpan[] {
   const cells: RawCell[] = [];
   let current = "";
@@ -42,6 +58,26 @@ function splitRowWithOffsets(row: string): TableCellSpan[] {
   let currentStart = 0;
   for (let i = 0; i < row.length; i++) {
     const ch = row[i];
+    if (ch === "`") {
+      let runEnd = i;
+      while (row[runEnd] === "`") runEnd += 1;
+      const spanEnd = findCodeSpanEnd(row, runEnd, runEnd - i);
+      if (spanEnd >= 0) {
+        // A pipe inside a code span is cell content, not a column separator.
+        for (let j = i; j < spanEnd; j++) {
+          if (row[j] === "\\" && row[j + 1] === "|") {
+            current += "|";
+            currentOffsets.push(j + 1);
+            j += 1;
+          } else {
+            current += row[j];
+            currentOffsets.push(j);
+          }
+        }
+        i = spanEnd - 1;
+        continue;
+      }
+    }
     if (ch === "\\" && row[i + 1] === "|") {
       current += "|";
       // Map the unescaped pipe back to the pipe source character, not the backslash.
