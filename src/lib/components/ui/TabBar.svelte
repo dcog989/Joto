@@ -203,7 +203,7 @@ $effect(() => {
   >
     <button
       type="button"
-      use:tooltip={$t("tabBar.switchTab")}
+      {@attach tooltip($t("tabBar.switchTab"))}
       aria-expanded={showDropdown}
       class="text-fg-muted hover-surface flex h-full items-center gap-1 text-ui"
       onclick={() => (showDropdown = !showDropdown)}
@@ -249,7 +249,7 @@ $effect(() => {
       }}
     >
       {#each appContext.editor.tabs as tab (tab.id)}
-        {@const isTabCollapsed = appContext.settings.collapsePinnedTabs && tab.isPinned}
+        {const isTabCollapsed = $derived(appContext.settings.collapsePinnedTabs && tab.isPinned)}
         <div
           role="presentation"
           class="flex h-full touch-none items-stretch outline-none select-none"
@@ -278,7 +278,9 @@ $effect(() => {
 
       <button
         type="button"
-        use:tooltip={`${$t("tabBar.newTab")}${shortcutManager.getShortcutDisplay("file.new") ? ` (${shortcutManager.getShortcutDisplay("file.new")})` : ""}`}
+        {@attach tooltip(
+          `${$t("tabBar.newTab")}${shortcutManager.getShortcutDisplay("file.new") ? ` (${shortcutManager.getShortcutDisplay("file.new")})` : ""}`,
+        )}
         class="btn-icon h-8 w-8 shrink-0"
         onclick={async () => {
           const newTabId = await createNewFile();
@@ -315,7 +317,9 @@ $effect(() => {
   <div class="flex h-full items-stretch border-l">
     <button
       type="button"
-      use:tooltip={`${$t("outline.title")}${shortcutManager.getShortcutDisplay("view.toggleOutline") ? ` (${shortcutManager.getShortcutDisplay("view.toggleOutline")})` : ""}`}
+      {@attach tooltip(
+        `${$t("outline.title")}${shortcutManager.getShortcutDisplay("view.toggleOutline") ? ` (${shortcutManager.getShortcutDisplay("view.toggleOutline")})` : ""}`,
+      )}
       class="btn-icon relative h-8 w-8 shrink-0"
       onclick={() => toggleOutline()}
     >
@@ -323,7 +327,7 @@ $effect(() => {
     </button>
     <button
       type="button"
-      use:tooltip={$t("tabBar.menu")}
+      {@attach tooltip($t("tabBar.menu"))}
       aria-expanded={showMenu}
       class="btn-icon relative h-8 w-8 shrink-0"
       onclick={() => (showMenu = !showMenu)}

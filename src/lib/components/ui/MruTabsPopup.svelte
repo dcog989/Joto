@@ -37,13 +37,12 @@ let mruTabs = $derived(
 
   <div class="flex flex-col gap-2 p-4">
     {#each mruTabs as tab, index (tab.id)}
-      {@const isSelected = tab.id === selectedId}
+      {const isSelected = $derived(tab.id === selectedId)}
       <button
         type="button"
-        class="list-row mru-item rounded border outline-none"
-        class:border-transparent={isSelected}
+        class={["list-row mru-item rounded border outline-none", isSelected && "border-transparent"]}
         data-selected={isSelected}
-        use:scrollIntoView={isSelected}
+        {@attach scrollIntoView(isSelected)}
         onclick={() => {
           onSelect(tab.id);
           onClose();
@@ -58,12 +57,12 @@ let mruTabs = $derived(
         <div class="flex min-w-0 flex-1 items-center gap-2">
           <span class="min-w-0 truncate font-medium">{tab.customTitle || tab.title}</span>
           {#if tab.path}
-            <span class="mru-path row-meta min-w-0 flex-1 truncate" use:tooltip={tab.path}>{tab.path}</span>
+            <span class="mru-path row-meta min-w-0 flex-1 truncate" {@attach tooltip(tab.path)}>{tab.path}</span>
           {/if}
         </div>
 
         {#if tab.isDirty}
-          <div class="mru-dot" use:tooltip={$t("mruTabs.modified")}></div>
+          <div class="mru-dot" {@attach tooltip($t("mruTabs.modified"))}></div>
         {/if}
       </button>
     {/each}

@@ -94,13 +94,13 @@ function select(family: string | undefined) {
       {#if filtered.length > 0}
         <div class="flex flex-col gap-2">
           {#each filtered as family, index (family)}
-            {@const isSelected = index === nav.selectedIndex}
+            {const isSelected = $derived(index === nav.selectedIndex)}
             <button
               type="button"
               class="list-row rounded border text-left transition-colors outline-none"
               data-selected={isSelected}
               style:font-family={familyCss(family)}
-              use:scrollIntoView={isSelected}
+              {@attach scrollIntoView(isSelected)}
               onclick={() => select(family)}
             >
               <span class="text-ui truncate">{family}</span>

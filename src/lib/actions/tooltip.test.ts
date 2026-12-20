@@ -11,10 +11,10 @@ function hover(node: HTMLElement) {
 function mountTooltip() {
   const node = document.createElement("button");
   document.body.appendChild(node);
-  return { node, action: tooltip(node, "Show File Tree") };
+  return { node, cleanup: tooltip("Show File Tree")(node) };
 }
 
-describe("tooltip action", () => {
+describe("tooltip attachment", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     tooltipStore.visible = false;
@@ -29,36 +29,36 @@ describe("tooltip action", () => {
 
   it("does not show while the window is unfocused", () => {
     vi.spyOn(document, "hasFocus").mockReturnValue(false);
-    const { node, action } = mountTooltip();
+    const { node, cleanup } = mountTooltip();
 
     hover(node);
     vi.advanceTimersByTime(ADVANCE_PAST_DELAY_MS);
 
     expect(tooltipStore.visible).toBe(false);
-    action.destroy();
+    cleanup();
   });
 
   it("does not show after the window-exit cleanup", () => {
     vi.spyOn(document, "hasFocus").mockReturnValue(true);
-    const { node, action } = mountTooltip();
+    const { node, cleanup } = mountTooltip();
 
     hover(node);
     cancelPendingTooltips();
     vi.advanceTimersByTime(ADVANCE_PAST_DELAY_MS);
 
     expect(tooltipStore.visible).toBe(false);
-    action.destroy();
+    cleanup();
   });
 
   it("shows while the window is focused", () => {
     vi.spyOn(document, "hasFocus").mockReturnValue(true);
-    const { node, action } = mountTooltip();
+    const { node, cleanup } = mountTooltip();
 
     hover(node);
     vi.advanceTimersByTime(ADVANCE_PAST_DELAY_MS);
 
     expect(tooltipStore.visible).toBe(true);
-    action.destroy();
+    cleanup();
   });
 
   it("keeps the visible tooltip when an unrelated node is destroyed", () => {
@@ -70,8 +70,8 @@ describe("tooltip action", () => {
     vi.advanceTimersByTime(ADVANCE_PAST_DELAY_MS);
     expect(tooltipStore.visible).toBe(true);
 
-    first.action.destroy();
+    first.cleanup();
     expect(tooltipStore.visible).toBe(true);
-    second.action.destroy();
+    second.cleanup();
   });
 });

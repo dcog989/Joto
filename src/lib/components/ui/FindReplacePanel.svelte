@@ -375,7 +375,7 @@ onDestroy(cancelPendingSearch);
                 aria-pressed={searchState.matchCase}
                 aria-label={$t("findReplace.matchCase")}
                 onclick={toggleMatchCase}
-                use:tooltip={$t("findReplace.matchCase")}
+                {@attach tooltip($t("findReplace.matchCase"))}
               >
                 <CaseSensitive size={16} />
               </button>
@@ -385,7 +385,7 @@ onDestroy(cancelPendingSearch);
                 aria-pressed={searchState.matchWholeWord}
                 aria-label={$t("findReplace.wholeWord")}
                 onclick={toggleWholeWord}
-                use:tooltip={$t("findReplace.wholeWord")}
+                {@attach tooltip($t("findReplace.wholeWord"))}
               >
                 <WholeWord size={16} />
               </button>
@@ -395,7 +395,7 @@ onDestroy(cancelPendingSearch);
                 aria-pressed={searchState.useRegex}
                 aria-label={$t("findReplace.regex")}
                 onclick={toggleRegex}
-                use:tooltip={$t("findReplace.regex")}
+                {@attach tooltip($t("findReplace.regex"))}
               >
                 <Regex size={16} />
               </button>
@@ -405,9 +405,9 @@ onDestroy(cancelPendingSearch);
                 aria-pressed={searchScope === "all"}
                 aria-label={$t("findReplace.allOpenDocuments")}
                 onclick={toggleScope}
-                use:tooltip={searchScope === "all"
-                  ? $t("findReplace.allOpenDocuments")
-                  : $t("findReplace.currentDocument")}
+                {@attach tooltip(
+                  searchScope === "all" ? $t("findReplace.allOpenDocuments") : $t("findReplace.currentDocument"),
+                )}
               >
                 {#if searchScope === "all"}
                   <Files size={16} />
@@ -437,7 +437,7 @@ onDestroy(cancelPendingSearch);
         onclick={onFindPrevious}
         disabled={searchScope === "all" || !!searchState.regexError}
         aria-label={$t("common.previous")}
-        use:tooltip={$t("common.previous")}
+        {@attach tooltip($t("common.previous"))}
       >
         <ChevronUp size={18} />
       </button>
@@ -447,7 +447,7 @@ onDestroy(cancelPendingSearch);
         onclick={onFindNext}
         disabled={searchScope === "all" || !!searchState.regexError}
         aria-label={$t("common.next")}
-        use:tooltip={$t("common.next")}
+        {@attach tooltip($t("common.next"))}
       >
         <ChevronDown size={18} />
       </button>
@@ -458,11 +458,11 @@ onDestroy(cancelPendingSearch);
         aria-pressed={isReplaceMode}
         aria-label={$t(isReplaceMode ? "findReplace.hideReplace" : "findReplace.showReplace")}
         onclick={() => (isReplaceMode = !isReplaceMode)}
-        use:tooltip={$t(isReplaceMode ? "findReplace.hideReplace" : "findReplace.showReplace")}
+        {@attach tooltip($t(isReplaceMode ? "findReplace.hideReplace" : "findReplace.showReplace"))}
       >
         <ArrowRightLeft size={16} />
       </button>
-      <div class="find-tail flex min-w-0 items-center gap-2" class:replace-mode={isReplaceMode}>
+      <div class={["find-tail flex min-w-0 items-center gap-2", isReplaceMode && "replace-mode"]}>
         {#if isReplaceMode}
           <div class="replace-field min-w-0 flex-1">
             <Input
@@ -480,7 +480,7 @@ onDestroy(cancelPendingSearch);
             onclick={onReplace}
             disabled={searchScope === "all" || !!searchState.regexError}
             aria-label={$t("common.replace")}
-            use:tooltip={$t("common.replace")}
+            {@attach tooltip($t("common.replace"))}
           >
             <Replace size={16} />
           </button>
@@ -490,7 +490,7 @@ onDestroy(cancelPendingSearch);
             onclick={() => void onReplaceAll()}
             disabled={!!searchState.regexError}
             aria-label={$t("findReplace.replaceAll")}
-            use:tooltip={$t("findReplace.replaceAll")}
+            {@attach tooltip($t("findReplace.replaceAll"))}
           >
             <ReplaceAll size={16} />
           </button>
@@ -500,7 +500,7 @@ onDestroy(cancelPendingSearch);
           class="btn-icon ml-auto h-7 w-7"
           aria-label={$t("findReplace.closeEsc")}
           onclick={close}
-          use:tooltip={$t("findReplace.closeEsc")}
+          {@attach tooltip($t("findReplace.closeEsc"))}
         >
           <X size={16} />
         </button>
@@ -517,7 +517,7 @@ onDestroy(cancelPendingSearch);
       <div class="flex max-h-50 flex-col gap-1 overflow-y-auto px-2 pb-1">
         <div class="text-fg-muted mb-1 text-ui font-semibold">{$t("findReplace.results")}</div>
         {#each [...searchState.allTabsResults.entries()] as [tabId, count] (tabId)}
-          {@const tab = appContext.editor.tabs.find((t) => t.id === tabId)}
+          {const tab = $derived(appContext.editor.tabs.find((t) => t.id === tabId))}
           {#if tab}
             <button
               type="button"

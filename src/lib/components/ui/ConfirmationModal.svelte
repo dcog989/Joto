@@ -30,7 +30,7 @@ const buttons = $derived.by(() => {
 
   {#snippet footer()}
     {#each buttons as { action, label }, i (action)}
-      <button type="button" class="btn-base btn-sm" class:btn-secondary={i > 0} onclick={() => resolveDialog(action)}>
+      <button type="button" class={["btn-base btn-sm", i > 0 && "btn-secondary"]} onclick={() => resolveDialog(action)}>
         {label}
       </button>
     {/each}

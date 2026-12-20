@@ -65,8 +65,8 @@ onMount(() => {
 
 <div class="pointer-events-none fixed top-8 right-8 z-9999 flex flex-col gap-2">
   {#each appContext.ui.toast.toasts as toast (toast.id)}
-    {@const Icon = getIcon(toast.type)}
-    {@const colors = TOAST_COLORS[toast.type]}
+    {const Icon = $derived(getIcon(toast.type))}
+    {const colors = $derived(TOAST_COLORS[toast.type])}
 
     <div
       class="pointer-events-auto max-w-100 min-w-75"

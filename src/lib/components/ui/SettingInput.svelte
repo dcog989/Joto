@@ -140,7 +140,7 @@ $effect(() => {
 });
 </script>
 
-<div use:tooltip={setting.type === "file" ? null : tooltipText} class="w-full">
+<div {@attach tooltip(setting.type === "file" ? null : tooltipText)} class="w-full">
   {#if setting.type === "text"}
     <Input
       id={setting.key}
@@ -167,7 +167,7 @@ $effect(() => {
     </div>
     <FontPicker bind:isOpen={isFontPickerOpen} onSelect={(family) => onChange(`"${family}"`)} />
   {:else if setting.type === "number"}
-    <div class="unit-field" class:unit-field--labelled={setting.unit}>
+    <div class={["unit-field", setting.unit && "unit-field--labelled"]}>
       <Input
         id={setting.key}
         type="number"
@@ -207,7 +207,7 @@ $effect(() => {
       </span>
     </div>
   {:else if setting.type === "boolean"}
-    {@const checked = Boolean(value ?? setting.defaultValue)}
+    {const checked = $derived(Boolean(value ?? setting.defaultValue))}
     <button
       id={setting.key}
       type="button"
@@ -223,7 +223,7 @@ $effect(() => {
       </span>
     </button>
   {:else if setting.type === "color"}
-    {@const displayColor = String(value ?? "") || resolvedDefaultAccent}
+    {const displayColor = $derived(String(value ?? "") || resolvedDefaultAccent)}
     <div class="flex items-center gap-2">
       <label class="relative block h-7 w-10 shrink-0 overflow-hidden rounded border border-border-primary">
         <input
@@ -276,7 +276,7 @@ $effect(() => {
     </button>
   {:else if setting.type === "file"}
     <div class="w-full min-w-0" bind:this={pathContainer}>
-      <div class="flex items-center gap-2" use:tooltip={tooltipText}>
+      <div class="flex items-center gap-2" {@attach tooltip(tooltipText)}>
         <button
           type="button"
           class="btn-base btn-sm btn-primary whitespace-nowrap"
@@ -299,7 +299,7 @@ $effect(() => {
       </div>
       <span
         bind:this={pathSpan}
-        use:tooltip={path || null}
+        {@attach tooltip(path || null)}
         class="text-ui text-fg-muted mt-1 block w-full truncate font-mono"
       >
         {displayPath}

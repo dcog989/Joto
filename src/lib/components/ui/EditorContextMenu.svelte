@@ -261,7 +261,7 @@ async function handleSendToBrowser() {
           {#if op.divider}
             <div class="menu-separator"></div>
           {:else}
-            {@const id = op.id}
+            {const id = $derived(op.id)}
             <button type="button" class="text-ui menu-item" onclick={() => handleOp(id)}>
               <span class="flex-1">{op.label ? $t(op.label) : ""}</span>
               {#if id && opShortcut(id)}

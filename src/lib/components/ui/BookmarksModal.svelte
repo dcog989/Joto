@@ -310,13 +310,15 @@ function handleKeydown(e: KeyboardEvent) {
   <div class="text-ui flex flex-col gap-2 p-4">
     {#if sortedBookmarks.length > 0}
       {#each sortedBookmarks as bookmark, index (bookmark.id)}
-        {@const isSelected = index === nav.selectedIndex}
+        {const isSelected = $derived(index === nav.selectedIndex)}
         <div
           out:slide={{ duration: 200 }}
-          class="list-row list-row--stacked overflow-hidden rounded border transition-colors"
-          class:border-transparent={isSelected}
+          class={[
+            "list-row list-row--stacked overflow-hidden rounded border transition-colors",
+            isSelected && "border-transparent",
+          ]}
           data-selected={isSelected}
-          use:scrollIntoView={isSelected}
+          {@attach scrollIntoView(isSelected)}
         >
           {#if editingId === bookmark.id}
             <div class="space-y-2">
@@ -356,7 +358,7 @@ function handleKeydown(e: KeyboardEvent) {
                       </span>
                     {/each}
                   </div>
-                  <div class="text-ui-sm mt-1 min-w-0 truncate opacity-60" use:tooltip={bookmark.path}>
+                  <div class="text-ui-sm mt-1 min-w-0 truncate opacity-60" {@attach tooltip(bookmark.path)}>
                     {bookmark.path}
                   </div>
                 </div>

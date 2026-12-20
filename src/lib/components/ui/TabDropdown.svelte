@@ -104,7 +104,7 @@ function handleKeydown(e: KeyboardEvent) {
   >
     <div class="border-border-secondary shrink-0 border-b p-2">
       <input
-        use:focusOnMount={CONFIG.UI_TIMING.FOCUS_DELAY_MS}
+        {@attach focusOnMount(CONFIG.UI_TIMING.FOCUS_DELAY_MS)}
         bind:this={searchInputRef}
         bind:value={searchQuery}
         type="text"
@@ -117,20 +117,22 @@ function handleKeydown(e: KeyboardEvent) {
     <div class="relative min-h-0 flex-1">
       <div bind:this={dropdownListRef} class="dropdown-list flex max-h-60vh flex-col gap-2 overflow-y-auto p-2">
         {#each filteredTabs as tab, index (tab.id)}
-          {@const isSelected = index === nav.selectedIndex}
+          {const isSelected = $derived(index === nav.selectedIndex)}
           <div
             role="none"
-            class="list-row group flex w-full items-center gap-3 rounded border transition-colors"
+            class={[
+              "list-row group flex w-full items-center gap-3 rounded border transition-colors",
+              isSelected && "border-transparent",
+            ]}
             data-selected={isSelected}
-            class:border-transparent={isSelected}
-            use:scrollIntoView={isSelected}
+            {@attach scrollIntoView(isSelected)}
           >
             <button
               type="button"
               class="text-ui flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-left outline-none"
               onclick={() => onSelect(tab.id)}
               role="menuitem"
-              use:tooltip={getTooltipContent(tab)}
+              {@attach tooltip(getTooltipContent(tab))}
             >
               <TabIcon {tab} variant="row" />
 

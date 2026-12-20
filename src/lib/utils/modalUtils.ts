@@ -8,24 +8,20 @@ function getScrollParent(node: HTMLElement): HTMLElement | null {
   return null;
 }
 
-export function scrollIntoView(node: HTMLElement, isSelected: boolean) {
-  function doScroll() {
-    const container = getScrollParent(node);
-    if (!container) return;
+export function scrollIntoView(isSelected: boolean) {
+  return (node: HTMLElement) => {
+    function doScroll() {
+      const container = getScrollParent(node);
+      if (!container) return;
 
-    const cr = container.getBoundingClientRect();
-    const nr = node.getBoundingClientRect();
+      const cr = container.getBoundingClientRect();
+      const nr = node.getBoundingClientRect();
 
-    if (nr.top >= cr.top && nr.bottom <= cr.bottom) return;
+      if (nr.top >= cr.top && nr.bottom <= cr.bottom) return;
 
-    node.scrollIntoView({ block: nr.bottom > cr.bottom ? "end" : "start" });
-  }
+      node.scrollIntoView({ block: nr.bottom > cr.bottom ? "end" : "start" });
+    }
 
-  if (isSelected) doScroll();
-
-  return {
-    update(newIsSelected: boolean) {
-      if (newIsSelected) doScroll();
-    },
+    if (isSelected) doScroll();
   };
 }

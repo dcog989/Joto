@@ -136,12 +136,9 @@ interface InjectHtmlParam {
   revision: number;
 }
 
-function injectHtml(node: HTMLElement, param: InjectHtmlParam) {
-  applyPreviewHtml(node, param.html);
-  return {
-    update(next: InjectHtmlParam) {
-      applyPreviewHtml(node, next.html);
-    },
+function injectHtml(param: InjectHtmlParam) {
+  return (node: HTMLElement) => {
+    applyPreviewHtml(node, param.html);
   };
 }
 </script>
@@ -152,9 +149,11 @@ function injectHtml(node: HTMLElement, param: InjectHtmlParam) {
       type="button"
       class="btn-base p-2 shadow-lg opacity-30 hover:opacity-100 group-hover/preview:opacity-100"
       onclick={() => toggleOrientation()}
-      use:tooltip={appContext.settings.splitOrientation === "vertical"
-        ? $t("preview.switchHorizontal")
-        : $t("preview.switchVertical")}
+      {@attach tooltip(
+        appContext.settings.splitOrientation === "vertical"
+          ? $t("preview.switchHorizontal")
+          : $t("preview.switchVertical"),
+      )}
     >
       {#if appContext.settings.splitOrientation === "vertical"}
         <FlipVertical size={16} />
@@ -166,7 +165,7 @@ function injectHtml(node: HTMLElement, param: InjectHtmlParam) {
       type="button"
       class="btn-base p-2 shadow-lg opacity-30 hover:opacity-100 group-hover/preview:opacity-100"
       onclick={() => toggleSplitView()}
-      use:tooltip={$t("preview.closePreview")}
+      {@attach tooltip($t("preview.closePreview"))}
     >
       <X size={16} />
     </button>
@@ -213,7 +212,7 @@ function injectHtml(node: HTMLElement, param: InjectHtmlParam) {
     {:else if renderer.htmlContent}
       <div
         class="display-contents"
-        use:injectHtml={{ html: renderer.htmlContent, revision: renderer.renderRevision }}
+        {@attach injectHtml({ html: renderer.htmlContent, revision: renderer.renderRevision })}
       ></div>
     {:else if !renderer.isRendering && !renderer.renderError}
       <div class="absolute inset-0 flex flex-col items-center justify-center opacity-20">

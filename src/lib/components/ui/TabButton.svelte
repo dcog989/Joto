@@ -31,15 +31,11 @@ let tooltipContent = $derived.by(() =>
   tabindex="0"
   data-active={isActive}
   data-tab-id={tab.id}
-  class="group text-ui relative flex h-8 min-w-0 cursor-default items-center gap-2 text-left outline-none select-none"
-  class:bg-editor-active={isActive}
-  class:bg-bg-panel={!isActive}
-  class:hover:bg-bg-hover={!isActive}
-  class:text-fg-muted={!isActive}
-  class:border-r={true}
-  class:justify-center={isCollapsed}
-  class:px-3={!isCollapsed}
-  class:rounded-t-md={true}
+  class={[
+    "group text-ui relative flex h-8 min-w-0 cursor-default items-center gap-2 text-left outline-none select-none border-r rounded-t-md",
+    isActive ? "bg-editor-active" : "bg-bg-panel hover:bg-bg-hover text-fg-muted",
+    isCollapsed ? "justify-center" : "px-3",
+  ]}
   style:flex="1 1 auto"
   onclick={() => onclick?.(tab.id)}
   oncontextmenu={(e) => {
@@ -52,12 +48,12 @@ let tooltipContent = $derived.by(() =>
     e.preventDefault();
     onclick?.(tab.id);
   }}
-  use:tooltip={isCollapsed ? tooltipContent : null}
+  {@attach tooltip(isCollapsed ? tooltipContent : null)}
 >
   <TabIcon {tab} {isActive} />
 
   {#if !isCollapsed}
-    <div class="flex-1 truncate" use:tooltip={tooltipContent}>
+    <div class="flex-1 truncate" {@attach tooltip(tooltipContent)}>
       <span class="pointer-events-none truncate">{tab.customTitle || tab.title}</span>
     </div>
 
@@ -77,7 +73,7 @@ let tooltipContent = $derived.by(() =>
             e.stopPropagation();
             onclose?.(e, tab.id);
           }}
-          use:tooltip={$t("tabButton.closeTab", { title: tab.title })}
+          {@attach tooltip($t("tabButton.closeTab", { title: tab.title }))}
         >
           <X size={14} class="transition-colors" />
         </button>

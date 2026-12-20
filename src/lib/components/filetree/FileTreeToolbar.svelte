@@ -47,7 +47,7 @@ let expandToggled = $derived(hasExpandedBelowRoot());
       type="button"
       class="btn-icon h-6 w-6"
       aria-pressed={settingsState.fileTreeShowHidden}
-      use:tooltip={$t("fileTree.showHidden")}
+      {@attach tooltip($t("fileTree.showHidden"))}
       onclick={() => {
         toggleHiddenFiles();
         saveSettings();
@@ -63,7 +63,7 @@ let expandToggled = $derived(hasExpandedBelowRoot());
       type="button"
       class="btn-icon h-6 w-6"
       aria-pressed={settingsState.fileTreeShowMarkdownOnly}
-      use:tooltip={$t("fileTree.showMarkdownOnly")}
+      {@attach tooltip($t("fileTree.showMarkdownOnly"))}
       onclick={() => {
         toggleMarkdownOnly();
         saveSettings();
@@ -76,7 +76,7 @@ let expandToggled = $derived(hasExpandedBelowRoot());
       class="btn-icon h-6 w-6"
       aria-pressed={settingsState.fileTreeLocked}
       aria-label={$t(settingsState.fileTreeLocked ? "fileTree.unlockTree" : "fileTree.lockTree")}
-      use:tooltip={$t(settingsState.fileTreeLocked ? "fileTree.unlockTree" : "fileTree.lockTree")}
+      {@attach tooltip($t(settingsState.fileTreeLocked ? "fileTree.unlockTree" : "fileTree.lockTree"))}
       onclick={handleLockToggle}
     >
       {#if settingsState.fileTreeLocked}
@@ -89,7 +89,7 @@ let expandToggled = $derived(hasExpandedBelowRoot());
       type="button"
       class="btn-icon h-6 w-6"
       aria-label={$t(expandToggled ? "fileTree.collapseAll" : "fileTree.expandLevel")}
-      use:tooltip={$t(expandToggled ? "fileTree.collapseAll" : "fileTree.expandLevel")}
+      {@attach tooltip($t(expandToggled ? "fileTree.collapseAll" : "fileTree.expandLevel"))}
       onclick={toggleExpandAll}
     >
       {#if expandToggled}
@@ -103,7 +103,7 @@ let expandToggled = $derived(hasExpandedBelowRoot());
       class="btn-icon h-6 w-6"
       aria-pressed={settingsState.fileTreeCollapseSiblings}
       aria-label={$t("fileTree.collapseSiblings")}
-      use:tooltip={$t("fileTree.collapseSiblings")}
+      {@attach tooltip($t("fileTree.collapseSiblings"))}
       onclick={() => {
         toggleFileTreeCollapseSiblings();
         saveSettings();
@@ -113,12 +113,11 @@ let expandToggled = $derived(hasExpandedBelowRoot());
     </button>
     <button
       type="button"
-      class="btn-icon h-6 w-6"
-      class:pointer-events-none={fileTreeStore.refreshing}
-      use:tooltip={$t("fileTree.refresh")}
+      class={["btn-icon h-6 w-6", fileTreeStore.refreshing && "pointer-events-none"]}
+      {@attach tooltip($t("fileTree.refresh"))}
       onclick={() => void refreshTree()}
     >
-      <span class:animate-spin={fileTreeStore.refreshing} class="flex">
+      <span class={["flex", fileTreeStore.refreshing && "animate-spin"]}>
         <RefreshCw size={14} />
       </span>
     </button>
@@ -128,7 +127,7 @@ let expandToggled = $derived(hasExpandedBelowRoot());
       type="button"
       class="btn-icon h-6 w-6"
       aria-pressed={true}
-      use:tooltip={$t("tabBar.hideFileTree")}
+      {@attach tooltip($t("tabBar.hideFileTree"))}
       onclick={() => {
         toggleFileTree();
         saveSettings();

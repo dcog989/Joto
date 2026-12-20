@@ -71,14 +71,16 @@ function select(heading: OutlineHeading | undefined) {
       </div>
     {:else}
       {#each filtered as heading, index (heading.from)}
-        {@const isSelected = index === Math.min(nav.selectedIndex, filtered.length - 1)}
+        {const isSelected = $derived(index === Math.min(nav.selectedIndex, filtered.length - 1))}
         <button
           type="button"
-          class="list-row flex w-full items-center rounded border text-left transition-colors"
-          class:border-transparent={isSelected}
+          class={[
+            "list-row flex w-full items-center rounded border text-left transition-colors",
+            isSelected && "border-transparent",
+          ]}
           data-selected={isSelected}
           style:padding-left={`${1 + (heading.level - 1) * 0.75}rem`}
-          use:scrollIntoView={isSelected}
+          {@attach scrollIntoView(isSelected)}
           onclick={() => select(heading)}
         >
           <span class="min-w-0 truncate">{heading.text || $t("outline.untitled")}</span>

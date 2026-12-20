@@ -142,15 +142,14 @@ function onPaneResizePointerDown(e: PointerEvent) {
 
 <AppLifecycle>
   <div class="app-shell bg-bg-main text-fg-default flex h-screen w-screen flex-col overflow-hidden">
-    <div class="relative z-0 flex flex-1 overflow-hidden outline-none" class:writer-mode={appContext.app.writerMode}>
+    <div class={["relative z-0 flex flex-1 overflow-hidden outline-none", appContext.app.writerMode && "writer-mode"]}>
       {#if !appContext.app.writerMode}
         {#if appContext.settings.fileTreeVisible}
           <FileTree />
         {:else}
           <div
             role="group"
-            class="ft-peek-edge shrink-0"
-            class:ft-peek-edge-hover={peekHovered}
+            class={["ft-peek-edge shrink-0", peekHovered && "ft-peek-edge-hover"]}
             onmouseenter={() => (peekHovered = true)}
             onmouseleave={() => (peekHovered = false)}
           >
@@ -158,7 +157,7 @@ function onPaneResizePointerDown(e: PointerEvent) {
               type="button"
               aria-label={$t("fileTree.showFileTree")}
               class="ft-peek-toolbar"
-              use:tooltip={$t("fileTree.showFileTree")}
+              {@attach tooltip($t("fileTree.showFileTree"))}
               onclick={handleToggleFileTree}
             >
               <FolderTree size={14} class="shrink-0" />
@@ -168,7 +167,7 @@ function onPaneResizePointerDown(e: PointerEvent) {
                 type="button"
                 aria-label={$t("fileTree.showFileTree")}
                 class="ft-peek"
-                use:tooltip={$t("fileTree.showFileTree")}
+                {@attach tooltip($t("fileTree.showFileTree"))}
                 onclick={handleToggleFileTree}
               >
                 <ChevronRight size={44} />
@@ -218,9 +217,10 @@ function onPaneResizePointerDown(e: PointerEvent) {
                 >
                   <button
                     type="button"
-                    class="min-w-0 flex-1 truncate text-left"
-                    class:text-fg-default={appContext.app.activePane === 0}
-                    class:text-fg-muted={appContext.app.activePane !== 0}
+                    class={[
+                      "min-w-0 flex-1 truncate text-left",
+                      appContext.app.activePane === 0 ? "text-fg-default" : "text-fg-muted",
+                    ]}
                     onclick={() => activatePane(0)}
                   >
                     {paneTitle(primaryTabId)}
@@ -254,9 +254,10 @@ function onPaneResizePointerDown(e: PointerEvent) {
                 >
                   <button
                     type="button"
-                    class="min-w-0 flex-1 truncate text-left"
-                    class:text-fg-default={appContext.app.activePane === 1}
-                    class:text-fg-muted={appContext.app.activePane !== 1}
+                    class={[
+                      "min-w-0 flex-1 truncate text-left",
+                      appContext.app.activePane === 1 ? "text-fg-default" : "text-fg-muted",
+                    ]}
                     onclick={() => activatePane(1)}
                   >
                     {paneTitle(secondaryTabId)}
@@ -265,7 +266,7 @@ function onPaneResizePointerDown(e: PointerEvent) {
                     type="button"
                     class="ml-auto shrink-0 p-0.5 opacity-50 transition-opacity hover:opacity-100"
                     aria-label={$t("common.closeSplitPane")}
-                    use:tooltip={$t("common.closeSplitPane")}
+                    {@attach tooltip($t("common.closeSplitPane"))}
                     onclick={() => void toggleSplitPane()}
                   >
                     <X size={14} />
@@ -277,11 +278,7 @@ function onPaneResizePointerDown(e: PointerEvent) {
               </div>
             </div>
           {:else}
-            <div
-              class="flex w-full min-h-0 flex-1"
-              class:flex-row={splitResize.isVertical}
-              class:flex-col={!splitResize.isVertical}
-            >
+            <div class={["flex w-full min-h-0 flex-1", splitResize.isVertical ? "flex-row" : "flex-col"]}>
               <div
                 class="writer-content relative h-full overflow-hidden"
                 style:--writer-wrap={appContext.settings.writerWrapLength}
@@ -297,7 +294,7 @@ function onPaneResizePointerDown(e: PointerEvent) {
                     <button
                       type="button"
                       aria-label={$t("tabBar.menu")}
-                      use:tooltip={$t("tabBar.menu")}
+                      {@attach tooltip($t("tabBar.menu"))}
                       class="btn-base btn-float group px-3 py-2"
                       onclick={() => (showWriterMenu = !showWriterMenu)}
                     >

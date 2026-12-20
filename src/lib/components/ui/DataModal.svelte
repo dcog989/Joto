@@ -238,11 +238,10 @@ const actions = $derived<Action[]>([
       <div class="list-row flex items-center gap-3 rounded border">
         <button
           type="button"
-          class="btn-base w-fit shrink-0"
-          class:btn-base--danger={action.danger}
+          class={["btn-base w-fit shrink-0", action.danger && "btn-base--danger"]}
           onclick={action.handler}
           disabled={busy}
-          use:tooltip={action.danger ? action.description : ""}
+          {@attach tooltip(action.danger ? action.description : "")}
         >
           {action.label}
         </button>

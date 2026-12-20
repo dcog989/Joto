@@ -76,7 +76,7 @@ function insertEmoji(char: string) {
         <button
           type="button"
           class="hover:bg-bg-hover flex h-9 w-9 items-center justify-center rounded-md text-lg transition-colors"
-          use:tooltip={`:${entry.shortcode}:`}
+          {@attach tooltip(`:${entry.shortcode}:`)}
           onclick={() => insertEmoji(entry.char)}
         >
           {entry.char}

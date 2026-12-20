@@ -200,7 +200,7 @@ function updateSetting(setting: SettingDef, value: unknown) {
               {$t(setting.label)}
               {#if setting.labelWarning}
                 <span
-                  use:tooltip={{ content: $t(setting.labelWarning), instant: true }}
+                  {@attach tooltip({ content: $t(setting.labelWarning), instant: true })}
                   class="text-warning ml-2 inline-flex cursor-help align-middle"
                 >
                   <TriangleAlert size={15} aria-label={$t(setting.labelWarning)} />

@@ -319,9 +319,11 @@ let showEmptyState = $derived(activeTab && !activeTab.path && activeTab.content.
               <button
                 type="button"
                 onclick={() => void reopenClosedTab(i)}
-                use:tooltip={entry.tab.path || entry.tab.customTitle || entry.tab.title}
-                class:bg-row-even={i % 2 === 1}
-                class="hover:bg-bg-hover flex w-full items-center gap-3 border-b border-transparent px-4 py-2.5 text-left text-ui last:border-b-0 transition-colors"
+                {@attach tooltip(entry.tab.path || entry.tab.customTitle || entry.tab.title)}
+                class={[
+                  "hover:bg-bg-hover flex w-full items-center gap-3 border-b border-transparent px-4 py-2.5 text-left text-ui last:border-b-0 transition-colors",
+                  i % 2 === 1 && "bg-row-even",
+                ]}
               >
                 <span class="text-fg-muted">•</span>
                 <span class="truncate closed-tabs-text"

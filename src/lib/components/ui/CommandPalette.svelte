@@ -158,14 +158,14 @@ function toggleSortDirection() {
           {/if}
           <div class="flex flex-col gap-2">
             {#each group.commands as command (command.id)}
-              {@const globalIndex = flatOpsIndex.get(command)}
-              {@const isSelected = globalIndex === nav.selectedIndex}
-              {@const shortcut = shortcutManager.getShortcutDisplay(command.id)}
+              {const globalIndex = $derived(flatOpsIndex.get(command))}
+              {const isSelected = $derived(globalIndex === nav.selectedIndex)}
+              {const shortcut = $derived(shortcutManager.getShortcutDisplay(command.id))}
               <button
                 type="button"
                 class="list-row flex items-center gap-3 rounded border text-left transition-colors outline-none"
                 data-selected={isSelected}
-                use:scrollIntoView={isSelected}
+                {@attach scrollIntoView(isSelected)}
                 onclick={() => execute(command)}
               >
                 <div class="text-ui min-w-0 flex-1 truncate font-medium">{commandLabel(command)}</div>

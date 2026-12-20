@@ -116,20 +116,22 @@ function toggleSortDirection() {
   <div class="text-ui flex flex-col gap-2 p-4">
     {#if sortedFiles.length > 0}
       {#each sortedFiles as path, index (path)}
-        {@const isSelected = index === nav.selectedIndex}
-        {@const name = getFilename(path)}
-        {@const dir = path.slice(0, path.length - name.length)}
+        {const isSelected = $derived(index === nav.selectedIndex)}
+        {const name = $derived(getFilename(path))}
+        {const dir = $derived(path.slice(0, path.length - name.length))}
         <div
-          class="list-row group flex items-center gap-3 rounded border transition-colors"
-          class:border-transparent={isSelected}
+          class={[
+            "list-row group flex items-center gap-3 rounded border transition-colors",
+            isSelected && "border-transparent",
+          ]}
           data-selected={isSelected}
-          use:scrollIntoView={isSelected}
+          {@attach scrollIntoView(isSelected)}
         >
           <div
             role="button"
             tabindex="0"
             class="flex min-w-0 flex-1 items-center"
-            use:tooltip={path}
+            {@attach tooltip(path)}
             onclick={() => handleOpenFile(path)}
             onkeydown={(e) => {
               if (e.key === "Enter") handleOpenFile(path);

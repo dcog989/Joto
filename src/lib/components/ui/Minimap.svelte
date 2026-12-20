@@ -124,8 +124,7 @@ $effect(() => {
 <div
   bind:this={trackRef}
   role="none"
-  class="minimap-track"
-  class:minimap-track-hover={hovered}
+  class={["minimap-track", hovered && "minimap-track-hover"]}
   onmouseenter={() => (hovered = true)}
   onmouseleave={() => (hovered = false)}
   onpointerdown={onTrackPointerDown}

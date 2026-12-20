@@ -208,7 +208,7 @@ const flatShortcuts = $derived(categories.flatMap(([, defs]) => defs));
 
   <div class="text-ui min-w-125 p-4 relative">
     {#if conflictCommand}
-      {@const conflict = conflictCommand}
+      {const conflict = $derived(conflictCommand)}
       <!-- fixed positioning so the overlay is always in the viewport,
                  regardless of scroll position within the shortcuts list -->
       <div class="fixed inset-0 z-50">
@@ -231,7 +231,7 @@ const flatShortcuts = $derived(categories.flatMap(([, defs]) => defs));
           >
             <h3 class="text-fg-default mb-4 text-base font-semibold">{$t("shortcuts.conflictTitle")}</h3>
             {#if conflict.command}
-              {@const other = conflict.command}
+              {const other = $derived(conflict.command)}
               <p class="text-fg-muted mb-3 text-ui leading-relaxed">
                 <span class="text-fg-default font-mono text-ui">{conflict.key}</span>
                 {$t("shortcuts.alreadyAssigned")} <strong>{commandLabel(other)}</strong>.
@@ -269,7 +269,7 @@ const flatShortcuts = $derived(categories.flatMap(([, defs]) => defs));
     {/if}
     <div class="space-y-6">
       {#if categories.length > 0}
-        {@const globalIndex = { value: -1 }}
+        {const globalIndex = $derived({ value: -1 })}
         {#each categories as [category, defs] (category)}
           <div>
             <h3
@@ -279,13 +279,15 @@ const flatShortcuts = $derived(categories.flatMap(([, defs]) => defs));
             </h3>
             <div class="flex flex-col gap-2">
               {#each defs as def (def.id)}
-                {@const currentIndex = ++globalIndex.value}
-                {@const isSelected = currentIndex === nav.selectedIndex}
+                {const currentIndex = $derived(++globalIndex.value)}
+                {const isSelected = $derived(currentIndex === nav.selectedIndex)}
                 <div
-                  class="list-row group flex items-center justify-between gap-3 rounded border transition-colors"
-                  class:border-transparent={isSelected}
+                  class={[
+                    "list-row group flex items-center justify-between gap-3 rounded border transition-colors",
+                    isSelected && "border-transparent",
+                  ]}
                   data-selected={isSelected}
-                  use:scrollIntoView={isSelected}
+                  {@attach scrollIntoView(isSelected)}
                 >
                   <button
                     type="button"
@@ -297,9 +299,10 @@ const flatShortcuts = $derived(categories.flatMap(([, defs]) => defs));
                   <div class="flex items-center gap-2">
                     <button
                       type="button"
-                      class="row-chip min-w-25 rounded border px-3 py-1 text-center font-mono text-ui transition-all"
-                      class:animate-pulse={recordingCommandId === def.id}
-                      class:row-chip--recording={recordingCommandId === def.id}
+                      class={[
+                        "row-chip min-w-25 rounded border px-3 py-1 text-center font-mono text-ui transition-all",
+                        recordingCommandId === def.id && "animate-pulse row-chip--recording",
+                      ]}
                       onclick={() => startRecording(def.id)}
                     >
                       {recordingCommandId === def.id

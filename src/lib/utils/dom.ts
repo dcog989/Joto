@@ -1,9 +1,7 @@
-export function focusOnMount(node: HTMLElement, delay: number) {
-  const timer = setTimeout(() => node.focus(), delay);
-  return {
-    destroy() {
-      clearTimeout(timer);
-    },
+export function focusOnMount(delay: number) {
+  return (node: HTMLElement) => {
+    const timer = setTimeout(() => node.focus(), delay);
+    return () => clearTimeout(timer);
   };
 }
 

@@ -150,8 +150,7 @@ function onMenuKeydown(event: KeyboardEvent) {
     <button
       type="button"
       role="menuitem"
-      class="text-ui menu-item"
-      class:opacity-50={!isPreviewAvailable}
+      class={["text-ui menu-item", !isPreviewAvailable && "opacity-50"]}
       disabled={!isPreviewAvailable}
       aria-disabled={!isPreviewAvailable}
       onclick={() => {

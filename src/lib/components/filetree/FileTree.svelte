@@ -452,16 +452,18 @@ let contextMenuY = $state(0);
       >
         <div class="ft-spacer relative" style:height={`${spacerHeight}px`}>
           {#each visibleRows as row, i (row.entry.path)}
-            {@const rowIndex = startIndex + i}
+            {const rowIndex = $derived(startIndex + i)}
             <button
               type="button"
-              class="ft-row hover-surface group flex items-center pr-2 text-left"
+              class={[
+                "ft-row hover-surface group flex items-center pr-2 text-left",
+                !row.isRoot && !row.isParent && row.entry.path === activeFilePath && "ft-active",
+                dropDir !== "" && !row.isParent && dropDirFor(row) === dropDir && "ft-drop-target",
+                !row.isRoot && !row.isParent && row.entry.name.startsWith(".") && "opacity-70",
+                row.entry.path === draggedPath && "opacity-50",
+              ]}
               style:top={`${rowIndex * ROW_HEIGHT}px`}
               style:padding-left={`${8 + row.depth * INDENT_STEP}px`}
-              class:ft-active={!row.isRoot && !row.isParent && row.entry.path === activeFilePath}
-              class:ft-drop-target={dropDir !== "" && !row.isParent && dropDirFor(row) === dropDir}
-              class:opacity-70={!row.isRoot && !row.isParent && row.entry.name.startsWith(".")}
-              class:opacity-50={row.entry.path === draggedPath}
               title={row.entry.path}
               draggable={!row.isRoot && !row.isParent}
               onclick={(e) => handleRowClick(e, row)}

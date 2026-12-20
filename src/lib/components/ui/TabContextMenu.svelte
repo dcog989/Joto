@@ -213,7 +213,7 @@ const ctx = new TabContextMenuLogic(tabId, onClose);
           <button
             type="button"
             class="text-ui menu-item justify-between"
-            use:tooltip={ctx.getHistoryTooltip(item.tab)}
+            {@attach tooltip(ctx.getHistoryTooltip(item.tab))}
             onclick={() => ctx.handleReopenClosed(item.tab.id)}
           >
             <span>{ctx.formatTitle(item.tab.customTitle || item.tab.title)}</span>

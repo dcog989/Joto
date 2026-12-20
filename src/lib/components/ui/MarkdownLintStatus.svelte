@@ -106,11 +106,11 @@ async function copyConfigPath() {
   bind:this={buttonEl}
   type="button"
   class="hover:text-fg-default hover-surface relative flex items-center gap-1 rounded px-1 transition-colors {color}"
-  use:tooltip={$t("lint.title")}
+  {@attach tooltip($t("lint.title"))}
   onclick={() => (showPopup = true)}
 >
   {#if severityEntry}
-    {@const Icon = severityEntry.icon}
+    {const Icon = $derived(severityEntry.icon)}
     <Icon size={14} />
   {:else}
     <CircleCheck size={14} />
@@ -126,8 +126,8 @@ async function copyConfigPath() {
     <span class="text-fg-muted ml-1 font-normal normal-case tracking-normal"> ({diags.length}) </span>
   </div>
   {#each diags as diag, i}
-    {@const entry = severityMap[diag.severity] ?? severityMap.info}
-    {@const Icon = entry.icon}
+    {const entry = $derived(severityMap[diag.severity] ?? severityMap.info)}
+    {const Icon = $derived(entry.icon)}
     <button
       type="button"
       onclick={() => jumpToDiagnostic(diag)}
@@ -148,8 +148,8 @@ async function copyConfigPath() {
 {/snippet}
 
 {#if showPopup && buttonEl}
-  {@const rect = buttonEl.getBoundingClientRect()}
-  <div use:portal>
+  {const rect = $derived(buttonEl.getBoundingClientRect())}
+  <div {@attach portal}>
     <ContextMenu x={rect.left} y={rect.bottom + 2} onClose={() => (showPopup = false)}>
       {#snippet children(_: { submenuSide: "left" | "right" })}
         <div class="text-ui min-w-72">

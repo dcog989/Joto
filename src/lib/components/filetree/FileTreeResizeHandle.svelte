@@ -66,8 +66,7 @@ function handleKeydown(e: KeyboardEvent) {
   aria-valuemin={CONFIG.FILETREE.MIN_WIDTH}
   aria-valuemax={CONFIG.FILETREE.MAX_WIDTH}
   tabindex="0"
-  class="ft-resize-handle"
-  class:ft-resize-hover={hovered}
+  class={["ft-resize-handle", hovered && "ft-resize-hover"]}
   onmouseenter={() => (hovered = true)}
   onmouseleave={() => (hovered = false)}
   onmousedown={startResize}

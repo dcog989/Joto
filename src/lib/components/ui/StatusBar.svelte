@@ -94,14 +94,14 @@ async function copyAllStats() {
     class="status-text text-fg-muted hover:text-fg-default hover-surface pointer-events-auto mr-2 flex shrink-0 items-center border-r pr-2 group-hover:opacity-100"
     onclick={copyAllStats}
     aria-label={$t("statusBar.copyAllStats")}
-    use:tooltip={$t("statusBar.copyAllStats")}
+    {@attach tooltip($t("statusBar.copyAllStats"))}
   >
     <ClipboardCopy size={14} />
   </button>
 
   <div class="flex w-full flex-1 items-center justify-between">
     <div class="status-text text-fg-muted pointer-events-auto flex shrink-0 items-center gap-2 group-hover:opacity-100">
-      <div class="flex items-center gap-1" use:tooltip={$t("statusBar.linePosition")}>
+      <div class="flex items-center gap-1" {@attach tooltip($t("statusBar.linePosition"))}>
         <span class="font-mono opacity-70">{$t("statusBar.ln")}</span>
         <span class="inline-block min-w-[3ch] text-right font-mono">{formatNumber(appContext.metrics.cursorLine)}</span>
         <span class="opacity-30">/</span>
@@ -109,7 +109,7 @@ async function copyAllStats() {
       </div>
       <span class="opacity-40">|</span>
 
-      <div class="flex items-center gap-1" use:tooltip={$t("statusBar.columnPosition")}>
+      <div class="flex items-center gap-1" {@attach tooltip($t("statusBar.columnPosition"))}>
         <span class="font-mono opacity-70">{$t("statusBar.col")}</span>
         <span class="inline-block min-w-[3ch] text-right font-mono">{formatNumber(appContext.metrics.cursorCol)}</span>
         <span class="opacity-30">/</span>
@@ -119,7 +119,7 @@ async function copyAllStats() {
       </div>
       <span class="opacity-40">|</span>
 
-      <div class="flex items-center gap-1" use:tooltip={$t("statusBar.charPosition")}>
+      <div class="flex items-center gap-1" {@attach tooltip($t("statusBar.charPosition"))}>
         <span class="font-mono opacity-70">{$t("statusBar.char")}</span>
         <span class="inline-block min-w-[4ch] text-right font-mono"
           >{formatNumber(appContext.metrics.cursorOffset)}</span
@@ -129,7 +129,7 @@ async function copyAllStats() {
       </div>
       <span class="opacity-40">|</span>
 
-      <div class="flex items-center gap-1" use:tooltip={$t("statusBar.wordPosition")}>
+      <div class="flex items-center gap-1" {@attach tooltip($t("statusBar.wordPosition"))}>
         <span class="font-mono opacity-70">{$t("statusBar.word")}</span>
         <span class="inline-block min-w-[3ch] text-right font-mono"
           >{formatNumber(appContext.metrics.currentWordIndex)}</span
@@ -142,14 +142,14 @@ async function copyAllStats() {
 
       <span class="opacity-40">|</span>
 
-      <div class="flex items-center gap-1" use:tooltip={$t("statusBar.fileSize")}>
+      <div class="flex items-center gap-1" {@attach tooltip($t("statusBar.fileSize"))}>
         <span class="inline-block min-w-[7ch] text-right font-mono">{fileSizeDisplay}</span>
       </div>
 
       {#if appContext.metrics.selectedChars > 0}
         <span class="opacity-40">|</span>
 
-        <span class="inline-block whitespace-nowrap" use:tooltip={$t("statusBar.selectionStatsTooltip")}>
+        <span class="inline-block whitespace-nowrap" {@attach tooltip($t("statusBar.selectionStatsTooltip"))}>
           {#if appContext.metrics.selectedLines > 1}
             {$t("statusBar.selectionStats", {
               lines: appContext.metrics.selectedLines,
@@ -174,12 +174,12 @@ async function copyAllStats() {
         type="button"
         class="hover:text-fg-default hover-surface rounded px-1 transition-colors"
         onclick={toggleLineEnding}
-        use:tooltip={$t(lineEnding === "LF" ? "statusBar.switchToCRLF" : "statusBar.switchToLF")}
+        {@attach tooltip($t(lineEnding === "LF" ? "statusBar.switchToCRLF" : "statusBar.switchToLF"))}
       >
         {lineEnding}
       </button>
 
-      <span class="cursor-default opacity-70" use:tooltip={$t("statusBar.fileEncoding")}>
+      <span class="cursor-default opacity-70" {@attach tooltip($t("statusBar.fileEncoding"))}>
         {encoding}
       </span>
       <span class="opacity-40">|</span>
@@ -192,7 +192,7 @@ async function copyAllStats() {
           : "text-inherit"}"
         onclick={toggleWhitespace}
         aria-label={$t(appContext.settings.showWhitespace ? "command.hideWhitespace" : "command.showWhitespace")}
-        use:tooltip={$t(appContext.settings.showWhitespace ? "command.hideWhitespace" : "command.showWhitespace")}
+        {@attach tooltip($t(appContext.settings.showWhitespace ? "command.hideWhitespace" : "command.showWhitespace"))}
       >
         <Space size={14} />
       </button>
@@ -204,8 +204,8 @@ async function copyAllStats() {
           ? "text-accent-secondary"
           : "text-inherit"}"
         onclick={toggleWordWrap}
-        use:tooltip={$t(
-          appContext.settings.wrapGuideColumn >= 0 ? "statusBar.switchWordWrapOff" : "statusBar.switchWordWrapOn",
+        {@attach tooltip(
+          $t(appContext.settings.wrapGuideColumn >= 0 ? "statusBar.switchWordWrapOff" : "statusBar.switchWordWrapOn"),
         )}
       >
         <TextWrap size={14} />
@@ -219,8 +219,10 @@ async function copyAllStats() {
             ? "text-accent-secondary"
             : "text-inherit"}"
           onclick={toggleViewMode}
-          use:tooltip={$t(
-            appContext.settings.viewMode === "rendered" ? "command.switchToRawMode" : "command.switchToRenderedMode",
+          {@attach tooltip(
+            $t(
+              appContext.settings.viewMode === "rendered" ? "command.switchToRawMode" : "command.switchToRenderedMode",
+            ),
           )}
         >
           {#if appContext.settings.viewMode === "rendered"}
@@ -236,8 +238,8 @@ async function copyAllStats() {
           type="button"
           class="text-accent-secondary hover:text-accent-secondary hover-surface flex items-center rounded px-1 transition-colors"
           onclick={toggleFileType}
-          use:tooltip={$t(
-            fileType === "markdown" ? "command.switchToTextFileType" : "command.switchToMarkdownFileType",
+          {@attach tooltip(
+            $t(fileType === "markdown" ? "command.switchToTextFileType" : "command.switchToMarkdownFileType"),
           )}
         >
           <span class="w-5 text-center font-bold">{fileType === "markdown" ? "M" : "T"}</span>
@@ -245,7 +247,7 @@ async function copyAllStats() {
       {:else}
         <span
           class="flex cursor-default items-center px-1 opacity-70"
-          use:tooltip={$t(fileType === "markdown" ? "statusBar.markdownFileType" : "statusBar.textFileType")}
+          {@attach tooltip($t(fileType === "markdown" ? "statusBar.markdownFileType" : "statusBar.textFileType"))}
         >
           <span class="w-5 text-center font-bold">{fileType === "markdown" ? "M" : "T"}</span>
         </span>
