@@ -11,18 +11,18 @@
 ### Performance
 
 - **Native core:** Rust, Tauri and SQLite.
-- **Startup:** in milliseconds, tuned for minimal resource usage.
-- **Cached math:** KaTeX expressions are cached, never re-rendered.
+- **Startup:** tuned for instant startup, minimal resource usage.
+- **Cached math:** KaTeX output is cached, so unchanged expressions are not re-rendered.
 
 ### Editing
 
-- **Markdown:** GitHub Flavored Markdown and CommonMark, raw or rendered mode.
-- **Editor:** CodeMirror 6 with syntax highlighting, multi-cursor, bracket matching, whitespace display.
+- **Markdown:** CommonMark or GitHub Flavored Markdown, raw or rendered mode.
+- **Editor:** CodeMirror 6 with comprehensive editing features.
 - **Find and replace:** across all open tabs, with match case, whole word and regex.
-- **Lint and format:** embedded rumdl, rules edited in-app ([usage](#usage)).
-- **Grammar:** optional Harper check, per-rule overrides in `settings.toml` ([usage](#usage)).
+- **Lint and format:** ([rumdl](#usage)), a Rust-based linter/formatter.
+- **Grammar:** optional Harper grammar checker, with [per-rule overrides](#usage).
 - **Text tools:** sort lines, case transforms, move or duplicate a line, comment toggle, frontmatter insertion.
-- **Emoji:** picker.
+- **Emoji:** launch emoji picker with shortcut or inline `:smile`.
 
 ### Preview
 
@@ -30,17 +30,17 @@
 - **Math:** KaTeX inline and display, rendered offline.
 - **Diagrams:** Mermaid fences, rendered offline.
 - **Outline:** heading list that jumps to the section.
-- **Writer mode:** the editor alone, no chrome.
+- **Writer mode:** a distraction-free writing mode.
 - **Minimap:** scroll overview of the document.
 
 ### Documents
 
 - **Tabs:** multi-tab editing with pinning and drag reordering; switch by number, by MRU, or reopen the last closed.
-- **File tree:** live directory tree backed by a filesystem watcher.
+- **File tree:** live directory tree with filesystem watcher.
 - **Bookmarks:** tagged, stored in SQLite.
 - **File history:** recently opened files.
-- **Templates:** new files from per-type templates.
-- **Hot exit:** unsaved buffers, scroll position and open tabs survive a close or crash.
+- **Templates:** new files from a configurable Markdown template with `{{date}}` and `{{time}}` placeholders.
+- **Hot exit:** unsaved buffers, scroll position and open tabs restore on relaunch.
 
 ### Export
 
@@ -52,17 +52,23 @@
 ### Customisation
 
 - **Themes:** built-in and custom, light, dark, or follow the OS.
-- **Command palette:** every command searchable.
-- **Shortcuts:** fully customisable, with reference sheet.
+- **Command palette:** searchable commands with sorting.
+- **Shortcuts:** fully customizable, with reference sheet.
 - **Zoom:** in, out and reset.
-- **Spellcheck:** 44 downloadable dictionaries.
+- **Spellcheck:** over 50 downloadable dictionaries, including technical and scientific.
 - **Toggles:** word wrap, minimap, whitespace and line-length guide.
-- **Settings:** persisted in `settings.toml`.
 
 ### System Integration
 
-- **Auto-update:** signed updates from GitHub Releases.
+- **Updates:** signed in-app updates for AppImage on Linux and Windows, checked from About.
 - **Packages:** AppImage, `.deb`, `.rpm`, pacman, Windows NSIS.
+- **Portable mode:** place a `.portable` file next to the executable or AppImage to store data beside it.
+- **Windows integration:** optional Explorer context menu entry ("Open with Joto").
+
+### Privacy
+
+- **no cloud** all your documents remain local
+- **no data collection** no usage data is ever collected, nothing is uploaded
 
 ---
 
@@ -87,7 +93,7 @@ Download [GitHub Latest Release](https://github.com/dcog989/Joto/releases/latest
 
 ### Lint & Format
 
-The embedded [rumdl](https://github.com/rvben/rumdl/) lints and formats Markdown; rules can be configured with the built-in editor. Config files (`.rumdl.toml` or `rumdl.toml`) can sit at project or home level; without one, the built-in defaults apply.
+The embedded [rumdl](https://github.com/rvben/rumdl/) lints and formats Markdown; rules can be configured with the built-in editor. Allows for custom config files (`.rumdl.toml` or `rumdl.toml`), discovered in the project / home / platform config directory (`~/.config/rumdl/` on Linux, `%APPDATA%/rumdl/` on Windows).
 
 ### Grammar
 
@@ -114,29 +120,32 @@ Math renders using standard [KaTeX](https://katex.org/) notation.
 | Core     | [Rust](https://www.rust-lang.org/), [Tauri](https://v2.tauri.app/), [SQLite](https://sqlite.org/) |
 | UI       | [Svelte](https://svelte.dev/), [TypeScript](https://www.typescriptlang.org/)                      |
 | Editor   | [CodeMirror](https://codemirror.net/)                                                             |
-| Build    | [Vite](https://vite.dev/), [bun](https://bun.com/), [Node.js](https://nodejs.org/)                |
+| Build    | [Vite](https://vite.dev/), [bun](https://bun.com/)                                                |
 | Quality  | [Vitest](https://vitest.dev/), [Biome](https://biomejs.dev/)                                      |
 | Workflow | [Lefthook](https://github.com/evilmartians/lefthook), [Cocogitto](https://docs.cocogitto.io/)     |
 
 ### Build & Run
 
-Install dependencies: `just init`
+Prerequisites: Rust, bun, `just`, and the Tauri system dependencies listed in `.github/workflows/ci.yml`; `just doctor` reports missing recipe tools.
+
+Install JS dependencies and fetch crates: `just init`
 
 ```sh
-just               # Verify the repo: lint, format check, types, tests, build and workflows
-just build         # Release binary, without installers
-just check         # Full local check: lint, format, types, tests, build, workflow lint
-just clean         # Remove build artifacts and node_modules
-just doctor        # Report which tools the recipes need are missing
-just format        # Rewrite frontend and Rust formatting
-just install       # Build the Arch package and install it
-just pack          # Build the Arch package
-just package       # Build installers (.deb, .rpm, .AppImage, NSIS)
-just run           # Start the app with hot reload
-just test          # Run the frontend and Rust test suites
-just update        # Update packages and crates
+just                  # Verify the repo: lint, format check, types, tests, build and workflows
+just bench            # Run the benchmark suite
+just build            # Release binary, without installers
+just check            # Full local check: lint, format, types, tests, build, workflow lint
+just clean            # Remove build artifacts and node_modules
+just coverage         # Test coverage report
+just format           # Rewrite frontend, Rust, shell, TOML and YAML formatting
+just install          # Build the Arch package and install it
+just pack             # Package the existing release binary as an Arch package (run just build first)
+just package          # Build host-platform installers (.deb, .rpm, .AppImage on Linux; NSIS on Windows)
+just release          # Bump, commit, tag and push from conventional commits
+just run              # Start the app with hot reload
+just update           # Update packages and crates (requires cargo-edit)
 
-just website       # Start website dev server (HMR) @ http://localhost:5173/
+just website          # Start website dev server (HMR) @ http://localhost:5173/
 ```
 
 ---

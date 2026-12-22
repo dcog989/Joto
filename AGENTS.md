@@ -4,7 +4,8 @@
 
 - Name: Joto
 - Description: Tauri + Svelte 5 + Rust desktop Markdown editor focused on performance and clean UI.
-- Tech: Tauri v2, Rust (edition 2024), Svelte 5 (runes), TypeScript 6, CodeMirror 6, comrak (Markdown), rusqlite (SQLite), Biome, Vitest, Lefthook, Cocogitto
+- Tech: Tauri v2, Rust (edition 2024), Svelte 5 (runes), TypeScript 7.1, CodeMirror 6, comrak (Markdown), rusqlite (SQLite), Biome, Vitest, Lefthook, Cocogitto
+- Cargo features: default enables `pdf-export`, `spellcheck` and `grammar`.
 
 ### Environment
 
@@ -15,43 +16,51 @@
 ### Key Files
 
 - `src-tauri/src/main.rs` — Backend entry point
+- `src-tauri/src/bootstrap/` — App initialization
 - `src-tauri/src/commands/` — Tauri command handlers
 - `src-tauri/src/markdown/` — Markdown rendering (comrak), linting, formatting (rumdl), TOC
+- `src-tauri/src/export/` — EPUB and LaTeX export conversion
 - `src-tauri/src/db/` — SQLite (rusqlite) for bookmarks, file history, session
 - `src-tauri/src/state.rs` — Backend state management
-- `src-tauri/src/setup.rs` — App initialization
+- `src-tauri/src/portable.rs` — Portable-mode detection and data directory
 - `src/routes/+page.svelte` — Main application page
 - `src/routes/+layout.svelte` — Root layout
 - `src/lib/stores/state.svelte.ts` — Central state (`appContext`)
 - `src/lib/stores/` — Frontend state (appState, editorStore, interfaceStore, settingsState, etc.)
+- `src/lib/services/` — Async services (session, file watching, export, init)
 - `src/lib/components/editor/` — CodeMirror 6 editor component
 - `src/lib/components/preview/` — Markdown preview component
 - `src/lib/utils/` — Frontend utilities (spellcheck, scroll sync, lint, etc.)
-- `src/lib/commands/` — `invoke()` wrappers for Tauri commands
+- `src/lib/utils/backend.ts`, `src/lib/types/api.ts` — Backend invoke wrapper and command signatures
+- `src/lib/commands/` — Frontend command registry (palette, shortcuts, editor actions)
+- `src/lib/i18n/` — Translation catalogs
+- `website/` — Static site; renders `README.md` via `readme.js`
+- `.github/workflows/ci.yml` — CI checks and Tauri system dependencies
 
 ### Workflow
 
 - Install: `just init`
-- Check: `just check` (tests, types, frontend (Biome), backend (clippy))
+- Check: `just check` — lint, format check, types, tests, build and workflow lint; CI runs `just check-release` plus cargo-deny.
 - Dev: `just run`
 - Test: `just test`
-- Lint: `just lint` (typos, Biome, clippy)
-- Format: `just format` (Biome autofix + cargo clippy --fix + cargo fmt)
+- Lint: `just lint` (typos, Biome, Clippy)
+- Format: `just format` (Biome autofix, Clippy fixes, cargo fmt, plus shfmt/taplo/yamlfmt via `format.just`)
 - Build: `just build`
-- Package: `just package` (installers: .deb, .rpm, .AppImage, NSIS); the Arch package is `just pack`, installed with `just install`
+- Package: `just package` — host-platform installers (Linux: deb, rpm, AppImage; Windows: NSIS). Arch: `just build` then `just pack`, or `just install` to build, package and install.
 - Clean: `just clean` (build artifacts and `node_modules`)
-- Release: `cog bump --auto` (Cocogitto, external Rust binary — `cargo install cocogitto` / `pacman -S cocogitto`; config in `cog.toml`, `tag_prefix = "v"`). Bumps the version from conventional commits, syncs manifests via `bash scripts/sync_version.sh`, writes `CHANGELOG.md` (template `changelog.tpl`), commits and tags, then pushes. Manual version: `cog bump --version 1.2.3`.
-- Update crates: `just crates` (requires `cargo-edit`, external Rust binary — `cargo install cargo-edit` / `pacman -S cargo-edit`).
+- Release: `just release` (`cog bump --auto`; Cocogitto external Rust binary — `cargo install cocogitto` / `pacman -S cocogitto`; config in `cog.toml`, `tag_prefix = "v"`). Bumps the version from conventional commits, runs `just check` and `scripts/sync_version.sh` (package.json, Cargo.toml, Cargo.lock, PKGBUILD), writes `CHANGELOG.md`, commits, tags and pushes. Manual version: `cog bump --version 1.2.3`.
+- Update crates: `just crates` (requires `cargo-edit`, external Rust binary — `cargo install cargo-edit` / `pacman -S cargo-edit`); `just update` also refreshes JS packages and Cargo.lock.
+- Other: `just doctor`, `just check-types`, `just bench`, `just coverage`, `just icons`, `just website`, `just website-build`.
 
 ### Tools
 
-- File tools (glob, grep, read, write, edit, shell) are called directly, never as `tools.*` inside execute. execute exposes only `browser.*`, `opencode.*`, and search() results.
+- File tools (glob, grep, read, write, edit, shell) are called directly, never as `tools.*` inside `execute`; inside `execute`, use only what the runtime exposes there (including `search()` results).
 
 ### Patterns
 
 - Add feature: Update store in `src/lib/stores/`, add UI in `src/lib/components/`, wire with events
-- Backend call: Create Rust command in `src-tauri/src/commands/`, register in `main.rs`, call via `invoke()` from frontend (`src/lib/commands/`)
-- Editor extension: Add to `src/lib/utils/*Extension.ts`, configure in editor component
+- Backend call: Create Rust command in `src-tauri/src/commands/`, register in `main.rs`, add its signature to `BackendCommands` in `src/lib/types/api.ts`, call with `callBackend`/`callBackendSafe` from `src/lib/utils/backend.ts`
+- Editor extension: Add to `src/lib/utils/*Extension.ts`; configure in `src/lib/components/editor/logic/extensions.ts` and `src/lib/components/editor/codemirror/config.ts` (autocomplete/keymap)
 - State access: Import `appContext` from `src/lib/stores/state.svelte.ts`
 
 ### File System Access

@@ -82,7 +82,7 @@ doctor:
     #!/bin/sh
     set -u
     missing=0
-    for tool in git cog actionlint zizmor bun cargo typos shfmt taplo yamlfmt; do
+    for tool in git cog actionlint zizmor bun cargo cargo-upgrade makepkg typos shfmt taplo yamlfmt; do
         if command -v "$tool" >/dev/null 2>&1; then
             printf 'ok      %s\n' "$tool"
         else
