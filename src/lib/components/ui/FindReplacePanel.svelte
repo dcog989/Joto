@@ -381,9 +381,9 @@ onDestroy(cancelPendingSearch);
                 type="button"
                 class="btn-icon h-6 w-6"
                 aria-pressed={searchState.matchCase}
-                aria-label={$t("findReplace.matchCase")}
+                aria-label={$t(searchState.matchCase ? "findReplace.ignoreCase" : "findReplace.matchCase")}
                 onclick={toggleMatchCase}
-                {@attach tooltip($t("findReplace.matchCase"))}
+                {@attach tooltip($t(searchState.matchCase ? "findReplace.ignoreCase" : "findReplace.matchCase"))}
               >
                 <CaseSensitive size={16} />
               </button>
@@ -391,9 +391,9 @@ onDestroy(cancelPendingSearch);
                 type="button"
                 class="btn-icon h-6 w-6"
                 aria-pressed={searchState.matchWholeWord}
-                aria-label={$t("findReplace.wholeWord")}
+                aria-label={$t(searchState.matchWholeWord ? "findReplace.partialWords" : "findReplace.wholeWord")}
                 onclick={toggleWholeWord}
-                {@attach tooltip($t("findReplace.wholeWord"))}
+                {@attach tooltip($t(searchState.matchWholeWord ? "findReplace.partialWords" : "findReplace.wholeWord"))}
               >
                 <WholeWord size={16} />
               </button>
@@ -401,9 +401,9 @@ onDestroy(cancelPendingSearch);
                 type="button"
                 class="btn-icon h-6 w-6"
                 aria-pressed={searchState.useRegex}
-                aria-label={$t("findReplace.regex")}
+                aria-label={$t(searchState.useRegex ? "findReplace.literalText" : "findReplace.regex")}
                 onclick={toggleRegex}
-                {@attach tooltip($t("findReplace.regex"))}
+                {@attach tooltip($t(searchState.useRegex ? "findReplace.literalText" : "findReplace.regex"))}
               >
                 <Regex size={16} />
               </button>
@@ -411,10 +411,10 @@ onDestroy(cancelPendingSearch);
                 type="button"
                 class="btn-icon h-6 w-6"
                 aria-pressed={searchScope === "all"}
-                aria-label={$t("findReplace.allOpenDocuments")}
+                aria-label={$t(searchScope === "all" ? "findReplace.currentDocument" : "findReplace.allOpenDocuments")}
                 onclick={toggleScope}
                 {@attach tooltip(
-                  searchScope === "all" ? $t("findReplace.allOpenDocuments") : $t("findReplace.currentDocument"),
+                  searchScope === "all" ? $t("findReplace.currentDocument") : $t("findReplace.allOpenDocuments"),
                 )}
               >
                 {#if searchScope === "all"}

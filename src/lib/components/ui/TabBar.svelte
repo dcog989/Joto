@@ -318,7 +318,7 @@ $effect(() => {
     <button
       type="button"
       {@attach tooltip(
-        `${$t("outline.title")}${shortcutManager.getShortcutDisplay("view.toggleOutline") ? ` (${shortcutManager.getShortcutDisplay("view.toggleOutline")})` : ""}`,
+        `${$t(appContext.interface.showOutline ? "command.hideOutline" : "command.showOutline")}${shortcutManager.getShortcutDisplay("view.toggleOutline") ? ` (${shortcutManager.getShortcutDisplay("view.toggleOutline")})` : ""}`,
       )}
       class="btn-icon relative h-8 w-8 shrink-0"
       onclick={() => toggleOutline()}
@@ -327,7 +327,8 @@ $effect(() => {
     </button>
     <button
       type="button"
-      {@attach tooltip($t("tabBar.menu"))}
+      {@attach tooltip($t(showMenu ? "tabBar.hideMenu" : "tabBar.showMenu"))}
+      aria-label={$t(showMenu ? "tabBar.hideMenu" : "tabBar.showMenu")}
       aria-expanded={showMenu}
       class="btn-icon relative h-8 w-8 shrink-0"
       onclick={() => (showMenu = !showMenu)}

@@ -106,7 +106,7 @@ async function copyConfigPath() {
   bind:this={buttonEl}
   type="button"
   class="hover:text-fg-default hover-surface relative flex items-center gap-1 rounded px-1 transition-colors {color}"
-  {@attach tooltip($t("lint.title"))}
+  {@attach tooltip($t("lint.showIssues"))}
   onclick={() => (showPopup = true)}
 >
   {#if severityEntry}

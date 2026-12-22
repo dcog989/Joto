@@ -155,8 +155,8 @@ function updateSetting(setting: SettingDef, value: unknown) {
             onClose();
             toggleShortcuts();
           }}
-          title={`${$t("settings.keyboardShortcuts")} (${shortcutsShortcut})`}
-          aria-label={$t("settings.keyboardShortcuts")}
+          title={`${$t("settings.openKeyboardShortcuts")} (${shortcutsShortcut})`}
+          aria-label={$t("settings.openKeyboardShortcuts")}
         >
           <Keyboard size={16} />
         </button>
@@ -167,8 +167,8 @@ function updateSetting(setting: SettingDef, value: unknown) {
             onClose();
             toggleRumdlConfig();
           }}
-          title={$t("rumdlConfig.title")}
-          aria-label={$t("rumdlConfig.title")}
+          title={$t("command.editRumdlConfig")}
+          aria-label={$t("command.editRumdlConfig")}
         >
           <Settings2 size={16} />
         </button>
@@ -179,8 +179,8 @@ function updateSetting(setting: SettingDef, value: unknown) {
             onClose();
             toggleData();
           }}
-          title={$t("settings.data")}
-          aria-label={$t("settings.data")}
+          title={$t("settings.openData")}
+          aria-label={$t("settings.openData")}
         >
           <Database size={16} />
         </button>

@@ -293,8 +293,8 @@ function onPaneResizePointerDown(e: PointerEvent) {
                   >
                     <button
                       type="button"
-                      aria-label={$t("tabBar.menu")}
-                      {@attach tooltip($t("tabBar.menu"))}
+                      aria-label={$t(showWriterMenu ? "tabBar.hideMenu" : "tabBar.showMenu")}
+                      {@attach tooltip($t(showWriterMenu ? "tabBar.hideMenu" : "tabBar.showMenu"))}
                       class="btn-base btn-float group px-3 py-2"
                       onclick={() => (showWriterMenu = !showWriterMenu)}
                     >

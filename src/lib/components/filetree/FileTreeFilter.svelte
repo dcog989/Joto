@@ -29,8 +29,8 @@ let {
         type="button"
         class="btn-icon h-6 w-6"
         aria-pressed={contentMode}
-        aria-label={$t("fileTree.searchContents")}
-        title={$t("fileTree.searchContents")}
+        aria-label={$t(contentMode ? "fileTree.searchFileNames" : "fileTree.searchContents")}
+        title={$t(contentMode ? "fileTree.searchFileNames" : "fileTree.searchContents")}
         onclick={() => (contentMode = !contentMode)}
       >
         {#if contentMode}

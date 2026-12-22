@@ -49,7 +49,7 @@ let expandToggled = $derived(hasExpandedBelowRoot());
       type="button"
       class="btn-icon h-6 w-6"
       aria-pressed={settingsState.fileTreeShowHidden}
-      {@attach tooltip($t("fileTree.showHidden"))}
+      {@attach tooltip($t(settingsState.fileTreeShowHidden ? "fileTree.hideHidden" : "fileTree.showHidden"))}
       onclick={() => {
         toggleHiddenFiles();
         saveSettings();
@@ -65,7 +65,9 @@ let expandToggled = $derived(hasExpandedBelowRoot());
       type="button"
       class="btn-icon h-6 w-6"
       aria-pressed={settingsState.fileTreeShowMarkdownOnly}
-      {@attach tooltip($t("fileTree.showMarkdownOnly"))}
+      {@attach tooltip(
+        $t(settingsState.fileTreeShowMarkdownOnly ? "fileTree.showAllFiles" : "fileTree.showMarkdownOnly"),
+      )}
       onclick={() => {
         toggleMarkdownOnly();
         saveSettings();
@@ -108,8 +110,12 @@ let expandToggled = $derived(hasExpandedBelowRoot());
       type="button"
       class="btn-icon h-6 w-6"
       aria-pressed={settingsState.fileTreeCollapseSiblings}
-      aria-label={$t("fileTree.collapseSiblings")}
-      {@attach tooltip($t("fileTree.collapseSiblings"))}
+      aria-label={$t(
+        settingsState.fileTreeCollapseSiblings ? "fileTree.keepSiblingsOpen" : "fileTree.collapseSiblings",
+      )}
+      {@attach tooltip(
+        $t(settingsState.fileTreeCollapseSiblings ? "fileTree.keepSiblingsOpen" : "fileTree.collapseSiblings"),
+      )}
       onclick={() => {
         toggleFileTreeCollapseSiblings();
         saveSettings();
