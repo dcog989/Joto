@@ -1,8 +1,10 @@
 <script lang="ts">
-import ClipboardCopy from "lucide-svelte/icons/clipboard-copy";
-import Eye from "lucide-svelte/icons/eye";
-import EyeOff from "lucide-svelte/icons/eye-off";
+import Code from "lucide-svelte/icons/code";
+import Copy from "lucide-svelte/icons/copy";
+import FileText from "lucide-svelte/icons/file-text";
+import Pilcrow from "lucide-svelte/icons/pilcrow";
 import Space from "lucide-svelte/icons/space";
+import TextAlignStart from "lucide-svelte/icons/text-align-start";
 import TextWrap from "lucide-svelte/icons/text-wrap";
 import { tooltip } from "$lib/actions/tooltip";
 import MarkdownLintStatus from "$lib/components/ui/MarkdownLintStatus.svelte";
@@ -97,7 +99,7 @@ async function copyAllStats() {
     aria-label={$t("statusBar.copyAllStats")}
     {@attach tooltip($t("statusBar.copyAllStats"))}
   >
-    <ClipboardCopy size={14} />
+    <Copy size={14} />
   </button>
 
   <div class="flex w-full flex-1 items-center justify-between">
@@ -195,7 +197,11 @@ async function copyAllStats() {
         aria-label={$t(appContext.settings.showWhitespace ? "command.hideWhitespace" : "command.showWhitespace")}
         {@attach tooltip($t(appContext.settings.showWhitespace ? "command.hideWhitespace" : "command.showWhitespace"))}
       >
-        <Space size={14} />
+        {#if appContext.settings.showWhitespace}
+          <Pilcrow size={14} />
+        {:else}
+          <Space size={14} />
+        {/if}
       </button>
 
       <button
@@ -209,7 +215,11 @@ async function copyAllStats() {
           $t(appContext.settings.wrapGuideColumn >= 0 ? "statusBar.switchWordWrapOff" : "statusBar.switchWordWrapOn"),
         )}
       >
-        <TextWrap size={14} />
+        {#if appContext.settings.wrapGuideColumn >= 0}
+          <TextWrap size={14} />
+        {:else}
+          <TextAlignStart size={14} />
+        {/if}
       </button>
 
       {#if fileType === "markdown"}
@@ -227,9 +237,9 @@ async function copyAllStats() {
           )}
         >
           {#if appContext.settings.viewMode === "rendered"}
-            <Eye size={14} />
+            <FileText size={14} />
           {:else}
-            <EyeOff size={14} />
+            <Code size={14} />
           {/if}
         </button>
       {/if}
