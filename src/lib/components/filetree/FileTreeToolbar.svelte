@@ -2,8 +2,10 @@
 import Eye from "lucide-svelte/icons/eye";
 import EyeOff from "lucide-svelte/icons/eye-off";
 import FileText from "lucide-svelte/icons/file-text";
+import Files from "lucide-svelte/icons/files";
 import FoldVertical from "lucide-svelte/icons/fold-vertical";
 import FolderTree from "lucide-svelte/icons/folder-tree";
+import List from "lucide-svelte/icons/list";
 import ListCollapse from "lucide-svelte/icons/list-collapse";
 import Lock from "lucide-svelte/icons/lock";
 import LockOpen from "lucide-svelte/icons/lock-open";
@@ -69,7 +71,11 @@ let expandToggled = $derived(hasExpandedBelowRoot());
         saveSettings();
       }}
     >
-      <FileText size={14} />
+      {#if settingsState.fileTreeShowMarkdownOnly}
+        <FileText size={14} />
+      {:else}
+        <Files size={14} />
+      {/if}
     </button>
     <button
       type="button"
@@ -80,9 +86,9 @@ let expandToggled = $derived(hasExpandedBelowRoot());
       onclick={handleLockToggle}
     >
       {#if settingsState.fileTreeLocked}
-        <LockOpen size={14} />
-      {:else}
         <Lock size={14} />
+      {:else}
+        <LockOpen size={14} />
       {/if}
     </button>
     <button
@@ -109,7 +115,11 @@ let expandToggled = $derived(hasExpandedBelowRoot());
         saveSettings();
       }}
     >
-      <ListCollapse size={14} />
+      {#if settingsState.fileTreeCollapseSiblings}
+        <ListCollapse size={14} />
+      {:else}
+        <List size={14} />
+      {/if}
     </button>
     <button
       type="button"

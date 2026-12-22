@@ -1,4 +1,5 @@
 <script lang="ts">
+import FileSearch from "lucide-svelte/icons/file-search";
 import TextSearch from "lucide-svelte/icons/text-search";
 import SearchInput from "$lib/components/ui/SearchInput.svelte";
 import { t } from "$lib/i18n";
@@ -32,7 +33,11 @@ let {
         title={$t("fileTree.searchContents")}
         onclick={() => (contentMode = !contentMode)}
       >
-        <TextSearch size={14} />
+        {#if contentMode}
+          <TextSearch size={14} />
+        {:else}
+          <FileSearch size={14} />
+        {/if}
       </button>
     {/snippet}
   </SearchInput>
