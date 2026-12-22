@@ -224,6 +224,18 @@ select.border-danger:focus {
   border-color: var(--danger);
 }
 
+input.border-match,
+textarea.border-match,
+select.border-match {
+  border-color: color-mix(in srgb, var(--search-match-bg) 45%, transparent);
+}
+
+input.border-match:focus,
+textarea.border-match:focus,
+select.border-match:focus {
+  border-color: var(--search-match-bg);
+}
+
 input::placeholder,
 textarea::placeholder {
   color: var(--text-secondary);

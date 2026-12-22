@@ -368,7 +368,9 @@ onDestroy(cancelPendingSearch);
           placeholder={$t("findReplace.find")}
           class={searchState.regexError || (searchState.findText && !hasMatches && !searchPending)
             ? "border-danger"
-            : ""}
+            : searchState.findText && hasMatches
+              ? "border-match"
+              : ""}
           inputStyle={`padding-right: 8rem; background-color: ${inputBackground}`}
           oninput={onInput}
           spellcheck="false"
