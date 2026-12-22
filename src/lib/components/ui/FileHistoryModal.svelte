@@ -29,7 +29,7 @@ let searchQuery = $state("");
 let sortBy = $state<SortOption>("recent");
 // Direction is per sort option: alphabetical reads ascending (A-Z), recent reads
 // descending (newest first).
-let sortDirections = $state<Record<SortOption, SortDirection>>({ recent: "desc", alphabetical: "asc" });
+const sortDirections = $state<Record<SortOption, SortDirection>>({ recent: "desc", alphabetical: "asc" });
 let sortDirection = $derived(sortDirections[sortBy]);
 let filteredFiles = $derived(
   fileHistoryStore.files.filter((path) => path.toLowerCase().includes(searchQuery.toLowerCase())),

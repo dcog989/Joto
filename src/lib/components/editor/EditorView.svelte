@@ -90,7 +90,7 @@ let editorContainer = $state<HTMLDivElement>();
 let view = $state<AppEditorView>();
 const scrollMarginComp = new Compartment();
 
-let tabSync = new TabSyncManager();
+const tabSync = new TabSyncManager();
 let gutterObserver: ResizeObserver | null = null;
 
 function setupGutterObserver() {
@@ -107,7 +107,7 @@ function setupGutterObserver() {
   }
 }
 
-let comps: Compartments = {
+const comps: Compartments = {
   wrapComp: new Compartment(),
   autoComp: new Compartment(),
   recentComp: new Compartment(),
