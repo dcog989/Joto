@@ -57,11 +57,16 @@ const fieldStyle = $derived(`padding-left: 1.75rem${inputStyle ? `; ${inputStyle
 <style>
 .search-input-actions {
   position: absolute;
-  top: 0;
+  /* Stay inside the input's 1px border so active button backgrounds never cover it. */
+  top: 1px;
   right: 0.25rem;
-  bottom: 0;
+  bottom: 1px;
   display: flex;
   align-items: center;
   gap: 0.25rem;
+}
+
+.search-input-actions :global(.btn-icon) {
+  max-height: 100%;
 }
 </style>

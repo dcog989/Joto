@@ -377,7 +377,7 @@ onDestroy(cancelPendingSearch);
             <div class="flex items-center gap-0.5">
               <button
                 type="button"
-                class="btn-icon h-7 w-7"
+                class="btn-icon h-6 w-6"
                 aria-pressed={searchState.matchCase}
                 aria-label={$t("findReplace.matchCase")}
                 onclick={toggleMatchCase}
@@ -387,7 +387,7 @@ onDestroy(cancelPendingSearch);
               </button>
               <button
                 type="button"
-                class="btn-icon h-7 w-7"
+                class="btn-icon h-6 w-6"
                 aria-pressed={searchState.matchWholeWord}
                 aria-label={$t("findReplace.wholeWord")}
                 onclick={toggleWholeWord}
@@ -397,7 +397,7 @@ onDestroy(cancelPendingSearch);
               </button>
               <button
                 type="button"
-                class="btn-icon h-7 w-7"
+                class="btn-icon h-6 w-6"
                 aria-pressed={searchState.useRegex}
                 aria-label={$t("findReplace.regex")}
                 onclick={toggleRegex}
@@ -407,7 +407,7 @@ onDestroy(cancelPendingSearch);
               </button>
               <button
                 type="button"
-                class="btn-icon h-7 w-7"
+                class="btn-icon h-6 w-6"
                 aria-pressed={searchScope === "all"}
                 aria-label={$t("findReplace.allOpenDocuments")}
                 onclick={toggleScope}
