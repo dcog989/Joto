@@ -452,7 +452,6 @@ div:not(.markdown-mode) > .cm-editor.cm-modifier-down .cm-url:hover {
 }
 
 .cm-code,
-.cm-code-block,
 .cm-formatting.cm-formatting-code,
 .cm-formatting-code-marker,
 .cm-meta.cm-code {
@@ -461,8 +460,16 @@ div:not(.markdown-mode) > .cm-editor.cm-modifier-down .cm-url:hover {
   font-family: monospace;
 }
 
+.cm-code-block-wrapper {
+  background-color: var(--editor-code-bg);
+  border-radius: 0.25rem;
+}
+
 .cm-code-block {
+  color: var(--editor-code-fg);
+  font-family: monospace;
   font-variant-ligatures: none;
+  background-color: transparent;
 }
 
 /* Fenced code reads as one colour. Language tokenizers and the light-theme
@@ -767,12 +774,19 @@ div:not(.markdown-mode) > .cm-editor.cm-modifier-down .cm-url:hover {
   color: var(--callout-accent);
 }
 
-.rendered-mode .cm-callout {
+.rendered-mode .cm-callout-block {
   background-color: oklch(from var(--callout-accent) l c h / 0.08);
+  border-left: 4px solid var(--callout-accent);
+  border-radius: 0.25rem;
+  padding: 0.25rem 0.625rem;
+}
+
+.rendered-mode .cm-callout-block .cm-line.cm-callout {
+  border-left: none;
+  background-color: transparent;
 }
 
 .rendered-mode .cm-callout.cm-blockquote-quote {
-  border-left: 4px solid var(--callout-accent);
   font-style: normal;
 }
 

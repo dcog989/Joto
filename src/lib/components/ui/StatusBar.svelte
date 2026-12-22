@@ -85,6 +85,7 @@ async function copyAllStats() {
 </script>
 
 <footer
+  data-status-bar
   class="text-ui group pointer-events-auto absolute bottom-0 left-0 right-0 z-50 flex h-8 items-center justify-between overflow-hidden border-t px-3 whitespace-nowrap select-none"
   style:--status-bar-transparency={backgroundTransparency}
   style:--status-text-opacity={textOpacity}

@@ -53,6 +53,17 @@ export const markdownExtensions = [
   }),
 ];
 
+const STATUS_BAR_SELECTOR = "[data-status-bar]";
+
+/** Marks the overlaid status bar as covered so scrolling keeps the cursor above it. */
+function statusBarCoveredMargins(): Extension {
+  return EditorView.coveredMargins.of((view) => {
+    const statusBar = view.dom.ownerDocument.querySelector<HTMLElement>(STATUS_BAR_SELECTOR);
+    if (!statusBar) return null;
+    return { bottom: statusBar.getBoundingClientRect().top, elt: statusBar };
+  });
+}
+
 /** Base directory of the tab a view belongs to, for resolving relative image sources. */
 export function getTabDirectory(view: EditorView): string {
   const tabId = (view as AppEditorView)._currentTabId ?? appContext.app.activeTabId;
@@ -144,7 +155,7 @@ export function createBaseExtensions(config: ExtensionsConfig): Extension[] {
     rulerPlugin,
     c.wrapComp.of(createWrapExtension(config.isLargeFile)),
     EditorView.contentAttributes.of({ spellcheck: "false" }),
-    EditorView.scrollMargins.of(() => ({ bottom: 30 })),
+    statusBarCoveredMargins(),
     // Constrain tooltip placement to the editor frame instead of the whole
     // window, so a lint hint near line 1 flips below the target instead of
     // rendering above it and getting cut off by the editor's overflow.

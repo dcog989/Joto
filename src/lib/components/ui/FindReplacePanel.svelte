@@ -35,10 +35,12 @@ import { debounce } from "$lib/utils/timing";
 let {
   isOpen = $bindable(false),
   barHeight = $bindable(0),
+  barElement = $bindable<HTMLElement | null>(null),
   cmView,
 }: {
   isOpen?: boolean;
   barHeight?: number;
+  barElement?: HTMLElement | null;
   cmView: (EditorView & { flushPendingContent?: () => void }) | undefined;
 } = $props();
 
@@ -99,6 +101,10 @@ $effect(() => {
     // (e.g. ctrl+f toggling the panel shut).
     cmView?.focus();
   }
+});
+
+$effect(() => {
+  barElement = panelRef ?? null;
 });
 
 $effect(() => {

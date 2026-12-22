@@ -1,6 +1,6 @@
 import type { syntaxTree } from "@codemirror/language";
 import type { Range } from "@codemirror/state";
-import type { Decoration, EditorView } from "@codemirror/view";
+import type { BlockWrapper, Decoration, EditorView } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
 
 /** Resolves the base directory of the tab a view belongs to (for image sources). */
@@ -32,6 +32,9 @@ export interface DecorationWalk {
   parserHrs: Set<number>;
   blockquoteLines: Set<number>;
   colorSwatches: boolean;
+  blockWrappers: Range<BlockWrapper>[];
+  wrappedBlocks: Set<number>;
+  rendered: boolean;
 }
 
 /**

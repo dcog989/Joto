@@ -49,6 +49,7 @@ let findReplacePanel = $state<{
   focusInput: () => void;
 } | null>(null);
 let findBarHeight = $state(0);
+let findBarElement = $state<HTMLElement | null>(null);
 let showContextMenu = $state(false);
 let contextMenuX = $state(0);
 let contextMenuY = $state(0);
@@ -273,7 +274,7 @@ let showEmptyState = $derived(activeTab && !activeTab.path && activeTab.content.
     customKeymap={activeCustomKeymap}
     {eventHandlers}
     {onContextMenu}
-    {findBarHeight}
+    findBarElement={isActiveEditor ? findBarElement : null}
     onContentChange={handleContentChange}
     onMetricsChange={handleMetricsChange}
     onScrollChange={handleScrollChange}
@@ -293,6 +294,7 @@ let showEmptyState = $derived(activeTab && !activeTab.path && activeTab.content.
       bind:this={findReplacePanel}
       bind:isOpen={appContext.interface.showFind}
       bind:barHeight={findBarHeight}
+      bind:barElement={findBarElement}
       {cmView}
     />
   {/if}

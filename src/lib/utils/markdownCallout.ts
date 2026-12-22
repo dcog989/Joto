@@ -1,7 +1,10 @@
 import type { Line } from "@codemirror/state";
-import { Decoration, WidgetType } from "@codemirror/view";
+import { BlockWrapper, Decoration, WidgetType } from "@codemirror/view";
 import type { SyntaxNodeRef } from "@lezer/common";
 import { type DecorationWalk, isRevealed } from "./markdownDecorationCore";
+
+// Callout wrappers stay outside code wrappers when a callout nests a fence.
+const CALLOUT_WRAPPER_RANK = 60;
 
 const CALLOUT_STYLES: Record<string, { title: string; icon: string }> = {
   note: {
@@ -80,6 +83,17 @@ export function collectCalloutNode(walk: DecorationWalk, node: SyntaxNodeRef): v
   const toLine = walk.view.state.doc.lineAt(node.to);
   for (let i = fromLine.number; i <= toLine.number; i++) {
     walk.calloutLines.set(i, callout.kind);
+  }
+
+  if (walk.rendered && !walk.wrappedBlocks.has(node.from)) {
+    walk.wrappedBlocks.add(node.from);
+    walk.blockWrappers.push(
+      BlockWrapper.create({
+        tagName: "div",
+        attributes: { class: `cm-callout-block cm-callout-${callout.kind}` },
+        rank: CALLOUT_WRAPPER_RANK,
+      }).range(node.from, node.to),
+    );
   }
 }
 

@@ -60,7 +60,7 @@ let {
   customKeymap = [],
   eventHandlers,
   onContextMenu,
-  findBarHeight = 0,
+  findBarElement = null,
   cmView = $bindable(),
 }: {
   tabId: string;
@@ -82,7 +82,7 @@ let {
   customKeymap?: readonly KeyBinding[];
   eventHandlers: Extension;
   onContextMenu?: ContextMenuCallback;
-  findBarHeight?: number;
+  findBarElement?: HTMLElement | null;
   cmView?: AppEditorView;
 } = $props();
 
@@ -287,11 +287,19 @@ $effect(() => {
   view.dispatch({ effects: comps.handlersComp.reconfigure(eventHandlers) });
 });
 
+function findBarCoveredMargins(bar: HTMLElement | null): Extension {
+  if (!bar) return [];
+  return EditorView.coveredMargins.of(() => {
+    if (!bar.isConnected) return null;
+    return { top: bar.getBoundingClientRect().bottom, elt: bar };
+  });
+}
+
 $effect(() => {
   if (!view) return;
-  const top = findBarHeight;
+  const bar = findBarElement;
   view.dispatch({
-    effects: scrollMarginComp.reconfigure(EditorView.scrollMargins.of(() => ({ top }))),
+    effects: scrollMarginComp.reconfigure(findBarCoveredMargins(bar)),
   });
 });
 
@@ -308,7 +316,7 @@ function createExtensions(currentHistoryState: unknown): Extension[] {
     onContextMenu,
   });
   extensions.push(
-    scrollMarginComp.of(EditorView.scrollMargins.of(() => ({ top: findBarHeight }))),
+    scrollMarginComp.of(findBarCoveredMargins(findBarElement)),
     createUpdateListener(
       () => view?._currentTabId,
       onContentChange,

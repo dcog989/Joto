@@ -1,6 +1,14 @@
 import { syntaxTree } from "@codemirror/language";
-import type { Extension, Line, Range } from "@codemirror/state";
-import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, WidgetType } from "@codemirror/view";
+import type { Extension, Line, Range, RangeSet } from "@codemirror/state";
+import {
+  BlockWrapper,
+  Decoration,
+  type DecorationSet,
+  EditorView,
+  ViewPlugin,
+  type ViewUpdate,
+  WidgetType,
+} from "@codemirror/view";
 import type { SyntaxNode, SyntaxNodeRef } from "@lezer/common";
 import {
   collectCalloutDecorations,
@@ -98,6 +106,9 @@ const linkTextTheme = EditorView.baseTheme({
   },
 });
 
+// Code wrappers nest inside callout wrappers when a callout contains a fence.
+const CODE_BLOCK_WRAPPER_RANK = 40;
+const EMPTY_BLOCK_WRAPPERS = BlockWrapper.set([]);
 const bqMatchRe = /^\s*> ?/;
 const bulletMatchRe = /^(\s*)([-*+])\s/;
 const stRegex = /~~([^~]+)~~/g;
@@ -132,6 +143,16 @@ function collectCodeBlockLines(walk: DecorationWalk, node: SyntaxNodeRef, rangeF
   const toLine = walk.view.state.doc.lineAt(end);
   for (let i = fromLine.number; i <= toLine.number; i++) {
     walk.codeBlockLines.add(i);
+  }
+  if (!walk.wrappedBlocks.has(node.from)) {
+    walk.wrappedBlocks.add(node.from);
+    walk.blockWrappers.push(
+      BlockWrapper.create({
+        tagName: "div",
+        attributes: { class: "cm-code-block-wrapper" },
+        rank: CODE_BLOCK_WRAPPER_RANK,
+      }).range(node.from, node.to),
+    );
   }
 }
 
@@ -329,7 +350,11 @@ function collectRawHorizontalRule(walk: DecorationWalk, line: Line): void {
  * while remaining fully literal and WYSIWYG-free. Inline constructs rely on
  * syntax highlighting alone.
  */
-function buildRawDecorations(view: EditorView, tree: ReturnType<typeof syntaxTree>, ranges: Range<Decoration>[]): void {
+function buildRawDecorations(
+  view: EditorView,
+  tree: ReturnType<typeof syntaxTree>,
+  ranges: Range<Decoration>[],
+): Range<BlockWrapper>[] {
   const walk: DecorationWalk = {
     view,
     tree,
@@ -345,6 +370,9 @@ function buildRawDecorations(view: EditorView, tree: ReturnType<typeof syntaxTre
     parserHrs: new Set<number>(),
     blockquoteLines: new Set<number>(),
     colorSwatches: false,
+    blockWrappers: [],
+    wrappedBlocks: new Set<number>(),
+    rendered: false,
   };
 
   for (const { from, to } of view.visibleRanges) {
@@ -388,6 +416,12 @@ function buildRawDecorations(view: EditorView, tree: ReturnType<typeof syntaxTre
   }
 
   collectRawCalloutDecorations(walk);
+  return walk.blockWrappers;
+}
+
+interface DecorationBuild {
+  decorations: DecorationSet;
+  blockWrappers: RangeSet<BlockWrapper>;
 }
 
 /**
@@ -401,13 +435,16 @@ function buildDecorations(
   rendered: boolean,
   getTabDirectory: GetTabDirectory,
   colorSwatches: boolean,
-): DecorationSet {
+): DecorationBuild {
   const ranges: Range<Decoration>[] = [];
   const tree = syntaxTree(view.state);
 
   if (!rendered) {
-    buildRawDecorations(view, tree, ranges);
-    return Decoration.set(ranges, true);
+    const blockWrappers = buildRawDecorations(view, tree, ranges);
+    return {
+      decorations: Decoration.set(ranges, true),
+      blockWrappers: BlockWrapper.set(blockWrappers, true),
+    };
   }
 
   const walk: DecorationWalk = {
@@ -425,6 +462,9 @@ function buildDecorations(
     parserHrs: new Set<number>(),
     blockquoteLines: new Set<number>(),
     colorSwatches,
+    blockWrappers: [],
+    wrappedBlocks: new Set<number>(),
+    rendered: true,
   };
   const hiddenStack: Array<{ node: SyntaxNode; from: number; to: number }> = [];
 
@@ -474,7 +514,10 @@ function buildDecorations(
     }
   }
 
-  return Decoration.set(ranges, true);
+  return {
+    decorations: Decoration.set(ranges, true),
+    blockWrappers: BlockWrapper.set(walk.blockWrappers, true),
+  };
 }
 
 export function createMarkdownDecorationsPlugin(
@@ -486,8 +529,11 @@ export function createMarkdownDecorationsPlugin(
     ViewPlugin.fromClass(
       class {
         decorations: DecorationSet;
+        blockWrappers: RangeSet<BlockWrapper>;
         constructor(view: EditorView) {
-          this.decorations = buildDecorations(view, rendered, getTabDirectory, colorSwatches);
+          const built = buildDecorations(view, rendered, getTabDirectory, colorSwatches);
+          this.decorations = built.decorations;
+          this.blockWrappers = built.blockWrappers;
         }
         update(update: ViewUpdate) {
           if (
@@ -500,11 +546,17 @@ export function createMarkdownDecorationsPlugin(
             // headings, callouts) paint right after a tab switch or scroll.
             syntaxTree(update.startState) !== syntaxTree(update.state)
           ) {
-            this.decorations = buildDecorations(update.view, rendered, getTabDirectory, colorSwatches);
+            const built = buildDecorations(update.view, rendered, getTabDirectory, colorSwatches);
+            this.decorations = built.decorations;
+            this.blockWrappers = built.blockWrappers;
           }
         }
       },
-      { decorations: (v) => v.decorations },
+      {
+        decorations: (v) => v.decorations,
+        provide: (plugin) =>
+          EditorView.blockWrappers.of((view) => view.plugin(plugin)?.blockWrappers ?? EMPTY_BLOCK_WRAPPERS),
+      },
     ),
     linkTextTheme,
     ...(rendered
