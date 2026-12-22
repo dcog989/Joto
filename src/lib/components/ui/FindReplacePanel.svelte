@@ -585,4 +585,8 @@ onDestroy(cancelPendingSearch);
   outline: 2px solid var(--accent-primary);
   outline-offset: -2px;
 }
+
+.find-field .btn-icon[aria-pressed="true"] {
+  color: #ffd43b;
+}
 </style>
