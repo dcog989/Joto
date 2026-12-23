@@ -3,6 +3,30 @@
 Version history of notable project changes, using [conventional commits](https://www.conventionalcommits.org/):
 
 - - -
+## v2.3.0 - 2026-12-23
+#### Features
+- (**editor**) use coveredMargins and block wrappers - (5bbf82e) - dcog989
+- (**logo**) replace old logo with new SVG mark, update accent color - (39b34b3) - dcog989
+- (**ui**) make tooltips describe the next action - (13b8544) - dcog989
+- (**ui**) use distinct icons for file tree toggle states - (0417ddf) - dcog989
+- (**ui**) color find input border purple for active matches - (474bd46) - dcog989
+- (**ui**) highlight active find input toggles in yellow - (31df838) - dcog989
+- (**ui**) use distinct icons for whitespace visibility and word wrap states - (f188409) - dcog989
+#### Bug Fixes
+- (**table-widget**) stabilise minimap drag over rendered tables - (81cdc93) - dcog989
+- (**table-widget**) keep pipes inside inline code in one cell - (c5a33dd) - dcog989
+- (**ui**) keep find input border clear of inline action buttons - (1511dd1) - dcog989
+#### Documentation
+- update and refine - (89f68e3) - dcog989
+#### Refactoring
+- migrate Svelte actions to attachments - (2546b51) - dcog989
+#### Miscellaneous Chores
+- updates - (b014d73) - dcog989
+- updates + format - (098a4de) - dcog989
+- updates - (59b9c93) - dcog989
+
+- - -
+
 ## v2.2.0 - 2026-12-19
 #### Features
 - add MDZip export and import support - (30e257d) - dcog989
