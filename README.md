@@ -1,6 +1,6 @@
 # Joto
 
-![Joto logo](static/logo-48.png) A feature-rich Markdown editor, focused on performance, and a clean, minimal UI.
+![Joto logo](static/logo-48.png) A feature-rich Markdown editor with a minimal UI, focused on performance.
 
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE) [![GitHub Issues](https://img.shields.io/github/issues/dcog989/Joto.svg)](https://github.com/dcog989/Joto/issues) [![GitHub Stars](https://img.shields.io/github/stars/dcog989/Joto.svg)](https://github.com/dcog989/Joto/stargazers)
 

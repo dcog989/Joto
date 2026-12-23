@@ -107,16 +107,15 @@
     --color-header-bg: light-dark(#e9eeea, #12170f);
     /* Solid brand surfaces (buttons) use sage in both schemes; the complement
        carries links and marks, so the two hues read as one family. */
-    --color-accent: light-dark(#7c5a73, #bd97b2);
-    --color-accent-hover: light-dark(#6a4b62, #cbaec4);
-    --color-accent-soft: light-dark(#7c5a73, #bd97b2);
-    --color-accent-contrast: light-dark(#ffffff, #2a1e28);
+    --color-accent: #d590b4;
+    --color-accent-hover: #c47da2;
+    --color-accent-soft: #d590b4;
+    --color-accent-contrast: #2a1e28;
     --color-complement: light-dark(var(--sage-2), var(--sage-5));
     /* Link slate, a step more saturated than the muted ramp. */
     --color-link: light-dark(#2d6070, #7aaec0);
-    /* The logo's own colour (the pentagon, #7c5a73); the dark scheme lightens
-       it at the same chroma so headings stay legible. */
-    --color-brand: light-dark(#7c5a73, #bd97b2);
+    /* The logo's accent colour (#d590b4). */
+    --color-brand: #d590b4;
     --color-success: light-dark(#4a7350, #8fb894);
     --color-warning: light-dark(#7d6335, #d6b87a);
     --color-danger: light-dark(#8a4747, #d49a9a);

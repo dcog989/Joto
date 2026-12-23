@@ -195,11 +195,10 @@ async function checkForUpdates() {
 
 <Modal bind:isOpen {onClose} {position} title={$t("about.title")}>
   <div class="text-ui flex flex-col items-center gap-3 p-6">
-    <img src="/logo.png" alt={$t("app.logoAlt")} class="about-logo">
+    <img src="/logo.svg" alt={$t("app.logoAlt")} class="about-logo">
     <div class="about-heading flex flex-col items-center">
       <h1 class="about-name text-fg-default text-center font-mono font-bold">{appInfo.name}</h1>
       <p class="about-tagline text-fg-muted">{$t("app.tagline")}</p>
-      <p class="about-quote text-center font-mono italic">"{$t("app.quote")}"</p>
     </div>
 
     <div class="about-facts w-full">
@@ -306,10 +305,6 @@ p {
   display: flex;
   align-items: center;
   gap: 2rem;
-}
-
-.about-quote {
-  color: var(--syntax-strong);
 }
 
 .about-link {

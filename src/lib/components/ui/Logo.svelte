@@ -2,4 +2,4 @@
 let { class: className = "" }: { class?: string } = $props();
 </script>
 
-<img src="/logo.png" alt="Joto" class={className}>
+<img src="/logo.svg" alt="Joto" class={className}>

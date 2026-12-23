@@ -4,11 +4,15 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="description" content="Joto is a fast, feature-rich Markdown editor with a clean, minimal UI.">
+    <meta
+      name="description"
+      content="Joto is a feature-rich Markdown editor with a minimal UI, focused on performance."
+    >
     <meta name="theme-color" content="#f8fbf8" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#171c18" media="(prefers-color-scheme: dark)">
     <title>Joto</title>
-    <link rel="icon" type="image/png" href="/logo-48.png">
+    <link rel="icon" type="image/svg+xml" href="/logo.svg">
+    <link rel="icon" type="image/png" sizes="48x48" href="/logo-48.png">
     <script>
     try {
       const storedTheme = window.localStorage.getItem("theme");
@@ -97,14 +101,14 @@
       color: var(--color-accent, inherit);
     }
 
-    /* Links keep the slate hue, distinct from body text and from the brand. */
+    /* Links use the split-complement accent hue. */
     main :where(a) {
       color: var(--color-link, inherit);
     }
 
-    /* Titles lean towards the accent without leaving the text colour behind. */
+    /* Titles use the accent colour directly. */
     :where(h1, h2, h3, h4, h5, h6) {
-      color: color-mix(in oklab, var(--color-text) 65%, var(--color-accent));
+      color: var(--color-accent, inherit);
     }
     </style>
   </head>
@@ -114,7 +118,7 @@
     <header class="site-header">
       <div class="container site-header__inner">
         <a class="site-brand" href="#main"
-          ><img class="site-brand__mark" src="logo-48.png" width="40" height="40" alt="">Joto</a
+          ><img class="site-brand__mark" src="logo.svg" width="40" height="40" alt="">Joto</a
         >
         <div class="site-header__end">
           <nav class="site-nav" aria-label="Main">

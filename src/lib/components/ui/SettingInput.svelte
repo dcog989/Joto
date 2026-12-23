@@ -52,7 +52,7 @@ $effect(() => {
   const system = appContext.settings.systemAccentColor;
   const brand = getComputedStyle(document.documentElement).getPropertyValue("--color-brand-accent").trim();
   resolvedDefaultAccent =
-    system || (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(brand) ? brand.toLowerCase() : "#7c5a73");
+    system || (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(brand) ? brand.toLowerCase() : "#d590b4");
 });
 
 function parseNumber(raw: string): number | null {

@@ -232,7 +232,7 @@ function onMenuKeydown(event: KeyboardEvent) {
         closeMenu();
       }}
     >
-      <img src="/logo.png" alt="" class="h-4 w-4"><span>{$t("tabBarMenu.about")}</span>
+      <img src="/logo.svg" alt="" class="h-4 w-4"><span>{$t("tabBarMenu.about")}</span>
     </button>
   </div>
 {/if}

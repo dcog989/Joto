@@ -4,7 +4,6 @@ export const en = {
     loading: "Loading Joto…",
     titleWithApp: "{name} — {app}",
     tagline: "The only Markdown editor you need.",
-    quote: "I didn't get where I am today... without knowing a damned fine editor when I see one.",
     logoAlt: "Joto Logo",
     newFileHint: "Ctrl+N to create a new file",
     startupFailed: "Startup failed: {error}",

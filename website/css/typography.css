@@ -28,9 +28,9 @@
     font-size: var(--text-md, 1rem);
   }
 
-  /* Headings use the serif family; balance them for even wrapping. */
+  /* Headings use the header's monospace family; balance them for even wrapping. */
   :where(h1, h2, h3, h4, h5, h6) {
-    font-family: var(--font-serif, serif);
+    font-family: var(--font-mono, monospace);
     text-wrap: balance;
   }
 
